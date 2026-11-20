@@ -42,6 +42,15 @@ function image(frame: Frame, draw: (ctx: CanvasRenderingContext2D) => void) {
   return `<image href="${c.toDataURL('image/png')}" x="${frame.x}" y="${frame.y}" width="${frame.w}" height="${frame.h}"/>`
 }
 
+const PLOT_FRAME = { x: -34, y: -24, w: 68, h: 64 } // Its grass top, the bits on it and the cliff below.
+
+// As an <image>, the browser rasterizes a plot's shapes once and reuses the bitmap on every repaint.
+function plotArt(v: number) {
+  const { x, y, w, h } = PLOT_FRAME
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}">${plot(v)}</svg>`
+  return `<image href="data:image/svg+xml,${encodeURIComponent(svg)}" x="${x}" y="${y}" width="${w}" height="${h}"/>`
+}
+
 function treeArt(id: Species, stage: number) {
   return image(TREE_FRAME, (ctx) => {
     // A soft shadow falls away from the light, onto the grass.
@@ -100,7 +109,7 @@ function buildAll() {
   const trees = SPECIES_IDS.flatMap((id) =>
     [0, 1, 2, 3].map((st) => `<g id="tree-${id}-${st}">${treeArt(id, st)}</g>`),
   )
-  const plots = Array.from({ length: PLOT_KINDS }, (_, v) => `<g id="plot-${v}">${plot(v)}</g>`)
+  const plots = Array.from({ length: PLOT_KINDS }, (_, v) => `<g id="plot-${v}">${plotArt(v)}</g>`)
   const glows = `<radialGradient id="lamp-glow"><stop offset="0" stop-color="#FFE08A" stop-opacity=".75"/><stop offset=".45" stop-color="#FFC95A" stop-opacity=".28"/><stop offset="1" stop-color="#FFC95A" stop-opacity="0"/></radialGradient><radialGradient id="firefly-glow"><stop offset="0" stop-color="#F4FF9A" stop-opacity=".9"/><stop offset="1" stop-color="#C8F25A" stop-opacity="0"/></radialGradient><linearGradient id="tower-beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FFF6C8" stop-opacity=".7"/><stop offset="1" stop-color="#FFF6C8" stop-opacity="0"/></linearGradient><radialGradient id="tower-wash"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".6"/><stop offset="1" stop-color="#FFE9A8" stop-opacity="0"/></radialGradient>`
   const decor = `<g id="pond-ground">${pond()}</g><g id="egret">${small(egret(), 3.1, -2.6)}</g><g id="rocks">${rocks()}</g><g id="meadow">${meadow()}</g><g id="flowers">${flowers()}</g><g id="reeds">${reeds()}</g><g id="boulder">${boulder()}</g><g id="can">${can()}</g>`
   return [...trees, ...plots, decor, glows, ...PET_IDS.map(petArt)].join('')

@@ -609,11 +609,15 @@ hr {
   opacity: 0;
   animation: blink 4.6s linear infinite;
 }
-.island {
+.island,
+.flyers {
   --lift: -10px;
   /* Its own compositor layer, so floating a huge garden costs no repaint. */
   will-change: transform;
   animation: float 3.6s ease-in-out infinite alternate;
+}
+.flyers {
+  pointer-events: none;
 }
 .tree-float {
   --lift: -3px;
@@ -1027,6 +1031,7 @@ hr {
   }
   .t.w .art,
   .island,
+  .flyers,
   .tree-float,
   .island-shadow {
     animation: none;

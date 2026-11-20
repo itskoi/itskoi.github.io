@@ -299,6 +299,15 @@ describe('floating', () => {
     expect(island.querySelectorAll('[role="button"]')).toHaveLength(3)
     expect(shadow).toHaveAttribute('viewBox', island.getAttribute('viewBox'))
   })
+
+  it('flies birds and butterflies in their own layer, so they never repaint the island', () => {
+    const { container } = show(makeTrees(12))
+    const [, island, flyers] = container.querySelectorAll('.world > svg')
+    expect(flyers).toHaveClass('flyers')
+    expect(flyers).toHaveAttribute('viewBox', island.getAttribute('viewBox'))
+    expect(flyers.querySelector('.fly')).not.toBeNull()
+    expect(island.querySelector('.fly')).toBeNull()
+  })
 })
 
 describe('tree motion', () => {

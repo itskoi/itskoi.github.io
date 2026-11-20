@@ -31,6 +31,12 @@ it('defines every sprite the garden and Work view refer to, only once', () => {
     ]),
   ]
   for (const id of ids) expect(container.querySelector(`[id="${id}"]`)).not.toBeNull()
+  // A plot is hundreds of shapes, so it is drawn once as a picture rather than redrawn with the island.
+  for (let v = 0; v < PLOT_KINDS; v++) {
+    const plot = container.querySelector(`[id="plot-${v}"]`)
+    expect(plot?.querySelector('image')?.getAttribute('href')).toMatch(/^data:image\/svg\+xml,/)
+    expect(plot?.querySelector('path')).toBeNull()
+  }
 
   const painted = toDataURL.mock.calls.length
   rerender(<Sprites />)

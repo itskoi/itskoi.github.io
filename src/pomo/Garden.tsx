@@ -475,7 +475,10 @@ export const Garden = memo(function Garden({ trees, canWater = true }: Props) {
                 })}
               </g>
             ))}
-            <Markup style={NO_POINTER} html={scene.flying} />
+          </svg>
+          {/* Always above the island, so in a layer of its own their wingbeats never repaint the garden. */}
+          <svg className="flyers" viewBox={scene.viewBox} aria-hidden="true">
+            <Markup html={scene.flying} />
           </svg>
         </div>
       </div>
