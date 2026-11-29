@@ -4,6 +4,7 @@ import { App } from './App'
 import { emptyState, type State, start } from './session'
 import { defaultSettings, SETTINGS_KEY, saveSettings } from './settings'
 import { KEY, save } from './storage'
+import { TODOS_KEY } from './todos'
 
 vi.mock('./art/Sprites', () => ({ Sprites: () => null }))
 
@@ -746,5 +747,63 @@ describe('alerts', () => {
     await user.click(startButton())
     tickAt(T0 + 25 * MIN)
     expect(screen.getByRole('button', { name: 'Start Break' })).toBeInTheDocument()
+  })
+})
+
+describe('todos', () => {
+  const field = () => screen.getByRole('textbox', { name: 'New todo' })
+  const saved = () => JSON.parse(localStorage.getItem(TODOS_KEY) as string)
+
+  it('shows the list open at the top right of the stage, and collapses it', async () => {
+    const { user, container } = setup()
+    const list = container.querySelector('.app > .stage + details.todos') as HTMLDetailsElement
+    expect(list.open).toBe(true)
+    expect(field()).toBeVisible()
+    await user.click(screen.getByText('Todo'))
+    expect(list.open).toBe(false)
+    await user.click(screen.getByText('Todo'))
+    expect(list.open).toBe(true)
+  })
+
+  it('adds with Enter or Add, and ignores blank text', async () => {
+    const { user } = setup()
+    await user.type(field(), '   {Enter}')
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    await user.type(field(), 'Write the spec{Enter}')
+    await user.type(field(), 'Ship it')
+    await user.click(screen.getByRole('button', { name: 'Add' }))
+    expect(field()).toHaveValue('')
+    expect(saved().map((t: { text: string }) => t.text)).toEqual(['Write the spec', 'Ship it'])
+    expect(screen.getByText('Todo · 2 left')).toBeInTheDocument()
+  })
+
+  it('ticks, unticks and deletes, and keeps them across a reload', async () => {
+    const { user, unmount } = setup()
+    await user.type(field(), 'Read{Enter}')
+    await user.type(field(), 'Nap{Enter}')
+    const read = screen.getByRole('checkbox', { name: 'Read' })
+    await user.click(read)
+    expect(read).toBeChecked()
+    expect(screen.getByText('Todo · 1 left')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Delete Nap' }))
+    expect(screen.queryByText('Nap')).not.toBeInTheDocument()
+    unmount()
+    setup()
+    expect(screen.getByRole('checkbox', { name: 'Read' })).toBeChecked()
+    await user.click(screen.getByRole('checkbox', { name: 'Read' }))
+    expect(saved()[0].done).toBe(false)
+  })
+
+  it('follows another tab', () => {
+    setup()
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: TODOS_KEY,
+          newValue: JSON.stringify([{ id: 'x', text: 'From the other tab', done: false }]),
+        }),
+      )
+    })
+    expect(screen.getByRole('checkbox', { name: 'From the other tab' })).toBeInTheDocument()
   })
 })

@@ -17,6 +17,8 @@ import {
 } from './session'
 import { loadSettings, parseSettings, SETTINGS_KEY, saveSettings } from './settings'
 import { KEY, load, parseState, save } from './storage'
+import { TodoList } from './TodoList'
+import { loadTodos, parseTodos, saveTodos, TODOS_KEY } from './todos'
 
 const MINUTE = 60_000
 
@@ -55,6 +57,8 @@ export function App() {
   const [saveProblem, setSaveProblem] = useState<string | null>(null)
   const [settings, setSettings] = useState(loadSettings)
   const [settingsProblem, setSettingsProblem] = useState<string | null>(null)
+  const [todos, setTodos] = useState(loadTodos)
+  const [todosProblem, setTodosProblem] = useState<string | null>(null)
   const [picked, setPicked] = useState<Species | null>(null)
   const [pickedKind, setPickedKind] = useState<Kind | null>(null)
   const [viewGarden, setViewGarden] = useState(false)
@@ -70,12 +74,14 @@ export function App() {
     if (endsAt !== undefined) setViewGarden(true)
   }, [endsAt])
   useEffect(() => setSettingsProblem(saveSettings(settings)), [settings])
+  useEffect(() => setTodosProblem(saveTodos(todos)), [todos])
 
   useEffect(() => {
     // Writing an identical value fires no event, so saving this state back cannot make tabs loop.
     const onStorage = (ev: StorageEvent) => {
       if (ev.newValue === null) return
       if (ev.key === SETTINGS_KEY) setSettings(parseSettings(ev.newValue))
+      if (ev.key === TODOS_KEY) setTodos(parseTodos(ev.newValue))
       const next = ev.key === KEY ? parseState(ev.newValue) : null
       if (next) dispatch({ type: 'replace', state: next })
     }
@@ -128,7 +134,9 @@ export function App() {
     if (sure) dispatch({ type: 'abandon', now: Date.now() })
   }
 
-  const problems = new Set([loaded.problem, saveProblem, settingsProblem].filter((p) => p !== null))
+  const problems = new Set(
+    [loaded.problem, saveProblem, settingsProblem, todosProblem].filter((p) => p !== null),
+  )
 
   return (
     <main className="app" data-scheme={settings.scheme} data-panel={panelOpen ? 'open' : 'closed'}>
@@ -278,6 +286,7 @@ export function App() {
           <p className="stage-note">Time for a {kind.toLowerCase()}. Your garden is waiting.</p>
         )}
       </div>
+      <TodoList todos={todos} onChange={setTodos} />
     </main>
   )
 }
