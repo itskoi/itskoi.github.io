@@ -162,6 +162,16 @@ describe('edit and view', () => {
     expect(screen.queryByRole('group', { name: 'Ground' })).not.toBeInTheDocument()
   })
 
+  it('says a drag turns the camera while Move is picked', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(screen.getByText(/^Drag to paint/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Move' }))
+    expect(screen.getByText(/^Drag to turn/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Grass' }))
+    expect(screen.getByText(/^Drag to paint/)).toBeInTheDocument()
+  })
+
   it('paints during Work while the timer runs', async () => {
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: 'Start Work' }))

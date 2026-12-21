@@ -241,7 +241,7 @@ export function App() {
       <section className="v2-stage" aria-label="Garden">
         <div className="stage-top">
           <span className="hint">
-            {mode === 'edit'
+            {mode === 'edit' && brushId !== 'move'
               ? 'Drag to paint · right-drag or two fingers to turn · scroll or pinch to zoom'
               : 'Drag to turn · scroll or pinch to zoom'}
           </span>

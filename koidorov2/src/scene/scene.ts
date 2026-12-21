@@ -59,6 +59,9 @@ export type SceneState = {
 const TONE_FROM = 2
 const SHADOWS_FROM = 4
 const ACCENT = '#bf3b2b'
+// Edit with any brush but Move: the left button and one finger draw a stroke.
+const painting = (s: SceneState) => s.mode === 'edit' && s.brush.id !== 'move'
+
 const MIN_STEP = 0.05 // metres between recorded stroke points
 
 const UP = new Vector3(0, 1, 0)
@@ -360,14 +363,15 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     if (relevel || itemsChanged) setItems(next.garden.items)
     if (relevel || prev?.garden.ground !== next.garden.ground) paintField(next)
     const edit = next.mode === 'edit'
-    controls.mouseButtons = edit
+    const paints = painting(next)
+    controls.mouseButtons = paints
       ? { LEFT: null, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE }
-      : { LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.PAN }
-    controls.touches = edit
+      : { LEFT: MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: edit ? MOUSE.ROTATE : MOUSE.PAN }
+    controls.touches = paints
       ? { ONE: null, TWO: TOUCH.DOLLY_ROTATE }
       : { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN }
     cursor.scale.setScalar(next.brush.id === 'select' ? 0.4 : next.brushSize)
-    if (!edit) cursor.visible = false
+    if (!paints) cursor.visible = false
     const chosen = next.garden.items.find((i) => i.id === next.selected)
     ring.visible = edit && !!chosen
     if (chosen) {
@@ -404,7 +408,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
       showTrail([])
       return
     }
-    if (state?.mode !== 'edit' || ev.button !== 0) return
+    if (!state || !painting(state) || ev.button !== 0) return
     const p = groundPoint(ev)
     if (!p) return
     stroke = { pointer: ev.pointerId, points: [p] }
@@ -412,7 +416,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   }
   function moveTo(ev: PointerEvent) {
     const p = groundPoint(ev)
-    cursor.visible = state?.mode === 'edit' && !!p
+    cursor.visible = !!state && painting(state) && !!p
     if (p) cursor.position.set(p.x, 0.03, p.z)
     if (!stroke || ev.pointerId !== stroke.pointer || !p) return
     const last = stroke.points[stroke.points.length - 1]

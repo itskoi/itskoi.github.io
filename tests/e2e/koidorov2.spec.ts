@@ -34,6 +34,37 @@ async function drag(page: Page, dx = 160) {
   await page.mouse.up()
 }
 
+// Share of pixels that differ noticeably between two screenshots of the same size.
+async function changedShare(page: Page, a: Buffer, b: Buffer) {
+  return page.evaluate(
+    async ([a, b]) => {
+      const pixels = async (png: string) => {
+        const img = new Image()
+        img.src = `data:image/png;base64,${png}`
+        await img.decode()
+        const c = document.createElement('canvas')
+        c.width = img.width
+        c.height = img.height
+        const ctx = c.getContext('2d') as CanvasRenderingContext2D
+        ctx.drawImage(img, 0, 0)
+        return ctx.getImageData(0, 0, c.width, c.height).data
+      }
+      const [pa, pb] = await Promise.all([pixels(a), pixels(b)])
+      let n = 0
+      for (let i = 0; i < pa.length; i += 4)
+        if (
+          Math.abs(pa[i] - pb[i]) +
+            Math.abs(pa[i + 1] - pb[i + 1]) +
+            Math.abs(pa[i + 2] - pb[i + 2]) >
+          12
+        )
+          n++
+      return n / (pa.length / 4)
+    },
+    [a.toString('base64'), b.toString('base64')] as const,
+  )
+}
+
 async function click(page: Page) {
   const box = await page.locator('.garden-view canvas').boundingBox()
   if (!box) throw new Error('no canvas')
@@ -74,6 +105,28 @@ test.describe('the 3D garden', () => {
     const g = await savedGarden(page)
     expect(untouched(g)).toBe(false)
     expect(g?.items.filter((i) => i[0] === 'feather').length).toBeGreaterThan(0)
+  })
+
+  test('turns the camera with Move in Edit, then paints again with a brush', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await page.getByRole('button', { name: 'Move' }).click()
+    const canvas = page.locator('.garden-view canvas')
+    // With the pointer off the canvas no cursor is drawn, so only a camera turn changes much of the picture.
+    const still = async () => {
+      await page.mouse.move(0, 0)
+      await page.waitForTimeout(600)
+      return canvas.screenshot()
+    }
+    const before = await still()
+    await drag(page)
+    expect(untouched(await savedGarden(page))).toBe(true)
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
+    expect(await changedShare(page, before, await still())).toBeGreaterThan(0.05)
+
+    await page.getByRole('button', { name: 'Soil', exact: true }).click()
+    await drag(page)
+    expect(untouched(await savedGarden(page))).toBe(false)
   })
 
   test('selects a tree and deletes it', async ({ page }) => {
