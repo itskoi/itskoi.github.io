@@ -81,6 +81,23 @@
   flex-wrap: wrap;
   padding: 16px 20px 0;
 }
+.detail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+}
+.detail input {
+  width: 110px;
+  accent-color: var(--accent, #bf3b2b);
+}
+.detail span {
+  min-width: 1ch;
+  font-family: var(--mono);
+  font-weight: 500;
+}
 .mode {
   display: flex;
   padding: 4px;

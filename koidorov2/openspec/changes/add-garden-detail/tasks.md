@@ -53,8 +53,8 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 6. Detail setting
 
-- [ ] 6.1 Add `koidorov2/src/detail.ts` (`DEFAULT_DETAIL`, `loadDetail`, `saveDetail` under `koidorov2.detail`). Verify in `koidorov2/src/detail.test.ts`: a saved value survives a load; missing, `"banana"`, `0`, `6` and `2.5` all load as the default (Detail is remembered)
-- [ ] 6.2 Add the Detail slider in `.stage-top` beside the mode switch, in both modes, and pass the level to `GardenView` and `GrowingTree`. Verify in `koidorov2/src/App.test.tsx` (scene mocked):
+- [x] 6.1 Add `koidorov2/src/detail.ts` (`DEFAULT_DETAIL`, `loadDetail`, `saveDetail` under `koidorov2.detail`). Verify in `koidorov2/src/detail.test.ts`: a saved value survives a load; missing, `"banana"`, `0`, `6` and `2.5` all load as the default (Detail is remembered)
+- [x] 6.2 Add the Detail slider in `.stage-top` beside the mode switch, in both modes, and pass the level to `GardenView` and `GrowingTree`. Verify in `koidorov2/src/App.test.tsx` (scene mocked):
   - the slider labelled Detail is shown in View and in Edit
   - changing it calls the scene's `update` with the new level and leaves the saved garden and Undo unchanged
   - it is restored from `koidorov2.detail` after a remount

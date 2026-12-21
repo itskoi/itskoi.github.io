@@ -7,6 +7,7 @@ import { TodoList } from '@/pomo/TodoList'
 import { useTimer } from '@/pomo/useTimer'
 import { BrushBar } from './BrushBar'
 import { BRUSHES, type Brush, brush, strokeOptions } from './brushes'
+import { loadDetail, saveDetail } from './detail'
 import { GardenView } from './GardenView'
 import { GrowingTree } from './GrowingTree'
 import { move, type Point, paint, pick, remove, turn } from './garden'
@@ -19,8 +20,6 @@ const MINUTE = 60_000
 const treeName = (species: Species) =>
   BRUSHES.find((b) => b.kind === 'tree' && b.species === species)?.name ?? species
 const PICK_RADIUS = 1.2 // metres
-// shortcut: ?detail=N picks the level until the Detail slider lands (task 6.2).
-const DETAIL = Number(new URLSearchParams(window.location.search).get('detail')) || 1
 
 function clock(ms: number) {
   const seconds = Math.ceil(Math.max(0, ms) / 1000)
@@ -45,6 +44,7 @@ export function App() {
   const [size, setSize] = useState(5)
   const [spacing, setSpacing] = useState(5)
   const [selected, setSelected] = useState<number | null>(null)
+  const [detail, setDetail] = useState(loadDetail)
   const [full, setFull] = useState(false)
   const [unlocked, setUnlocked] = useState<Brush[]>([])
   const { session, step } = state
@@ -203,7 +203,11 @@ export function App() {
                 role="img"
                 aria-label={`${treeName(session.species)} at the ${STAGES[stageAt(session, now)]} stage`}
               >
-                <GrowingTree species={session.species} stage={stageAt(session, now)} />
+                <GrowingTree
+                  species={session.species}
+                  stage={stageAt(session, now)}
+                  detail={detail}
+                />
               </div>
               <p className="hint">Growing beside the timer. It doesn't plant itself.</p>
             </div>
@@ -241,6 +245,21 @@ export function App() {
               ? 'Drag to paint · right-drag or two fingers to turn · scroll or pinch to zoom'
               : 'Drag to turn · scroll or pinch to zoom'}
           </span>
+          <label className="detail">
+            Detail
+            <input
+              type="range"
+              min={1}
+              max={5}
+              value={detail}
+              onChange={(ev) => {
+                const level = Number(ev.target.value)
+                setDetail(level)
+                saveDetail(level)
+              }}
+            />
+            <span aria-hidden="true">{detail}</span>
+          </label>
           {/* biome-ignore lint/a11y/useSemanticElements: a <fieldset> would need its own reset styles for no benefit here */}
           <div className="mode" role="group" aria-label="Garden mode">
             <button type="button" aria-pressed={mode === 'edit'} onClick={() => setMode('edit')}>
@@ -264,7 +283,7 @@ export function App() {
           brush={brush(brushId)}
           brushSize={strokeOptions(brush(brushId), size, spacing).size}
           selected={selected}
-          detail={DETAIL}
+          detail={detail}
           onStroke={onStroke}
         />
         {full && (

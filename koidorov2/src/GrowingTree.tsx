@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import {
   Color,
   DirectionalLight,
+  DoubleSide,
+  FrontSide,
   HemisphereLight,
   Mesh,
   MeshLambertMaterial,
@@ -10,11 +12,20 @@ import {
   WebGLRenderer,
 } from 'three'
 import type { Species } from '@/pomo/session'
+import { leafTexture } from './models/leaves'
 import { treeModel } from './models/models'
 
 const SPIN = 0.25 // radians a second
 
-export function GrowingTree({ species, stage }: { species: Species; stage: number }) {
+export function GrowingTree({
+  species,
+  stage,
+  detail,
+}: {
+  species: Species
+  stage: number
+  detail: number
+}) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const el = canvas.current
@@ -27,10 +38,16 @@ export function GrowingTree({ species, stage }: { species: Species; stage: numbe
     const sun = new DirectionalLight('#fff3dc', 1.4)
     sun.position.set(3, 6, 2)
     scene.add(sun)
-    const geometry = treeModel(species, stage)
+    const geometry = treeModel(species, stage, detail)
     geometry.computeBoundingBox()
     const top = Math.max(0.6, geometry.boundingBox?.max.y ?? 1)
-    const material = new MeshLambertMaterial({ vertexColors: true })
+    const leaves = detail > 1 ? leafTexture() : null
+    const material = new MeshLambertMaterial({
+      vertexColors: true,
+      map: leaves,
+      alphaTest: leaves ? 0.35 : 0,
+      side: leaves ? DoubleSide : FrontSide,
+    })
     const tree = new Mesh(geometry, material)
     scene.add(tree)
     const camera = new PerspectiveCamera(35, el.clientWidth / el.clientHeight || 1, 0.05, 50)
@@ -50,8 +67,9 @@ export function GrowingTree({ species, stage }: { species: Species; stage: numbe
       cancelAnimationFrame(frame)
       geometry.dispose()
       material.dispose()
+      leaves?.dispose()
       renderer.dispose()
     }
-  }, [species, stage])
+  }, [species, stage, detail])
   return <canvas ref={canvas} className="growing-tree" />
 }
