@@ -47,3 +47,18 @@ export function brush(id: string): Brush {
 }
 
 export const isBrushId = (id: unknown): id is string => typeof id === 'string' && BY_ID.has(id)
+
+// Size and spacing sliders run 1..10; each kind turns them into metres that suit it.
+export function strokeOptions(b: Brush, size: number, spacing: number) {
+  switch (b.kind) {
+    case 'plant':
+      return { size: 0.2 + size * 0.15, spacing: 0.15 + spacing * 0.06 }
+    case 'tree':
+      return { size: 1, spacing: 1.5 + spacing * 0.5 }
+    case 'decoration':
+    case 'animal':
+      return { size: 1, spacing: 0.5 + spacing * 0.4 }
+    default:
+      return { size: 0.25 + size * 0.25, spacing: 1 }
+  }
+}

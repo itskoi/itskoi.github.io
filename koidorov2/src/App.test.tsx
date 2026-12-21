@@ -1,0 +1,273 @@
+import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { State, Tree } from '@/pomo/session'
+import { KEY } from '@/pomo/storage'
+import { App } from './App'
+import type { Point } from './garden'
+import { blankGarden } from './garden'
+import { GARDEN_KEY, loadGarden, saveGarden } from './garden-store'
+
+const T0 = 1_000_000_000
+const MIN = 60_000
+
+// The 3D scene needs WebGL, so tests stand in for it with a button that paints a fixed stroke.
+let strokePoints: Point[] = []
+vi.mock('./GardenView', () => ({
+  GardenView: (props: { mode: string; onStroke: (points: Point[]) => void }) => (
+    <div data-testid="garden" data-mode={props.mode}>
+      <button type="button" onClick={() => props.onStroke(strokePoints)}>
+        fake stroke
+      </button>
+    </div>
+  ),
+}))
+vi.mock('./GrowingTree', () => ({
+  GrowingTree: (props: { species: string; stage: number }) => (
+    <div data-testid="growing">{`${props.species} ${props.stage}`}</div>
+  ),
+}))
+
+class FakeWorker {
+  static live: FakeWorker[] = []
+  onmessage: ((ev: MessageEvent) => void) | null = null
+  constructor() {
+    FakeWorker.live.push(this)
+  }
+  terminate() {
+    FakeWorker.live = FakeWorker.live.filter((w) => w !== this)
+  }
+}
+
+function tickAt(time: number) {
+  vi.setSystemTime(time)
+  act(() => {
+    for (const w of FakeWorker.live) w.onmessage?.(new MessageEvent('message'))
+  })
+}
+
+const grown = (n: number): Tree[] =>
+  Array.from({ length: n }, (_, i) => ({ plantedAt: i + 1, stage: 3, species: 'phuong' }))
+function withSessions(n: number, lastSpecies: State['lastSpecies'] = 'phuong') {
+  const state: State = { step: 0, session: null, trees: grown(n), lastSpecies }
+  localStorage.setItem(KEY, JSON.stringify(state))
+}
+const setup = () => ({ user: userEvent.setup(), ...render(<App />) })
+const picker = () => screen.getByRole('group', { name: /Choose your tree/ })
+const saved = () => loadGarden().saved
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(T0)
+  FakeWorker.live = []
+  vi.stubGlobal('Worker', FakeWorker)
+  vi.stubGlobal('confirm', () => true)
+  strokePoints = [
+    { x: -3, z: 0 },
+    { x: 3, z: 0 },
+  ]
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  localStorage.clear()
+})
+
+describe('picking a tree', () => {
+  it('offers only unlocked trees', () => {
+    withSessions(5)
+    setup()
+    const names = within(picker())
+      .getAllByRole('button')
+      .map((b) => b.textContent)
+    expect(names).toEqual(['Phượng', 'Mai'])
+  })
+
+  it('preselects Phượng when the last tree is locked', () => {
+    withSessions(5, 'dao')
+    setup()
+    expect(within(picker()).getByRole('button', { pressed: true })).toHaveTextContent('Phượng')
+  })
+
+  it('starts Work with the picked tree', async () => {
+    withSessions(5)
+    const { user } = setup()
+    await user.click(within(picker()).getByRole('button', { name: 'Mai' }))
+    await user.click(screen.getByRole('button', { name: 'Start Work' }))
+    expect((JSON.parse(localStorage.getItem(KEY) as string) as State).session?.species).toBe('mai')
+  })
+})
+
+describe('growing tree', () => {
+  it('grows beside the timer during Work', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Start Work' }))
+    tickAt(T0 + 17 * MIN)
+    expect(screen.getByTestId('growing')).toHaveTextContent('phuong 2')
+  })
+})
+
+describe('progress', () => {
+  it('shows the count and the next unlock', () => {
+    withSessions(23)
+    setup()
+    expect(screen.getByText('23')).toBeInTheDocument()
+    expect(screen.getByText(/2 more to unlock/)).toHaveTextContent('2 more to unlock Bench')
+  })
+
+  it('says when everything is unlocked', () => {
+    withSessions(30)
+    setup()
+    expect(screen.getByText(/Every brush is unlocked/)).toBeInTheDocument()
+  })
+
+  it('keeps unlocks when the timer save is lost', async () => {
+    saveGarden({ garden: blankGarden(), best: 23, fresh: [] })
+    const { user } = setup()
+    expect(screen.getByText('23')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(screen.getByRole('button', { name: 'Coneflower' })).toBeEnabled()
+  })
+
+  it('remembers a new best count', () => {
+    withSessions(9)
+    setup()
+    expect(saved().best).toBe(9)
+  })
+})
+
+describe('edit and view', () => {
+  it('opens in View with no brush bar', () => {
+    setup()
+    expect(screen.getByRole('button', { name: 'View' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('group', { name: 'Ground' })).not.toBeInTheDocument()
+    expect(screen.getByTestId('garden')).toHaveAttribute('data-mode', 'view')
+  })
+
+  it('paints in Edit and changes nothing in View', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'fake stroke' }))
+    expect(localStorage.getItem(GARDEN_KEY) ?? '').not.toMatch(/"items":\[\[/)
+    expect(saved().garden.ground.some((c) => c !== 0)).toBe(false)
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(screen.getByRole('group', { name: 'Ground' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Grass' }))
+    await user.click(screen.getByRole('button', { name: 'fake stroke' }))
+    expect(saved().garden.ground.some((c) => c === 1)).toBe(true)
+
+    await user.click(screen.getByRole('button', { name: 'View' }))
+    expect(screen.queryByRole('group', { name: 'Ground' })).not.toBeInTheDocument()
+  })
+
+  it('paints during Work while the timer runs', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Start Work' }))
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    await user.click(screen.getByRole('button', { name: 'Feather grass' }))
+    await user.click(screen.getByRole('button', { name: 'fake stroke' }))
+    expect(saved().garden.items.length).toBeGreaterThan(0)
+    expect(screen.getByRole('timer')).toBeInTheDocument()
+  })
+
+  it('undoes and redoes a stroke', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    await user.click(screen.getByRole('button', { name: 'Feather grass' }))
+    await user.click(screen.getByRole('button', { name: 'fake stroke' }))
+    const n = saved().garden.items.length
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(saved().garden.items).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: 'Redo' }))
+    expect(saved().garden.items).toHaveLength(n)
+  })
+
+  it('says when the garden is full', async () => {
+    const garden = blankGarden()
+    const items = Array.from({ length: 6000 }, (_, id) => ({
+      id,
+      brush: 'feather',
+      x: 0,
+      z: 0,
+      turn: 0,
+      scale: 1,
+      seed: id,
+    }))
+    saveGarden({ garden: { ...garden, items }, best: 0, fresh: [] })
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    await user.click(screen.getByRole('button', { name: 'Feather grass' }))
+    await user.click(screen.getByRole('button', { name: 'fake stroke' }))
+    expect(screen.getByRole('status')).toHaveTextContent(/garden is full/)
+  })
+})
+
+describe('select', () => {
+  it('picks a tree, turns it and deletes it', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    await user.click(
+      within(screen.getByRole('group', { name: 'Trees' })).getByRole('button', { name: 'Phượng' }),
+    )
+    strokePoints = [{ x: 1, z: 1 }]
+    await user.click(screen.getByRole('button', { name: 'fake stroke' }))
+    expect(saved().garden.items).toHaveLength(1)
+
+    await user.click(screen.getByRole('button', { name: 'Select' }))
+    strokePoints = [{ x: 1.2, z: 1.1 }]
+    await user.click(screen.getByRole('button', { name: 'fake stroke' }))
+    await user.click(screen.getByRole('button', { name: 'Turn' }))
+    expect(saved().garden.items[0].turn).not.toBe(0)
+
+    strokePoints = [
+      { x: 1, z: 1 },
+      { x: 4, z: -2 },
+    ]
+    await user.click(screen.getByRole('button', { name: 'fake stroke' }))
+    expect(saved().garden.items[0]).toMatchObject({ x: 4, z: -2 })
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(saved().garden.items).toHaveLength(0)
+  })
+})
+
+describe('unlock moment', () => {
+  it('names what unlocked and paints with it', async () => {
+    withSessions(24)
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Start Work' }))
+    tickAt(T0 + 25 * MIN)
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveTextContent('Bench')
+    expect(within(dialog).getByRole('button', { name: 'Start break' })).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Paint with it' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Bench, new' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(saved().garden.items).toHaveLength(0)
+
+    await user.click(screen.getByRole('button', { name: 'fake stroke' }))
+    expect(screen.getByRole('button', { name: 'Bench' })).toBeInTheDocument()
+    expect(saved().fresh).toEqual([])
+  })
+
+  it('starts the break from the dialog', async () => {
+    withSessions(24)
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Start Work' }))
+    tickAt(T0 + 25 * MIN)
+    await user.click(screen.getByRole('button', { name: 'Start break' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Break' })).toBeInTheDocument()
+  })
+
+  it('shows nothing when no milestone is crossed', async () => {
+    withSessions(22)
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Start Work' }))
+    tickAt(T0 + 25 * MIN)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})

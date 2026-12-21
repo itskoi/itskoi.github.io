@@ -24,9 +24,9 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 4. Screen
 
-- [ ] 4.1 Sidebar: picker limited to unlocked trees, count and next unlock; verify `koidorov2/src/App.test.tsx` (Picking a tree, Progress shown)
-- [ ] 4.2 Edit/View toggle opening in View, and a brush bar with groups, locked and New states, size, spacing, undo, redo (scene mocked); verify `koidorov2/src/BrushBar.test.tsx` (Only unlocked brushes paint) and `App.test.tsx` (Edit and View modes, Undo and redo)
-- [ ] 4.3 Unlock dialog with "Start break" and "Paint with it"; verify `App.test.tsx` (Unlock moment, Session ends leaves the garden unchanged)
+- [x] 4.1 Sidebar: picker limited to unlocked trees, count and next unlock; verify `koidorov2/src/App.test.tsx` (Picking a tree, Progress shown)
+- [x] 4.2 Edit/View toggle opening in View, and a brush bar with groups, locked and New states, size, spacing, undo, redo (scene mocked); verify `koidorov2/src/BrushBar.test.tsx` (Only unlocked brushes paint) and `App.test.tsx` (Edit and View modes, Undo and redo)
+- [x] 4.3 Unlock dialog with "Start break" and "Paint with it"; verify `App.test.tsx` (Unlock moment, Session ends leaves the garden unchanged)
 
 ## 5. 3D
 

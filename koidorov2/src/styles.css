@@ -39,3 +39,234 @@
 .v2 .todos {
   position: static;
 }
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.growing {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.growing-tree {
+  width: 140px;
+  height: 140px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg) 70%, #9cbf7a);
+}
+.progress p {
+  margin: 0;
+}
+.progress-count strong {
+  font-family: var(--display);
+  font-size: 40px;
+  line-height: 1;
+  margin-right: 6px;
+}
+.stage-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 20px 0;
+}
+.mode {
+  display: flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+}
+.mode button {
+  min-width: 76px;
+  border: 0;
+}
+.garden-view {
+  position: relative;
+  flex: 1;
+  min-height: 420px;
+  touch-action: none;
+}
+.garden-view canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.v2-stage > .notice {
+  margin: 0 16px 8px;
+}
+.selection {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 16px 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+}
+.brushbar {
+  margin: 0 16px 16px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.brush-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+}
+.brush-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.brush-group-name {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.brush-row {
+  display: flex;
+  gap: 6px;
+}
+.brush {
+  position: relative;
+  width: 68px;
+  min-height: 64px;
+  padding: 6px 2px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.15;
+  text-align: center;
+}
+.brush[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+}
+.brush:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+.brush:disabled .brush-swatch {
+  opacity: 0.3;
+}
+.brush-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--fg) 15%, transparent);
+  flex: none;
+}
+.brush-swatch[data-kind="ground"] {
+  border-radius: 6px;
+}
+.brush-new {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+.brush-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+.brush-controls label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+.brush-controls input[type="range"] {
+  accent-color: var(--accent);
+}
+.unlock-backdrop {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--fg) 55%, transparent);
+  z-index: 10;
+}
+.unlock {
+  position: static;
+  max-width: 480px;
+  padding: 28px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--bg);
+  color: var(--fg);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: unlock-rise 0.6s ease-out;
+}
+@keyframes unlock-rise {
+  from {
+    transform: translateY(10px) scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .unlock {
+    animation: none;
+  }
+}
+.unlock h2 {
+  margin: 0;
+}
+.unlock-kicker {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.unlock-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.unlock-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--accent);
+}
+.unlock-list .brush-new {
+  position: static;
+}
+.unlock-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
