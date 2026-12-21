@@ -159,6 +159,15 @@ describe('models', () => {
     }
   })
 
+  it.each(PAINTED)(
+    '%s never loses triangles as detail rises, and has more at 5 than at 1',
+    (id) => {
+      const triangles = (d: number) => model(id, d).getAttribute('position').count / 3
+      for (const d of [1, 2, 3, 4]) expect(triangles(d + 1)).toBeGreaterThanOrEqual(triangles(d))
+      expect(triangles(5)).toBeGreaterThan(triangles(1))
+    },
+  )
+
   it('keeps the low-poly draft at level 1', () => {
     const counts = Object.fromEntries([
       ...MODEL_IDS.map((id) => [id, model(id).getAttribute('position').count]),

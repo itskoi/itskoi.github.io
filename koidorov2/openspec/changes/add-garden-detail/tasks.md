@@ -22,7 +22,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
   - footprints still hold, and the growing tree's four stages still rise in height
 
   (Trees branch and leaf out)
-- [ ] 2.4 Detail for rocks, lantern, bench and corgi. Verify in `models.test.ts`: for every model, triangle counts never fall from one level to the next, level 5 is above level 1, and the level-1 snapshot still matches
+- [x] 2.4 Detail for rocks, lantern, bench and corgi. Verify in `models.test.ts`: for every model, triangle counts never fall from one level to the next, level 5 is above level 1, and the level-1 snapshot still matches
 
 ## 3. Grass field
 

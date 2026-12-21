@@ -12,10 +12,11 @@ import {
   Quaternion,
   Vector3,
 } from 'three'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Species } from '@/pomo/session'
 import { mulberry32 } from '../random'
-import { bamboo as bambooClump, PLANTS, Sink, TREE_STYLES, tree } from './detailed'
+import { at, bamboo as bambooClump, PLANTS, Sink, TREE_STYLES, tree } from './detailed'
 
 type Part = { geometry: BufferGeometry; color: string }
 type Place = {
@@ -234,7 +235,14 @@ export function treeModel(species: Species, stage: number, detail = 1): BufferGe
   return g
 }
 
-const BUILDERS: Record<string, () => Part[]> = {
+// A box, bevelled from level 3 so the corgi reads soft rather than blocky.
+const soft = (d: number, w: number, h: number, depth: number) =>
+  d >= 3
+    ? new RoundedBoxGeometry(w, h, depth, at(d, [1, 1, 1, 2, 3]), Math.min(w, h, depth) * 0.3)
+    : new BoxGeometry(w, h, depth)
+
+// Builders take the detail level; at level 1 each returns exactly the original model.
+const BUILDERS: Record<string, (detail: number) => Part[]> = {
   feather: () =>
     tuft({
       blades: 14,
@@ -274,42 +282,70 @@ const BUILDERS: Record<string, () => Part[]> = {
   mai: () => matureTree('mai'),
   dao: () => matureTree('dao'),
   tre: () => matureTree('tre'),
-  rocks: () => [
-    placed(new DodecahedronGeometry(0.4, 0), '#a9aa9f', { y: 0.27, sy: 0.65 }),
-    placed(new DodecahedronGeometry(0.26, 0), '#8b8c82', {
+  rocks: (d) => [
+    placed(new DodecahedronGeometry(0.4, at(d, [0, 0, 1, 1, 2])), '#a9aa9f', { y: 0.27, sy: 0.65 }),
+    placed(new DodecahedronGeometry(0.26, at(d, [0, 0, 1, 1, 2])), '#8b8c82', {
       x: 0.45,
       z: 0.15,
       y: 0.17,
       sy: 0.6,
       ry: 1,
     }),
-    placed(new DodecahedronGeometry(0.18, 0), '#9c9d93', {
+    placed(new DodecahedronGeometry(0.18, at(d, [0, 0, 1, 1, 2])), '#9c9d93', {
       x: -0.3,
       z: 0.35,
       y: 0.12,
       sy: 0.6,
       ry: 2,
     }),
+    ...(d >= 3
+      ? [
+          placed(new DodecahedronGeometry(0.1, 1), '#a3a49a', {
+            x: 0.15,
+            z: -0.4,
+            y: 0.06,
+            sy: 0.6,
+          }),
+        ]
+      : []),
   ],
-  lantern: () => [
+  lantern: (d) => [
     placed(new BoxGeometry(0.5, 0.12, 0.5), '#9c9d93', { y: 0.06 }),
-    placed(new CylinderGeometry(0.09, 0.11, 0.6, 6), '#b4b5aa', { y: 0.42 }),
+    placed(new CylinderGeometry(0.09, 0.11, 0.6, at(d, [6, 8, 10, 12, 16])), '#b4b5aa', {
+      y: 0.42,
+    }),
     placed(new BoxGeometry(0.4, 0.3, 0.4), '#c6c7bc', { y: 0.87 }),
     placed(new BoxGeometry(0.42, 0.18, 0.2), '#f2c35a', { y: 0.87 }),
     placed(new ConeGeometry(0.42, 0.3, 4), '#8b8c82', { y: 1.17, ry: Math.PI / 4 }),
   ],
-  bench: () => [
-    placed(new BoxGeometry(1.4, 0.07, 0.45), '#b5875a', { y: 0.45 }),
-    placed(new BoxGeometry(1.4, 0.32, 0.06), '#9a7048', { y: 0.72, z: -0.2, rx: -0.15 }),
+  bench: (d) => [
+    // From level 3 the seat and back are separate slats with gaps between them.
+    ...(d >= 3
+      ? [
+          ...[-0.15, 0, 0.15].map((z) =>
+            placed(new BoxGeometry(1.4, 0.06, 0.12), '#b5875a', { y: 0.45, z }),
+          ),
+          ...[0.62, 0.78].map((y) =>
+            placed(new BoxGeometry(1.4, 0.11, 0.05), '#9a7048', {
+              y,
+              z: -0.2 - (y - 0.62) * 0.15,
+              rx: -0.15,
+            }),
+          ),
+        ]
+      : [
+          placed(new BoxGeometry(1.4, 0.07, 0.45), '#b5875a', { y: 0.45 }),
+          placed(new BoxGeometry(1.4, 0.32, 0.06), '#9a7048', { y: 0.72, z: -0.2, rx: -0.15 }),
+        ]),
     ...[-0.6, 0.6].flatMap((x) => [
       placed(new BoxGeometry(0.08, 0.45, 0.08), '#6b4a2e', { x, y: 0.22, z: 0.17 }),
       placed(new BoxGeometry(0.08, 0.6, 0.08), '#6b4a2e', { x, y: 0.3, z: -0.17 }),
     ]),
   ],
-  corgi: () => [
-    placed(new BoxGeometry(0.55, 0.22, 0.26), '#d98b45', { y: 0.24 }),
+  corgi: (d) => [
+    placed(soft(d, 0.55, 0.22, 0.26), '#d98b45', { y: 0.24 }),
     placed(new BoxGeometry(0.5, 0.08, 0.22), '#f3ece0', { y: 0.15 }),
-    placed(new BoxGeometry(0.2, 0.2, 0.2), '#d98b45', { x: 0.34, y: 0.38 }),
+    placed(soft(d, 0.2, 0.2, 0.2), '#d98b45', { x: 0.34, y: 0.38 }),
     placed(new BoxGeometry(0.1, 0.08, 0.12), '#f3ece0', { x: 0.47, y: 0.34 }),
     placed(new ConeGeometry(0.05, 0.12, 4), '#b86f32', { x: 0.32, y: 0.53, z: 0.06 }),
     placed(new ConeGeometry(0.05, 0.12, 4), '#b86f32', { x: 0.32, y: 0.53, z: -0.06 }),
@@ -350,12 +386,12 @@ export const variantOf = (id: string, seed: number, detail: number) => seed % va
 // Level 1 is the original low-poly model; above it, models carry texture coordinates into
 // the leaf texture and are drawn with the cut-out material.
 export function model(id: string, detail = 1, variant = 0): BufferGeometry {
-  if (detail === 1) return build(BUILDERS[id]())
+  if (detail === 1) return build(BUILDERS[id](1))
   if (id in TREE_STYLES) return tree(TREE_STYLES[id as keyof typeof TREE_STYLES], detail, variant)
   if (id === 'tre') return bambooClump(detail, variant)
   if (id in PLANTS) return PLANTS[id](detail)
   const sink = new Sink()
-  for (const part of BUILDERS[id]()) sink.solid(part.geometry, part.color)
+  for (const part of BUILDERS[id](detail)) sink.solid(part.geometry, part.color)
   return sink.geometry()
 }
 

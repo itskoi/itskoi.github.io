@@ -366,6 +366,8 @@ export function bamboo(detail: number, variant: number): BufferGeometry {
 }
 
 const BLADE_SEGMENTS: Levels<number> = [1, 2, 3, 4, 5]
+// Tufts start at three pieces a blade, so a level-2 tuft never has fewer triangles than level 1's.
+const TUFT_SEGMENTS: Levels<number> = [1, 3, 3, 4, 5]
 
 function grasses(
   detail: number,
@@ -390,7 +392,7 @@ function grasses(
       width: 0.018,
       lean: o.spread * (0.5 + rand() * 0.5),
       dir,
-      segments: at(detail, BLADE_SEGMENTS),
+      segments: at(detail, TUFT_SEGMENTS),
       color: shade(o.colors[i % o.colors.length], 0.9 + rand() * 0.2),
     })
     if (o.plume && i % 2 === 0) {
@@ -436,7 +438,7 @@ export const PLANTS: Record<string, (detail: number) => BufferGeometry> = {
   feather: (d) =>
     grasses(d, {
       seed: 1,
-      blades: [14, 18, 24, 30, 36],
+      blades: [14, 24, 30, 36, 44],
       height: 0.7,
       spread: 0.22,
       colors: ['#c9a45e', '#d8b874', '#b8924d'],
@@ -453,9 +455,9 @@ export const PLANTS: Record<string, (detail: number) => BufferGeometry> = {
   fountain: (d) =>
     grasses(d, {
       seed: 3,
-      blades: [14, 18, 24, 30, 36],
+      blades: [14, 24, 30, 36, 44],
       height: 0.6,
-      spread: 0.34,
+      spread: 0.32,
       colors: ['#9fa070', '#a8916a', '#8f9a62'],
       plume: '#e0c9b8',
     }).geometry(),
@@ -465,7 +467,7 @@ export const PLANTS: Record<string, (detail: number) => BufferGeometry> = {
     stem(sink, 0.6)
     strapLeaves(sink, rand, 3, 0.3, d)
     const head = new Vector3(0, 0.63, 0)
-    const n = at(d, [0, 20, 40, 70, 100])
+    const n = at(d, [0, 40, 60, 90, 120])
     for (let i = 0; i < n; i++) {
       const out = randomUnit(rand)
       const p = head.clone().addScaledVector(out, 0.075)
