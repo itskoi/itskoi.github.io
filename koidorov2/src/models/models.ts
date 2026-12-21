@@ -15,6 +15,7 @@ import {
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Species } from '@/pomo/session'
+import { pastel } from '../palette'
 import { mulberry32 } from '../random'
 import { at, bamboo as bambooClump, PLANTS, Sink, TREE_STYLES, tree } from './detailed'
 
@@ -52,7 +53,7 @@ function build(parts: Part[]): BufferGeometry {
     const g = geometry.index ? geometry.toNonIndexed() : geometry
     g.deleteAttribute('uv')
     g.deleteAttribute('normal')
-    const c = new Color(color)
+    const c = pastel(color)
     const n = g.getAttribute('position').count
     g.setAttribute(
       'color',
@@ -398,6 +399,6 @@ export function model(id: string, detail = 1, variant = 0): BufferGeometry {
 // A per-instance colour multiplier, so a drift of the same plant never looks stamped.
 export function tint(seed: number): Color {
   const rand = mulberry32(seed)
-  const l = 0.86 + rand() * 0.14
-  return new Color(l * (0.95 + rand() * 0.05), l, l * (0.92 + rand() * 0.08))
+  const l = 0.92 + rand() * 0.08
+  return new Color(l * (0.98 + rand() * 0.02), l, l * (0.98 + rand() * 0.02))
 }

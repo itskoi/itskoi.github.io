@@ -1,4 +1,4 @@
-import { Box3, Vector3 } from 'three'
+import { Box3, type BufferGeometry, Color, SRGBColorSpace, Vector3 } from 'three'
 import { BRUSHES } from '../brushes'
 import { RECTS, type Shape, uv } from './leaves'
 import { FOOTPRINT, MODEL_IDS, model, tint, treeModel, variants } from './models'
@@ -42,7 +42,46 @@ describe('models', () => {
     expect(new Set(tints).size).toBe(50)
     for (let s = 0; s < 20; s++) {
       const c = tint(s)
-      for (const ch of [c.r, c.g, c.b]) expect(ch).toBeGreaterThan(0.75)
+      for (const ch of [c.r, c.g, c.b]) expect(ch).toBeGreaterThan(0.9)
+    }
+  })
+
+  // The darkest multiply any item can get, channel by channel.
+  const darkest = Array.from({ length: 500 }, (_, s) => tint(s)).reduce(
+    (m, t) => new Color(Math.min(m.r, t.r), Math.min(m.g, t.g), Math.min(m.b, t.b)),
+    new Color(1, 1, 1),
+  )
+
+  function lightnesses(g: BufferGeometry) {
+    const col = g.getAttribute('color')
+    const seen = new Set<string>()
+    const out: number[] = []
+    for (let i = 0; i < col.count; i++) {
+      const key = `${col.getX(i)},${col.getY(i)},${col.getZ(i)}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      const c = new Color(col.getX(i), col.getY(i), col.getZ(i))
+      for (const k of [c, c.clone().multiply(darkest)])
+        out.push(k.getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace).l)
+    }
+    return out
+  }
+
+  const everyTreeStage = TREES.flatMap((s) =>
+    LEVELS.flatMap((d) => [0, 1, 2, 3].map((stage) => [s, stage, d] as const)),
+  )
+
+  it.each(everyModel)('%s at level %i (shape %i) is coloured in the pastel band', (id, d, v) => {
+    for (const l of lightnesses(model(id, d, v))) {
+      expect(l).toBeGreaterThanOrEqual(0.45)
+      expect(l).toBeLessThanOrEqual(0.9)
+    }
+  })
+
+  it.each(everyTreeStage)('timer %s at stage %i, level %i is in the pastel band', (s, stage, d) => {
+    for (const l of lightnesses(treeModel(s, stage, d))) {
+      expect(l).toBeGreaterThanOrEqual(0.45)
+      expect(l).toBeLessThanOrEqual(0.9)
     }
   })
 

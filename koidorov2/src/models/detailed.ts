@@ -8,6 +8,7 @@ import {
   Quaternion,
   Vector3,
 } from 'three'
+import { pastel } from '../palette'
 import { mulberry32, type Rand } from '../random'
 import { CENTRED, type Shape, uv } from './leaves'
 
@@ -28,7 +29,8 @@ export class Sink {
   private vertex(p: Vector3, n: Vector3, c: Color, u: number, v: number) {
     this.pos.push(p.x, p.y, p.z)
     this.nor.push(n.x, n.y, n.z)
-    this.col.push(c.r, c.g, c.b)
+    const soft = pastel(c)
+    this.col.push(soft.r, soft.g, soft.b)
     this.uvs.push(u, v)
   }
 
