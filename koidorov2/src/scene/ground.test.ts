@@ -3,7 +3,15 @@ import { groundPixels } from './ground'
 
 const [GRASS, PATH] = [1, 2]
 const grass = () => new Uint8Array(GRID * GRID).fill(GRASS)
-const tree = (x: number, z: number): Item => ({ id: 1, brush: 'phuong', x, z, turn: 0, scale: 1, seed: 1 })
+const tree = (x: number, z: number): Item => ({
+  id: 1,
+  brush: 'phuong',
+  x,
+  z,
+  turn: 0,
+  scale: 1,
+  seed: 1,
+})
 const SIZE = 512
 const SCALE = SIZE / GRID
 

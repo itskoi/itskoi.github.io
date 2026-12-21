@@ -127,6 +127,19 @@ test.describe('grass field', () => {
     expect(await blades(page)).toBe('0')
   })
 
+  test('paints grass and a drift at Detail 3, kept after a reload', async ({ page }) => {
+    await soilGarden(page, 3)
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await page.getByRole('button', { name: 'Grass', exact: true }).click()
+    await drag(page)
+    await page.getByRole('button', { name: 'Feather grass' }).click()
+    await drag(page)
+    await page.reload()
+    const g = await savedGarden(page)
+    expect(g?.ground).not.toMatch(/^A+=*$/)
+    expect(g?.items.filter((i) => i[0] === 'feather').length).toBeGreaterThan(0)
+  })
+
   test('stands still under reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await soilGarden(page, 3, 8)
@@ -137,4 +150,35 @@ test.describe('grass field', () => {
     await page.waitForTimeout(1000)
     expect((await canvas.screenshot()).equals(first)).toBe(true)
   })
+})
+
+test('returns to the exact level-1 picture after visiting level 5', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/koidorov2/')
+  await page.evaluate(() => {
+    localStorage.clear()
+    const ground = btoa('\0'.repeat(64 * 64))
+    const items = [
+      ['phuong', 0, 0, 0, 1, 1],
+      ['feather', 3, 2, 0, 1, 2],
+      ['lantern', -3, 2, 0, 1, 3],
+    ]
+    localStorage.setItem(
+      'koidorov2.garden',
+      JSON.stringify({ v: 1, best: 0, fresh: [], ground, items }),
+    )
+    localStorage.setItem('koidorov2.detail', '1')
+  })
+  await page.reload()
+  const canvas = page.locator('.garden-view canvas')
+  const slider = page.getByRole('slider', { name: 'Detail' })
+  await page.waitForTimeout(500)
+  const first = await canvas.screenshot()
+  await slider.fill('5')
+  await page.waitForTimeout(1000)
+  await slider.fill('1')
+  await slider.blur()
+  await page.waitForTimeout(500)
+  expect((await canvas.screenshot()).equals(first)).toBe(true)
 })

@@ -45,7 +45,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
   - pixels under an item are darker than the same pixels with no item, and the shade moves when the item moves
 
   (Smooth ground edges, Ground shade under plants)
-- [ ] 4.2 Use it in `scene.ts`, rebuilt when the ground changes and, from level 3, when the items change. Verify the e2e Grass and Feather grass test still passes at Detail 3, and the level-1 e2e screenshot of a fixed garden matches one taken before this change (Level 1 is the low-poly draft)
+- [x] 4.2 Use it in `scene.ts`, rebuilt when the ground changes and, from level 3, when the items change. Verify the e2e Grass and Feather grass test still passes at Detail 3, and the level-1 e2e screenshot of a fixed garden matches one taken before this change (Level 1 is the low-poly draft)
 
 ## 5. Shadows and light
 
