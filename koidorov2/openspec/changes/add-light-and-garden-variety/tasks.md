@@ -58,7 +58,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 ## 9. Integration and approval
 
 - [x] 9.1 Run `bun run check`, `bun run lint`, `bun run test` and `bun run test:e2e`, and re-take the fps reading of the demo garden at the default level and at level 5 on the reference machine (design §Risks). Verify all pass and fps meets garden-detail §Smooth at the default level
-- [ ] 9.2 Take screenshots of the demo garden at the default level and at level 5 at Light 100%, of level 5 at 50% and 150%, and of the gallery with every new brush. Verify by **the user's approval** of the softer light and the round bark (Light and bark approval)
+- [x] 9.2 Take screenshots of the demo garden at the default level and at level 5 at Light 100%, of level 5 at 50% and 150%, and of the gallery with every new brush. Verify by **the user's approval** of the softer light and the round bark (Light and bark approval)
 
 ## Workflow follow-up
 
