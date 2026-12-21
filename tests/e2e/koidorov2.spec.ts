@@ -396,6 +396,13 @@ test.describe('the gallery', () => {
     expect(await snapshot()).toEqual(saved)
   })
 
+  test('opens from the link on the v2 page', async ({ page }) => {
+    await page.goto('/koidorov2/')
+    await page.getByRole('link', { name: 'Gallery' }).click()
+    await expect(page).toHaveURL(/\/koidorov2\/gallery\/$/)
+    await expect(page.getByRole('list', { name: 'Brushes' })).toBeAttached()
+  })
+
   test('links back to the garden', async ({ page }) => {
     await openAt(page, '1')
     await page.getByRole('link', { name: /Garden/ }).click()

@@ -246,6 +246,9 @@ export function App() {
               ? 'Drag to paint · right-drag or two fingers to turn · scroll or pinch to zoom'
               : 'Drag to turn · scroll or pinch to zoom'}
           </span>
+          <a className="gallery-link" href="gallery/">
+            Gallery
+          </a>
           <DetailSlider detail={detail} onChange={setDetail} />
           {/* biome-ignore lint/a11y/useSemanticElements: a <fieldset> would need its own reset styles for no benefit here */}
           <div className="mode" role="group" aria-label="Garden mode">

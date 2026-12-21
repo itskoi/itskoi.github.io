@@ -327,3 +327,7 @@
 .gallery .stage-top {
   padding-bottom: 12px;
 }
+.gallery-link {
+  font-size: 13px;
+  font-weight: 600;
+}

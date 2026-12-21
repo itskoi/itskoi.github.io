@@ -214,6 +214,13 @@ describe('edit and view', () => {
   })
 })
 
+describe('gallery link', () => {
+  it('links to the gallery from the stage bar', () => {
+    setup()
+    expect(screen.getByRole('link', { name: 'Gallery' })).toHaveAttribute('href', 'gallery/')
+  })
+})
+
 describe('detail', () => {
   const slider = () => screen.getByRole('slider', { name: 'Detail' })
   const setDetail = (n: number) => fireEvent.change(slider(), { target: { value: String(n) } })
