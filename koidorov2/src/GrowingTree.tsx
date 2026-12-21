@@ -7,6 +7,8 @@ import {
   HemisphereLight,
   Mesh,
   MeshLambertMaterial,
+  NeutralToneMapping,
+  NoToneMapping,
   PerspectiveCamera,
   Scene,
   WebGLRenderer,
@@ -14,6 +16,7 @@ import {
 import type { Species } from '@/pomo/session'
 import { leafTexture } from './models/leaves'
 import { treeModel } from './models/models'
+import { GROUND_LIGHT, HEMI_INTENSITY, SKY, SKY_LIGHT, SUN_INTENSITY, SUN_LIGHT } from './palette'
 
 const SPIN = 0.25 // radians a second
 
@@ -34,8 +37,9 @@ export function GrowingTree({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     renderer.setSize(el.clientWidth, el.clientHeight, false)
     const scene = new Scene()
-    scene.add(new HemisphereLight('#f4f1e6', '#7d8f6a', 1.6))
-    const sun = new DirectionalLight('#fff3dc', 1.4)
+    renderer.toneMapping = detail > 1 ? NeutralToneMapping : NoToneMapping // as the garden does
+    scene.add(new HemisphereLight(SKY_LIGHT, GROUND_LIGHT, HEMI_INTENSITY))
+    const sun = new DirectionalLight(SUN_LIGHT, SUN_INTENSITY)
     sun.position.set(3, 6, 2)
     scene.add(sun)
     const geometry = treeModel(species, stage, detail)
@@ -53,7 +57,7 @@ export function GrowingTree({
     const camera = new PerspectiveCamera(35, el.clientWidth / el.clientHeight || 1, 0.05, 50)
     camera.position.set(top * 1.6, top * 0.9, top * 1.6)
     camera.lookAt(0, top * 0.45, 0)
-    scene.background = new Color('#e3ede1')
+    scene.background = new Color(SKY)
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0
     const start = performance.now()
