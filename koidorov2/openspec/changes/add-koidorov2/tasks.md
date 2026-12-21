@@ -30,7 +30,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 5. 3D
 
-- [ ] 5.1 Models in code for every starter brush, within footprint; verify `koidorov2/src/models/models.test.ts`
+- [x] 5.1 Models in code for every starter brush, within footprint; verify `koidorov2/src/models/models.test.ts`
 - [ ] 5.2 Scene (ground texture, instanced items, camera controls, raycast strokes and selection) and `GardenView`; verify `../tests/e2e/koidorov2.spec.ts`: a drag in View saves nothing, a Grass and Feather grass drag in Edit survives a reload, and select then delete removes an item
 - [ ] 5.3 Breeze and wander, off under reduced motion; verify `koidorov2/src/scene/motion.test.ts`
 - [ ] 5.4 Growing tree beside the timer through four stages; verify `App.test.tsx` (Growing tree, mid-session stage label)

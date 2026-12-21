@@ -1,0 +1,351 @@
+import {
+  BoxGeometry,
+  type BufferGeometry,
+  Color,
+  ConeGeometry,
+  CylinderGeometry,
+  DodecahedronGeometry,
+  Float32BufferAttribute,
+  BufferGeometry as Geometry,
+  IcosahedronGeometry,
+  Matrix4,
+  Quaternion,
+  Vector3,
+} from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import type { Species } from '@/pomo/session'
+import { mulberry32 } from '../random'
+
+type Part = { geometry: BufferGeometry; color: string }
+type Place = {
+  x?: number
+  y?: number
+  z?: number
+  sx?: number
+  sy?: number
+  sz?: number
+  rx?: number
+  ry?: number
+  rz?: number
+}
+
+function placed(geometry: BufferGeometry, color: string, p: Place = {}): Part {
+  const m = new Matrix4().compose(
+    new Vector3(p.x ?? 0, p.y ?? 0, p.z ?? 0),
+    new Quaternion()
+      .setFromAxisAngle(new Vector3(0, 1, 0), p.ry ?? 0)
+      .multiply(
+        new Quaternion()
+          .setFromAxisAngle(new Vector3(1, 0, 0), p.rx ?? 0)
+          .multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), p.rz ?? 0)),
+      ),
+    new Vector3(p.sx ?? 1, p.sy ?? 1, p.sz ?? 1),
+  )
+  return { geometry: geometry.applyMatrix4(m), color }
+}
+
+// One geometry per model, flat-shaded through per-face normals and coloured per vertex.
+function build(parts: Part[]): BufferGeometry {
+  const flat = parts.map(({ geometry, color }) => {
+    const g = geometry.index ? geometry.toNonIndexed() : geometry
+    g.deleteAttribute('uv')
+    g.deleteAttribute('normal')
+    const c = new Color(color)
+    const n = g.getAttribute('position').count
+    g.setAttribute(
+      'color',
+      new Float32BufferAttribute(Array.from({ length: n }, () => [c.r, c.g, c.b]).flat(), 3),
+    )
+    return g
+  })
+  const merged = mergeGeometries(flat)
+  merged.computeVertexNormals()
+  return merged
+}
+
+// A thin bent blade: two triangles from the ground to a leaning tip.
+function blade(height: number, width: number, lean: number): BufferGeometry {
+  const g = new Geometry()
+  const mid = height * 0.55
+  g.setAttribute(
+    'position',
+    new Float32BufferAttribute(
+      [
+        -width,
+        0,
+        0,
+        width,
+        0,
+        0,
+        width * 0.5,
+        mid,
+        lean * 0.35,
+        -width,
+        0,
+        0,
+        width * 0.5,
+        mid,
+        lean * 0.35,
+        0,
+        height,
+        lean,
+      ],
+      3,
+    ),
+  )
+  return g
+}
+
+function tuft(o: {
+  blades: number
+  height: number
+  spread: number
+  colors: string[]
+  seed: number
+  plumes?: string
+}) {
+  const rand = mulberry32(o.seed)
+  const parts: Part[] = []
+  for (let i = 0; i < o.blades; i++) {
+    const h = o.height * (0.7 + rand() * 0.3)
+    const color = o.colors[i % o.colors.length]
+    parts.push(
+      placed(blade(h, 0.02, o.spread * (0.5 + rand() * 0.5)), color, {
+        ry: (i / o.blades) * Math.PI * 2 + rand() * 0.4,
+      }),
+    )
+    if (o.plumes && i % 2 === 0) {
+      const a = (i / o.blades) * Math.PI * 2
+      parts.push(
+        placed(new IcosahedronGeometry(0.035, 0), o.plumes, {
+          x: Math.sin(a) * o.spread * 0.8,
+          z: Math.cos(a) * o.spread * 0.8,
+          y: h * 0.95,
+          sy: 2.4,
+        }),
+      )
+    }
+  }
+  return parts
+}
+
+function flower(head: Part[], height: number) {
+  return [
+    placed(new CylinderGeometry(0.008, 0.012, height, 4), '#6f8f5a', { y: height / 2 }),
+    placed(blade(height * 0.4, 0.025, 0.12), '#6f8f5a', { ry: 0.3 }),
+    placed(blade(height * 0.35, 0.025, 0.12), '#7fa362', { ry: 2.6 }),
+    ...head,
+  ]
+}
+
+const trunk = (height: number, radius: number, color: string) =>
+  placed(new CylinderGeometry(radius * 0.7, radius, height, 6), color, { y: height / 2 })
+
+const crown = (o: {
+  y: number
+  w: number
+  h: number
+  top: string
+  under: string
+  seed: number
+}) => {
+  const rand = mulberry32(o.seed)
+  const parts = [
+    placed(new IcosahedronGeometry(1, 0), o.under, { y: o.y, sx: o.w, sy: o.h * 0.8, sz: o.w }),
+  ]
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + rand()
+    parts.push(
+      placed(new IcosahedronGeometry(1, 0), o.top, {
+        x: Math.sin(a) * o.w * 0.45,
+        z: Math.cos(a) * o.w * 0.45,
+        y: o.y + o.h * 0.35,
+        sx: o.w * 0.6,
+        sy: o.h * 0.6,
+        sz: o.w * 0.6,
+        ry: rand() * 3,
+      }),
+    )
+  }
+  return parts
+}
+
+const TREES: Record<
+  'phuong' | 'mai' | 'dao',
+  { top: string; under: string; bark: string; w: number; h: number; trunk: number }
+> = {
+  phuong: { top: '#d9533b', under: '#5f8a3e', bark: '#7a5636', w: 1.9, h: 0.9, trunk: 2.3 },
+  mai: { top: '#f0c040', under: '#c4921f', bark: '#5b3e26', w: 1.2, h: 1.0, trunk: 1.4 },
+  dao: { top: '#f2a7bb', under: '#c9718b', bark: '#5b3e26', w: 1.3, h: 1.05, trunk: 1.5 },
+}
+
+function bamboo(seed: number) {
+  const rand = mulberry32(seed)
+  const parts: Part[] = []
+  for (let i = 0; i < 7; i++) {
+    const a = rand() * Math.PI * 2
+    const r = rand() * 0.45
+    const h = 3.2 + rand() * 1.2
+    const x = Math.sin(a) * r
+    const z = Math.cos(a) * r
+    parts.push(
+      placed(new CylinderGeometry(0.04, 0.05, h, 5), i % 2 ? '#7fa04e' : '#6b8f3f', {
+        x,
+        z,
+        y: h / 2,
+      }),
+    )
+    parts.push(
+      placed(new ConeGeometry(0.35, 0.9, 5), '#5f8a3e', {
+        x: x * 1.6,
+        z: z * 1.6,
+        y: h - 0.2,
+        rz: 0.4 * (rand() - 0.5),
+      }),
+    )
+  }
+  return parts
+}
+
+function matureTree(species: Species): Part[] {
+  if (species === 'tre') return bamboo(4)
+  const t = TREES[species as keyof typeof TREES]
+  return [
+    trunk(t.trunk, 0.14, t.bark),
+    ...crown({ y: t.trunk + t.h * 0.4, w: t.w, h: t.h, top: t.top, under: t.under, seed: 9 }),
+  ]
+}
+
+export function treeModel(species: Species, stage: number): BufferGeometry {
+  if (stage === 0)
+    return build([
+      placed(new DodecahedronGeometry(0.18, 0), '#8a6a48', { y: 0.05, sy: 0.4 }),
+      placed(new IcosahedronGeometry(0.05, 0), '#7a5636', { y: 0.12 }),
+    ])
+  if (stage === 1)
+    return build([
+      placed(new CylinderGeometry(0.015, 0.02, 0.45, 4), '#6f8f5a', { y: 0.22 }),
+      placed(new IcosahedronGeometry(0.09, 0), '#7fa362', { x: 0.07, y: 0.42, sy: 0.5 }),
+      placed(new IcosahedronGeometry(0.08, 0), '#7fa362', { x: -0.06, y: 0.36, sy: 0.5 }),
+    ])
+  const g = build(matureTree(species))
+  if (stage === 2) g.scale(0.5, 0.5, 0.5)
+  return g
+}
+
+const BUILDERS: Record<string, () => Part[]> = {
+  feather: () =>
+    tuft({
+      blades: 14,
+      height: 0.7,
+      spread: 0.22,
+      colors: ['#c9a45e', '#d8b874', '#b8924d'],
+      seed: 1,
+      plumes: '#e2cf9a',
+    }),
+  fescue: () =>
+    tuft({
+      blades: 16,
+      height: 0.28,
+      spread: 0.12,
+      colors: ['#6f8e9e', '#87a3b1', '#5f7f8f'],
+      seed: 2,
+    }),
+  fountain: () =>
+    tuft({
+      blades: 14,
+      height: 0.6,
+      spread: 0.34,
+      colors: ['#b9a27a', '#a8916a'],
+      seed: 3,
+      plumes: '#d8c9a8',
+    }),
+  allium: () => flower([placed(new IcosahedronGeometry(0.07, 1), '#6d5fbf', { y: 0.62 })], 0.6),
+  cone: () =>
+    flower(
+      [
+        placed(new ConeGeometry(0.09, 0.04, 8), '#d8684c', { y: 0.5, rx: Math.PI }),
+        placed(new IcosahedronGeometry(0.035, 0), '#5a3a2a', { y: 0.53 }),
+      ],
+      0.5,
+    ),
+  phuong: () => matureTree('phuong'),
+  mai: () => matureTree('mai'),
+  dao: () => matureTree('dao'),
+  tre: () => matureTree('tre'),
+  rocks: () => [
+    placed(new DodecahedronGeometry(0.4, 0), '#a9aa9f', { y: 0.27, sy: 0.65 }),
+    placed(new DodecahedronGeometry(0.26, 0), '#8b8c82', {
+      x: 0.45,
+      z: 0.15,
+      y: 0.17,
+      sy: 0.6,
+      ry: 1,
+    }),
+    placed(new DodecahedronGeometry(0.18, 0), '#9c9d93', {
+      x: -0.3,
+      z: 0.35,
+      y: 0.12,
+      sy: 0.6,
+      ry: 2,
+    }),
+  ],
+  lantern: () => [
+    placed(new BoxGeometry(0.5, 0.12, 0.5), '#9c9d93', { y: 0.06 }),
+    placed(new CylinderGeometry(0.09, 0.11, 0.6, 6), '#b4b5aa', { y: 0.42 }),
+    placed(new BoxGeometry(0.4, 0.3, 0.4), '#c6c7bc', { y: 0.87 }),
+    placed(new BoxGeometry(0.42, 0.18, 0.2), '#f2c35a', { y: 0.87 }),
+    placed(new ConeGeometry(0.42, 0.3, 4), '#8b8c82', { y: 1.17, ry: Math.PI / 4 }),
+  ],
+  bench: () => [
+    placed(new BoxGeometry(1.4, 0.07, 0.45), '#b5875a', { y: 0.45 }),
+    placed(new BoxGeometry(1.4, 0.32, 0.06), '#9a7048', { y: 0.72, z: -0.2, rx: -0.15 }),
+    ...[-0.6, 0.6].flatMap((x) => [
+      placed(new BoxGeometry(0.08, 0.45, 0.08), '#6b4a2e', { x, y: 0.22, z: 0.17 }),
+      placed(new BoxGeometry(0.08, 0.6, 0.08), '#6b4a2e', { x, y: 0.3, z: -0.17 }),
+    ]),
+  ],
+  corgi: () => [
+    placed(new BoxGeometry(0.55, 0.22, 0.26), '#d98b45', { y: 0.24 }),
+    placed(new BoxGeometry(0.5, 0.08, 0.22), '#f3ece0', { y: 0.15 }),
+    placed(new BoxGeometry(0.2, 0.2, 0.2), '#d98b45', { x: 0.34, y: 0.38 }),
+    placed(new BoxGeometry(0.1, 0.08, 0.12), '#f3ece0', { x: 0.47, y: 0.34 }),
+    placed(new ConeGeometry(0.05, 0.12, 4), '#b86f32', { x: 0.32, y: 0.53, z: 0.06 }),
+    placed(new ConeGeometry(0.05, 0.12, 4), '#b86f32', { x: 0.32, y: 0.53, z: -0.06 }),
+    ...[
+      [0.18, 0.08],
+      [0.18, -0.08],
+      [-0.18, 0.08],
+      [-0.18, -0.08],
+    ].map(([x, z]) => placed(new BoxGeometry(0.07, 0.13, 0.07), '#b86f32', { x, z, y: 0.065 })),
+    placed(new IcosahedronGeometry(0.05, 0), '#f3ece0', { x: -0.3, y: 0.3 }),
+  ],
+}
+
+export const MODEL_IDS = Object.keys(BUILDERS)
+
+// Extents in metres, used by the tests and by the scene to size selection rings.
+export const FOOTPRINT: Record<string, { radius: number; height: number }> = {
+  feather: { radius: 0.4, height: 0.8 },
+  fescue: { radius: 0.25, height: 0.35 },
+  fountain: { radius: 0.5, height: 0.7 },
+  allium: { radius: 0.15, height: 0.75 },
+  cone: { radius: 0.15, height: 0.6 },
+  phuong: { radius: 3, height: 4 },
+  mai: { radius: 2, height: 3.2 },
+  dao: { radius: 2, height: 3.4 },
+  tre: { radius: 1.5, height: 5 },
+  rocks: { radius: 0.8, height: 0.6 },
+  lantern: { radius: 0.4, height: 1.4 },
+  bench: { radius: 0.8, height: 0.95 },
+  corgi: { radius: 0.6, height: 0.6 },
+}
+
+export const model = (id: string) => build(BUILDERS[id]())
+
+// A per-instance colour multiplier, so a drift of the same plant never looks stamped.
+export function tint(seed: number): Color {
+  const rand = mulberry32(seed)
+  const l = 0.86 + rand() * 0.14
+  return new Color(l * (0.95 + rand() * 0.05), l, l * (0.92 + rand() * 0.08))
+}
