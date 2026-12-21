@@ -86,7 +86,8 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 9. Integration
 
-- [ ] 9.1 From the repo root, run `bun run check`, `bun run lint`, `bun run test`, `bun run test:e2e tests/e2e/koidorov2.spec.ts` and `bun run build`. Verify all pass, and that `../tests/e2e/pomo.spec.ts` stays green (v1 unchanged)
+- [x] 9.1 From the repo root, run `bun run check`, `bun run lint`, `bun run test`, `bun run test:e2e tests/e2e/koidorov2.spec.ts` and `bun run build`. Verify all pass, and that `../tests/e2e/pomo.spec.ts` stays green (v1 unchanged)
+  - 2026-12-21: all pass for koidorov2 and pomo. Outside this change: `bun run lint` flags the untracked `.agents/` scripts, one portfolio unit test checks resume wording, and some portfolio e2e tests (binaryStar, experience-scenes) fail, a different set each run. No commit on this branch touches those files.
 - [ ] 9.2 Place screenshots of the demo garden at levels 1, 3 and 5 beside the reference image. Verify by getting the user's final approval of level 5, and by a manual check in both modes with the Move tool, under reduced motion, and of the growing tree at each level (Level 5 matches the reference)
 
 ## Workflow follow-up
