@@ -5,7 +5,7 @@ import { FOOTPRINT } from '../models/models'
 
 const COLORS = ['#c4a57c', '#9cbf7a', '#e6dcc2', '#6fa3b3'].map((c) => new Color(c))
 // Smooth ground sits under tone mapping and real shade, so it uses deeper, earthier tones.
-const RICH = ['#5e4330', '#6f8f4a', '#cdbb94', '#3f7a8a'].map((c) => new Color(c))
+const RICH = ['#8a6848', '#6f8f4a', '#cdbb94', '#3f7a8a'].map((c) => new Color(c))
 export const SMOOTH_FROM = 3
 const SCALE = 8 // texture pixels a cell once borders are smooth
 const REACH = 1.5 // cells over which neighbouring grounds blend into a curve

@@ -49,7 +49,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 5. Shadows and light
 
-- [ ] 5.1 In `scene.ts`, switch tone mapping (from level 2) and soft shadows (from level 4, map 2048/4096) by level. Add a leaf-cut `customDepthMaterial` with the breeze. Verify with an e2e test: with one tree in an open spot, the ground on the side away from the sun is darker at Detail 4 than at Detail 3, and unchanged between Detail 1 and 3 (Shadows)
+- [x] 5.1 In `scene.ts`, switch tone mapping (from level 2) and soft shadows (from level 4, map 2048/4096) by level. Add a leaf-cut `customDepthMaterial` with the breeze. Verify with an e2e test: with one tree in an open spot, the ground on the side away from the sun is darker at Detail 4 than at Detail 3, and unchanged between Detail 1 and 3 (Shadows)
 
 ## 6. Detail setting
 
