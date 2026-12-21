@@ -38,7 +38,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 4. Ground
 
-- [ ] 4.1 Add `koidorov2/src/scene/ground.ts` with `groundPixels(ground, items, detail)`. Verify in `koidorov2/src/scene/ground.test.ts`:
+- [x] 4.1 Add `koidorov2/src/scene/ground.ts` with `groundPixels(ground, items, detail)`. Verify in `koidorov2/src/scene/ground.test.ts`:
   - levels 1–2 return today's 64×64 cell colours
   - from level 3 the output is 512×512
   - on a diagonal path the border pixels form a curve, not 8-pixel steps
