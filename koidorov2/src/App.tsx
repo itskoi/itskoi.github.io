@@ -7,7 +7,8 @@ import { TodoList } from '@/pomo/TodoList'
 import { useTimer } from '@/pomo/useTimer'
 import { BrushBar } from './BrushBar'
 import { BRUSHES, type Brush, brush, strokeOptions } from './brushes'
-import { loadDetail, saveDetail } from './detail'
+import { DetailSlider } from './DetailSlider'
+import { loadDetail } from './detail'
 import { GardenView } from './GardenView'
 import { GrowingTree } from './GrowingTree'
 import { move, type Point, paint, pick, remove, turn } from './garden'
@@ -245,21 +246,7 @@ export function App() {
               ? 'Drag to paint · right-drag or two fingers to turn · scroll or pinch to zoom'
               : 'Drag to turn · scroll or pinch to zoom'}
           </span>
-          <label className="detail">
-            Detail
-            <input
-              type="range"
-              min={1}
-              max={5}
-              value={detail}
-              onChange={(ev) => {
-                const level = Number(ev.target.value)
-                setDetail(level)
-                saveDetail(level)
-              }}
-            />
-            <span aria-hidden="true">{detail}</span>
-          </label>
+          <DetailSlider detail={detail} onChange={setDetail} />
           {/* biome-ignore lint/a11y/useSemanticElements: a <fieldset> would need its own reset styles for no benefit here */}
           <div className="mode" role="group" aria-label="Garden mode">
             <button type="button" aria-pressed={mode === 'edit'} onClick={() => setMode('edit')}>
