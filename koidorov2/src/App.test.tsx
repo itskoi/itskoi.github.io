@@ -264,6 +264,19 @@ describe('unlock moment', () => {
     expect(screen.getByRole('heading', { name: 'Break' })).toBeInTheDocument()
   })
 
+  it('shows what a session finished while away unlocked', () => {
+    saveGarden({ garden: blankGarden(), best: 24, fresh: [] })
+    withSessions(25)
+    setup()
+    expect(screen.getByRole('dialog')).toHaveTextContent('Bench')
+  })
+
+  it('shows no dialog on a first visit, however much is unlocked', () => {
+    withSessions(40)
+    setup()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it('shows nothing when no milestone is crossed', async () => {
     withSessions(22)
     const { user } = setup()

@@ -10,7 +10,7 @@ import { BRUSHES, type Brush, brush, strokeOptions } from './brushes'
 import { GardenView } from './GardenView'
 import { GrowingTree } from './GrowingTree'
 import { move, type Point, paint, pick, remove, turn } from './garden'
-import { loadGarden, saveGarden } from './garden-store'
+import { GARDEN_KEY, loadGarden, saveGarden } from './garden-store'
 import { canRedo, canUndo, push, redo, start, undo } from './history'
 import { UnlockDialog } from './UnlockDialog'
 import { crossed, effectiveCount, isUnlocked, nextUnlock, sessionCount } from './unlocks'
@@ -28,7 +28,10 @@ function clock(ms: number) {
 
 export function App() {
   const { state, dispatch, settings, setSettings, todos, setTodos, problems } = useTimer()
-  const [loaded] = useState(loadGarden)
+  const [loaded] = useState(() => ({
+    ...loadGarden(),
+    firstVisit: !localStorage.getItem(GARDEN_KEY),
+  }))
   const [history, setHistory] = useState(() => start(loaded.saved.garden))
   const [best, setBest] = useState(loaded.saved.best)
   const [fresh, setFresh] = useState(loaded.saved.fresh)
@@ -47,7 +50,8 @@ export function App() {
 
   const live = sessionCount(state.trees)
   const count = effectiveCount(best, live)
-  const seen = useRef(count)
+  // The count v2 last showed, so sessions finished while it was closed still get their moment.
+  const seen = useRef(loaded.firstVisit ? count : loaded.saved.best)
   useEffect(() => {
     if (live > best) setBest(live)
   }, [live, best])
