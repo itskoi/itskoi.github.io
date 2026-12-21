@@ -10,6 +10,22 @@ export const HEMI_INTENSITY = 1.2
 export const SUN_INTENSITY = 1.25
 export const SHADOW_INTENSITY = 1
 
+// The lawn's jx3d grass and olive tones, used raw (not lifted into the pastel band).
+export const LAWN = [
+  '#838230',
+  '#7c8521',
+  '#81892c',
+  '#a4a739',
+  '#b99a44',
+  '#757433',
+  '#a1ae39',
+  '#839334',
+  '#adae3f',
+  '#aab739',
+  '#799128',
+  '#718438',
+]
+
 const hsl = { h: 0, s: 0, l: 0 }
 
 // Shade never goes below this lightness, so even the darkest per-item tint (×0.92) keeps it

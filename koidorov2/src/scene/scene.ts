@@ -253,7 +253,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   let field: InstancedMesh | null = null
   function paintField(next: SceneState) {
     const blades = grassBlades(next.garden.ground, detail)
-    const count = blades.length / 4
+    const count = blades.length / 6
     if (field && field.instanceMatrix.count < count) {
       scene.remove(field)
       field.geometry.dispose()
@@ -271,12 +271,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     if (!field) return
     const tone = new Color()
     for (let i = 0; i < count; i++) {
-      const [x, z, turn, scale] = [
-        blades[i * 4],
-        blades[i * 4 + 1],
-        blades[i * 4 + 2],
-        blades[i * 4 + 3],
-      ]
+      const [x, z, turn, scale] = blades.subarray(i * 6, i * 6 + 4)
       scratch.p.set(x, 0, z)
       scratch.q.setFromAxisAngle(UP, turn)
       scratch.s.set(scale, scale, scale)
