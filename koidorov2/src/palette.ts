@@ -1,0 +1,23 @@
+import { Color, SRGBColorSpace } from 'three'
+
+// The one place to tune the garden's look: every drawn colour passes through pastel(),
+// and the scene and the growing tree share these lights.
+export const SKY = '#e6eef6'
+export const SKY_LIGHT = '#eef4ff'
+export const GROUND_LIGHT = '#efe4d2'
+export const SUN_LIGHT = '#fff3dc'
+export const HEMI_INTENSITY = 2
+export const SUN_INTENSITY = 1
+export const SHADOW_INTENSITY = 0.5
+
+const hsl = { h: 0, s: 0, l: 0 }
+
+// Keeps the hue, lifts saturation a little and maps lightness into 52–88%, in sRGB.
+export function pastel(color: string | Color): Color {
+  const c = new Color(color)
+  // White is the "no tint" multiplier for blades and untinted instances, not a drawn colour.
+  if (c.getHex() === 0xffffff) return c
+  c.getHSL(hsl, SRGBColorSpace)
+  const s = hsl.s < 0.06 ? hsl.s : Math.min(0.85, hsl.s * 1.15 + 0.05)
+  return c.setHSL(hsl.h, s, 0.52 + Math.min(1, hsl.l) * 0.36, SRGBColorSpace)
+}
