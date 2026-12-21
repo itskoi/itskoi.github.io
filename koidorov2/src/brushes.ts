@@ -1,0 +1,49 @@
+import type { Species } from '@/pomo/session'
+
+export const GROUNDS = ['soil', 'grass', 'path', 'water'] as const
+export type Ground = (typeof GROUNDS)[number]
+export type BrushKind = 'ground' | 'plant' | 'tree' | 'decoration' | 'animal' | 'tool'
+
+type Base = { id: string; name: string; at: number; color: string }
+export type Brush = Base &
+  (
+    | { kind: 'ground'; ground: Ground }
+    | { kind: 'plant' }
+    | { kind: 'tree'; species: Species }
+    | { kind: 'decoration' }
+    | { kind: 'animal' }
+    | { kind: 'tool' }
+  )
+
+// The order is the brush bar's order and, within a milestone, the order unlocks are named.
+export const BRUSHES: readonly Brush[] = [
+  { id: 'soil', name: 'Soil', kind: 'ground', ground: 'soil', at: 0, color: '#c4a57c' },
+  { id: 'grass', name: 'Grass', kind: 'ground', ground: 'grass', at: 0, color: '#9cbf7a' },
+  { id: 'feather', name: 'Feather grass', kind: 'plant', at: 0, color: '#c9a45e' },
+  { id: 'phuong', name: 'Phượng', kind: 'tree', species: 'phuong', at: 0, color: '#d0503a' },
+  { id: 'eraser', name: 'Eraser', kind: 'tool', at: 0, color: '#ffffff' },
+  { id: 'select', name: 'Select', kind: 'tool', at: 0, color: '#1e2e26' },
+  { id: 'path', name: 'Path', kind: 'ground', ground: 'path', at: 1, color: '#e6dcc2' },
+  { id: 'allium', name: 'Allium', kind: 'plant', at: 2, color: '#6d5fbf' },
+  { id: 'mai', name: 'Mai', kind: 'tree', species: 'mai', at: 3, color: '#eab93a' },
+  { id: 'rocks', name: 'Rocks', kind: 'decoration', at: 5, color: '#a9aa9f' },
+  { id: 'corgi', name: 'Corgi', kind: 'animal', at: 7, color: '#d98b45' },
+  { id: 'water', name: 'Water', kind: 'ground', ground: 'water', at: 9, color: '#86b6c4' },
+  { id: 'fescue', name: 'Blue fescue', kind: 'plant', at: 12, color: '#6f8e9e' },
+  { id: 'dao', name: 'Đào', kind: 'tree', species: 'dao', at: 15, color: '#ec9fb3' },
+  { id: 'lantern', name: 'Lantern', kind: 'decoration', at: 18, color: '#c6c7bc' },
+  { id: 'cone', name: 'Coneflower', kind: 'plant', at: 21, color: '#d8684c' },
+  { id: 'bench', name: 'Bench', kind: 'decoration', at: 25, color: '#9a7048' },
+  { id: 'fountain', name: 'Fountain grass', kind: 'plant', at: 27, color: '#b9a27a' },
+  { id: 'tre', name: 'Tre', kind: 'tree', species: 'tre', at: 30, color: '#7fa04e' },
+]
+
+const BY_ID = new Map(BRUSHES.map((b) => [b.id, b]))
+
+export function brush(id: string): Brush {
+  const found = BY_ID.get(id)
+  if (!found) throw new Error(`Unknown brush ${id}`)
+  return found
+}
+
+export const isBrushId = (id: unknown): id is string => typeof id === 'string' && BY_ID.has(id)

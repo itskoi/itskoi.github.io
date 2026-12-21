@@ -10,7 +10,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 2. Unlocks
 
-- [ ] 2.1 Brush catalog and unlock rules (count from mature trees, starter table, `max(best, live)`, next milestone, milestones crossed); verify `koidorov2/src/unlocks.test.ts` covers every brush-unlocks scenario except the dialog
+- [x] 2.1 Brush catalog and unlock rules (count from mature trees, starter table, `max(best, live)`, next milestone, milestones crossed); verify `koidorov2/src/unlocks.test.ts` covers every brush-unlocks scenario except the dialog
 
 ## 3. Garden rules
 
