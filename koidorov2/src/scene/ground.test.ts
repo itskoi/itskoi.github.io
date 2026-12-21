@@ -1,3 +1,5 @@
+import { Color, SRGBColorSpace } from 'three'
+import { BRUSHES } from '../brushes'
 import { CELL, GRID, HALF, type Item } from '../garden'
 import { groundPixels } from './ground'
 
@@ -34,6 +36,33 @@ describe('ground texture', () => {
     }
   })
 
+  const GROUNDS = BRUSHES.flatMap((b) => (b.kind === 'ground' ? [b] : []))
+  const LEVELS = [1, 3]
+  it.each(GROUNDS.flatMap((b, g) => LEVELS.map((d) => [b.name, d, g, b.color] as const)))(
+    'draws plain %s at level %i in the pastel band, hue kept',
+    (_, d, g, hex) => {
+      const { size, data } = groundPixels(new Uint8Array(GRID * GRID).fill(g), [], d)
+      const sum = [0, 0, 0]
+      let n = 0
+      for (let y = size / 4; y < (size * 3) / 4; y++)
+        for (let x = size / 4; x < (size * 3) / 4; x++, n++)
+          for (let ch = 0; ch < 3; ch++) sum[ch] += data[(y * size + x) * 4 + ch]
+      const mean = new Color().setRGB(
+        sum[0] / n / 255,
+        sum[1] / n / 255,
+        sum[2] / n / 255,
+        SRGBColorSpace,
+      )
+      const got = mean.getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace)
+      const want = new Color(hex).getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace)
+      expect(got.l).toBeGreaterThanOrEqual(0.45)
+      expect(got.l).toBeLessThanOrEqual(0.9)
+      expect(Math.min(Math.abs(got.h - want.h), 1 - Math.abs(got.h - want.h)) * 360).toBeLessThan(
+        10,
+      )
+    },
+  )
+
   it('is drawn at 8 pixels a cell from level 3', () => {
     expect(groundPixels(grass(), [], 3).size).toBe(SIZE)
   })
@@ -43,11 +72,12 @@ describe('ground texture', () => {
     for (let i = 0; i < GRID; i++)
       for (let w = -1; w <= 1; w++) if (i + w >= 0 && i + w < GRID) g[i * GRID + i + w] = PATH
     const { data } = groundPixels(g, [], 3)
-    // The path is the light ground: find where it starts on each row through the middle.
+    // Both grounds are pastel, so tell the path by colour: it is far less green than grass.
+    const green = (i: number) => data[i * 4 + 1] - data[i * 4 + 2]
     const starts: number[] = []
     for (let py = 200; py < 312; py++) {
       let px = 0
-      while (px < SIZE && brightness(data, py * SIZE + px) < 230) px++
+      while (px < SIZE && green(py * SIZE + px) >= 50) px++
       starts.push(px)
     }
     for (const s of starts) expect(s).toBeLessThan(SIZE)

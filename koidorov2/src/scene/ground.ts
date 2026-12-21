@@ -1,17 +1,23 @@
-import { Color } from 'three'
+import { SRGBColorSpace } from 'three'
 import { brush } from '../brushes'
 import { CELL, GRID, HALF, type Item } from '../garden'
 import { FOOTPRINT } from '../models/models'
+import { pastel } from '../palette'
 
-const COLORS = ['#c4a57c', '#9cbf7a', '#e6dcc2', '#6fa3b3'].map((c) => new Color(c))
-// Smooth ground sits under tone mapping and real shade, so it uses deeper, earthier tones.
-const RICH = ['#8a6848', '#6f8f4a', '#cdbb94', '#3f7a8a'].map((c) => new Color(c))
+// The texture is sRGB, so texels hold sRGB bytes.
+const bytes = (hex: string) => {
+  const { r, g, b } = pastel(hex).getRGB({ r: 0, g: 0, b: 0 }, SRGBColorSpace)
+  return [r * 255, g * 255, b * 255]
+}
+const COLORS = ['#c4a57c', '#9cbf7a', '#e6dcc2', '#6fa3b3'].map(bytes)
+// Smooth ground sits under tone mapping and real shade, so it uses slightly deeper tones.
+const RICH = ['#8a6848', '#6f8f4a', '#cdbb94', '#3f7a8a'].map(bytes)
 export const SMOOTH_FROM = 3
 const SCALE = 8 // texture pixels a cell once borders are smooth
 const REACH = 1.5 // cells over which neighbouring grounds blend into a curve
 
 const SHADE: Record<string, number> = { tree: 0.45, plant: 0.3, decoration: 0.25, animal: 0.2 }
-const DARKEST = 0.45
+const DARKEST = 0.7
 
 export type GroundPixels = { size: number; data: Uint8Array }
 
@@ -23,9 +29,9 @@ function cellColours(ground: Uint8Array): GroundPixels {
       const c = COLORS[ground[iz * GRID + ix]]
       const grain = 0.96 + (((ix * 73856093) ^ (iz * 19349663)) % 9) / 100 // a little variety per cell
       const o = ((GRID - 1 - iz) * GRID + ix) * 4
-      data[o] = Math.min(255, c.r * 255 * grain)
-      data[o + 1] = Math.min(255, c.g * 255 * grain)
-      data[o + 2] = Math.min(255, c.b * 255 * grain)
+      data[o] = Math.min(255, c[0] * grain)
+      data[o + 1] = Math.min(255, c[1] * grain)
+      data[o + 2] = Math.min(255, c[2] * grain)
       data[o + 3] = 255
     }
   }
@@ -75,7 +81,6 @@ export function groundPixels(
     }
   }
   const weights = new Float32Array(RICH.length)
-  const mixed = new Color()
   for (let py = 0; py < size; py++) {
     const z = (size - py - 0.5) / SCALE // in cells, 0 at the near edge
     for (let px = 0; px < size; px++) {
@@ -101,13 +106,13 @@ export function groundPixels(
       const total = weights.reduce((a, b) => a + b, 0)
       // A narrow blend across the border keeps the curve from stair-stepping at 8 px a cell.
       const t = Math.min(1, (weights[first] - weights[second]) / total / 0.12) * 0.5 + 0.5
-      mixed.copy(RICH[second]).lerp(RICH[first], t)
-      const patch = 0.84 + mottle(px / 24, py / 24) * 0.2 + mottle(px / 6, py / 6) * 0.08
+      const [a, b] = [RICH[second], RICH[first]]
+      const patch = 0.92 + mottle(px / 24, py / 24) * 0.1 + mottle(px / 6, py / 6) * 0.04
       const k = Math.max(DARKEST, light[py * size + px]) * patch * (0.95 + hash(px, py) * 0.08)
       const o = (py * size + px) * 4
-      data[o] = Math.min(255, mixed.r * 255 * k)
-      data[o + 1] = Math.min(255, mixed.g * 255 * k)
-      data[o + 2] = Math.min(255, mixed.b * 255 * k)
+      data[o] = Math.min(255, (a[0] + (b[0] - a[0]) * t) * k)
+      data[o + 1] = Math.min(255, (a[1] + (b[1] - a[1]) * t) * k)
+      data[o + 2] = Math.min(255, (a[2] + (b[2] - a[2]) * t) * k)
       data[o + 3] = 255
     }
   }
