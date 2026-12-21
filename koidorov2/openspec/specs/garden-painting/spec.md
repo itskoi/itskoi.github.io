@@ -7,11 +7,16 @@ Defines what a v2 garden holds and how each brush, the eraser, select, undo and 
 ## Requirements
 
 ### Requirement: Blank start
-A new garden SHALL be a fixed square of bare soil with nothing on it. The v1 garden SHALL NOT be copied in.
+A new garden SHALL be a fixed square of grass with nothing on it. The v1 garden SHALL NOT be copied in. A garden already saved on the device SHALL keep its ground as saved.
 
 #### Scenario: First visit
 - **WHEN** v2 opens with no saved garden
-- **THEN** the garden is all soil and holds no plants, trees, decorations or animals
+- **THEN** the garden is all grass and holds no plants, trees, decorations or animals
+
+#### Scenario: Older saved garden
+- **GIVEN** a saved garden whose ground is all soil
+- **WHEN** v2 opens
+- **THEN** its ground is still all soil
 
 ### Requirement: Only unlocked brushes paint
 The system SHALL let the user pick and paint only with unlocked brushes. Locked brushes SHALL be shown disabled with the count that unlocks them.
@@ -58,11 +63,11 @@ Every brush SHALL have a size and a spacing the user can change; they SHALL appl
 - **THEN** the stroke covers a wider band
 
 ### Requirement: Eraser
-The eraser SHALL return ground cells under the stroke to soil and remove every item under it.
+The eraser SHALL return ground cells under the stroke to grass and remove every item under it.
 
 #### Scenario: Erasing
-- **WHEN** the user erases across a drift on grass
-- **THEN** those plants are gone and the cells are soil
+- **WHEN** the user erases across a drift on a path
+- **THEN** those plants are gone and the cells are grass
 
 ### Requirement: Select
 The Select tool SHALL pick one tree, decoration or animal, which the user can then move, turn or delete. Painting brushes SHALL NOT select.
