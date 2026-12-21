@@ -1,0 +1,58 @@
+# Spec Delta
+
+## Purpose
+
+Turns completed Work sessions into a count that unlocks brushes at milestones, and makes sure an unlock, once earned, stays.
+
+## ADDED Requirements
+
+### Requirement: Session count
+The session count SHALL be the number of completed Work sessions, which is the number of fully grown trees in the saved timer state. Abandoned sessions SHALL NOT count. A completed session SHALL count whatever its length.
+
+#### Scenario: History counts
+- **GIVEN** a saved state with 40 fully grown trees and 3 young ones
+- **WHEN** v2 opens for the first time
+- **THEN** the count is 40
+
+### Requirement: Milestones
+Each brush SHALL unlock at a fixed count. The starter table SHALL be: 0 Soil, Grass, Feather grass, Phượng, Eraser, Select; 1 Path; 2 Allium; 3 Mai; 5 Rocks; 7 Corgi; 9 Water; 12 Blue fescue; 15 Đào; 18 Lantern; 21 Coneflower; 25 Bench; 27 Fountain grass; 30 Tre.
+
+#### Scenario: Unlocked at a count
+- **WHEN** the count is 23
+- **THEN** every brush up to Coneflower is unlocked and Bench, Fountain grass and Tre are locked
+
+#### Scenario: New install
+- **WHEN** the count is 0
+- **THEN** only Soil, Grass, Feather grass, Phượng, Eraser and Select are unlocked
+
+### Requirement: Unlocks never re-lock
+The system SHALL remember the highest count it has seen and SHALL use it whenever the live count is lower.
+
+#### Scenario: Timer state reset
+- **GIVEN** v2 has seen a count of 23
+- **WHEN** the saved timer state is lost and the live count becomes 0
+- **THEN** every brush unlocked at 23 stays unlocked
+
+### Requirement: Progress shown
+The sidebar SHALL show the count and how many more sessions unlock the next brush, naming it. When every brush is unlocked it SHALL say so.
+
+#### Scenario: Between milestones
+- **WHEN** the count is 23
+- **THEN** the sidebar reads 23 and says 2 more unlock Bench
+
+### Requirement: Unlock moment
+When a finished session crosses one or more milestones, the system SHALL show a dialog naming what unlocked, with "Start break" and "Paint with it". "Paint with it" SHALL switch to Edit with the new brush picked. A newly unlocked brush SHALL be marked New until it is first used.
+
+#### Scenario: Crossing 25
+- **GIVEN** a count of 24 and a Work session running
+- **WHEN** the session finishes
+- **THEN** a dialog says Bench is unlocked, and Bench shows as New in the brush bar
+
+#### Scenario: Paint with it
+- **WHEN** the user chooses "Paint with it"
+- **THEN** the dialog closes, the garden is in Edit, and Bench is the picked brush
+
+#### Scenario: No milestone crossed
+- **GIVEN** a count of 22
+- **WHEN** a Work session finishes
+- **THEN** no unlock dialog is shown
