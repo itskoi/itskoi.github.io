@@ -38,7 +38,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 ## 5. Integration and look review
 
 - [x] 5.1 Run `bun run check`, `bun run lint`, `bun run test` and `bun run test:e2e`; verify all pass and `/pomo/` e2e tests are unchanged
-- [ ] 5.2 Take screenshots of the demo garden at the default level and at level 5, and of the gallery at levels 1 and 5. Tune only `palette.ts` constants if asked. Verify by **getting the user's approval** of the look as colourful, pastel and low contrast (Look approval; Level 5 matches the reference)
+- [x] 5.2 Take screenshots of the demo garden at the default level and at level 5, and of the gallery at levels 1 and 5. Tune only `palette.ts` constants if asked. Verify by **getting the user's approval** of the look as colourful, pastel and low contrast (Look approval; Level 5 matches the reference)
 
 ## Workflow follow-up
 
