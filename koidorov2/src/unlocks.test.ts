@@ -22,6 +22,7 @@ describe('milestones', () => {
       Phượng: 0,
       Eraser: 0,
       Select: 0,
+      Move: 0,
       Path: 1,
       Allium: 2,
       Mai: 3,
@@ -38,8 +39,16 @@ describe('milestones', () => {
     })
   })
 
-  it('unlocks only the six starters at 0', () => {
-    expect(unlockedAt(0)).toEqual(['Soil', 'Grass', 'Feather grass', 'Phượng', 'Eraser', 'Select'])
+  it('unlocks only the seven starters at 0', () => {
+    expect(unlockedAt(0)).toEqual([
+      'Soil',
+      'Grass',
+      'Feather grass',
+      'Phượng',
+      'Eraser',
+      'Select',
+      'Move',
+    ])
   })
 
   it('unlocks everything up to Coneflower at 23', () => {

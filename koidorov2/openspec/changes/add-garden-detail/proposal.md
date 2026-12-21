@@ -28,6 +28,7 @@ The v2 garden works end to end, but its models are a first low-poly draft. Grass
 
 ### Modified Capabilities
 - `garden-painting`: a new garden starts as all grass, and the eraser returns ground to grass (added 2026-12-21, see Changes).
+- `brush-unlocks`: Move joins the starter brushes at 0 (added 2026-12-21, see Changes).
 - `garden-view`: the Camera requirement gains the Move tool. With it, a left-drag or one-finger drag in Edit moves the camera.
 
 ## Impact
@@ -53,3 +54,5 @@ The v2 garden works end to end, but its models are a first low-poly draft. Grass
 At the user's request during implementation, a new garden starts as all grass instead of bare soil, and the eraser returns ground to grass. Gardens already saved keep their ground as it is, so nothing anyone painted changes.
 
 Because erased ground is now grass, the grass-field scenario "Erasing grass" became "Paving over grass": painting Path over Grass cells removes their blades.
+
+The Move tool is a brush in the Tools group, so it joins the starter table in `brush-unlocks` and unlocks at 0.

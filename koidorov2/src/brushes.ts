@@ -23,6 +23,7 @@ export const BRUSHES: readonly Brush[] = [
   { id: 'phuong', name: 'Phượng', kind: 'tree', species: 'phuong', at: 0, color: '#d0503a' },
   { id: 'eraser', name: 'Eraser', kind: 'tool', at: 0, color: '#ffffff' },
   { id: 'select', name: 'Select', kind: 'tool', at: 0, color: '#1e2e26' },
+  { id: 'move', name: 'Move', kind: 'tool', at: 0, color: '#5a6b78' },
   { id: 'path', name: 'Path', kind: 'ground', ground: 'path', at: 1, color: '#e6dcc2' },
   { id: 'allium', name: 'Allium', kind: 'plant', at: 2, color: '#6d5fbf' },
   { id: 'mai', name: 'Mai', kind: 'tree', species: 'mai', at: 3, color: '#eab93a' },

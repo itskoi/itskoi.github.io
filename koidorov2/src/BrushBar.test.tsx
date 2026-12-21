@@ -44,6 +44,14 @@ describe('brush bar', () => {
     expect(onPick).toHaveBeenCalledWith('lantern')
   })
 
+  it('offers Move in Tools from the start', async () => {
+    const onPick = vi.fn()
+    render(<BrushBar {...props} count={0} onPick={onPick} />)
+    const tools = screen.getByRole('group', { name: 'Tools' })
+    await userEvent.click(within(tools).getByRole('button', { name: 'Move' }))
+    expect(onPick).toHaveBeenCalledWith('move')
+  })
+
   it('has size, spacing, undo and redo', async () => {
     const onUndo = vi.fn()
     render(<BrushBar {...props} onUndo={onUndo} />)

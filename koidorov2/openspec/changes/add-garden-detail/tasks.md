@@ -64,7 +64,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 7. Move tool
 
-- [ ] 7.1 Add the `move` tool brush to `koidorov2/src/brushes.ts`. Verify in `koidorov2/src/BrushBar.test.tsx` that Move is in the Tools group and can be picked from the start
+- [x] 7.1 Add the `move` tool brush to `koidorov2/src/brushes.ts`. Verify in `koidorov2/src/BrushBar.test.tsx` that Move is in the Tools group and can be picked from the start
 - [ ] 7.2 In `scene.ts`, map the left button and one finger to rotate when `mode === 'view' || brush.id === 'move'`, never start a stroke then, and hide the cursor. In `App.tsx`, show the "Drag to turn" hint while Move is picked. Verify:
   - in `App.test.tsx`: the hint changes
   - with an e2e test in `koidorov2.spec.ts`: in Edit with Move picked, a left-drag leaves the saved garden unchanged and Undo disabled, and picking Grass then left-dragging paints
