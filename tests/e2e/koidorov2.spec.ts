@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 test('/koidorov2/ renders the Koidoro v2 timer', async ({ page }) => {
   await page.goto('/koidorov2/')
@@ -9,4 +9,64 @@ test('/koidorov2/ renders the Koidoro v2 timer', async ({ page }) => {
 test('/koidorov2 without a slash redirects to v2', async ({ page }) => {
   await page.goto('/koidorov2')
   await expect(page).toHaveURL(/\/koidorov2\/$/)
+})
+
+type SavedGarden = { ground: string; items: [string, number, number, number, number, number][] }
+const savedGarden = (page: Page) =>
+  page.evaluate(
+    () => JSON.parse(localStorage.getItem('koidorov2.garden') ?? 'null') as SavedGarden | null,
+  )
+const soilOnly = (g: SavedGarden | null) => !g || /^A+=*$/.test(g.ground)
+
+async function drag(page: Page, dx = 160) {
+  const box = await page.locator('.garden-view canvas').boundingBox()
+  if (!box) throw new Error('no canvas')
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+  await page.mouse.move(x - dx / 2, y)
+  await page.mouse.down()
+  for (let i = 1; i <= 10; i++) await page.mouse.move(x - dx / 2 + (dx * i) / 10, y)
+  await page.mouse.up()
+}
+
+async function click(page: Page) {
+  const box = await page.locator('.garden-view canvas').boundingBox()
+  if (!box) throw new Error('no canvas')
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+}
+
+test.describe('the 3D garden', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/koidorov2/')
+    await page.evaluate(() => localStorage.clear())
+    await page.reload()
+    await expect(page.locator('.garden-view canvas')).toBeVisible()
+  })
+
+  test('a drag in View changes nothing', async ({ page }) => {
+    await drag(page)
+    expect(soilOnly(await savedGarden(page))).toBe(true)
+  })
+
+  test('paints grass and a drift in Edit, kept after a reload', async ({ page }) => {
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await page.getByRole('button', { name: 'Grass', exact: true }).click()
+    await drag(page)
+    await page.getByRole('button', { name: 'Feather grass' }).click()
+    await drag(page)
+    await page.reload()
+    const g = await savedGarden(page)
+    expect(soilOnly(g)).toBe(false)
+    expect(g?.items.filter((i) => i[0] === 'feather').length).toBeGreaterThan(0)
+  })
+
+  test('selects a tree and deletes it', async ({ page }) => {
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await page.getByRole('group', { name: 'Trees' }).getByRole('button', { name: 'Phượng' }).click()
+    await click(page)
+    expect((await savedGarden(page))?.items).toHaveLength(1)
+    await page.getByRole('button', { name: 'Select', exact: true }).click()
+    await click(page)
+    await page.getByRole('button', { name: 'Delete' }).click()
+    expect((await savedGarden(page))?.items).toHaveLength(0)
+  })
 })

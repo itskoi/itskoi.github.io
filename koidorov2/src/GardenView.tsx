@@ -1,5 +1,7 @@
+import { useEffect, useRef } from 'react'
 import type { Brush } from './brushes'
 import type { Garden, Point } from './garden'
+import { createGardenScene } from './scene/scene'
 
 export type GardenViewProps = {
   garden: Garden
@@ -10,6 +12,35 @@ export type GardenViewProps = {
   onStroke: (points: Point[]) => void
 }
 
-export function GardenView(_: GardenViewProps) {
-  return <div className="garden-view" />
+export function GardenView({ onStroke, ...state }: GardenViewProps) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const scene = useRef<ReturnType<typeof createGardenScene> | null>(null)
+  const latest = useRef(onStroke)
+  latest.current = onStroke
+
+  useEffect(() => {
+    if (!canvas.current) return
+    const s = createGardenScene(canvas.current, (points) => latest.current(points))
+    scene.current = s
+    return () => {
+      s.destroy()
+      scene.current = null
+    }
+  }, [])
+
+  const { garden, mode, brush, brushSize, selected } = state
+  useEffect(() => {
+    scene.current?.update({ garden, mode, brush, brushSize, selected })
+  }, [garden, mode, brush, brushSize, selected])
+
+  return (
+    <div className="garden-view">
+      <canvas
+        ref={canvas}
+        aria-label={`Your garden: ${garden.items.length} things planted. ${
+          mode === 'edit' ? 'Drag to paint.' : 'Drag to look around.'
+        }`}
+      />
+    </div>
+  )
 }
