@@ -1,6 +1,6 @@
 import { Box3, type BufferGeometry, Color, SRGBColorSpace, Vector3 } from 'three'
 import { BRUSHES } from '../brushes'
-import { Sink } from './detailed'
+import { fieldSpray, Sink } from './detailed'
 import { ATLAS, RECTS, type Shape, uv } from './leaves'
 import { FOOTPRINT, MODEL_IDS, model, tint, treeModel, variants } from './models'
 
@@ -484,5 +484,26 @@ describe('leaf cards', () => {
   it('flutters at the top corners only', () => {
     const vs = card({ flutter: 0.3 })
     for (const v of vs) expect(v.flutter).toBeCloseTo(v.top ? 0.3 : 0)
+  })
+
+  it('draws a lawn spray as one tuft card, dark at the root and fluttering at the tip', () => {
+    const g = fieldSpray()
+    const [pos, nor, col, uvs, flt] = ['position', 'normal', 'color', 'uv', 'flutter'].map((a) =>
+      g.getAttribute(a),
+    )
+    expect(pos.count).toBe(6)
+    const r = RECTS.tuft
+    for (let i = 0; i < pos.count; i++) {
+      const top = pos.getY(i) > 0.1
+      expect(nor.getY(i)).toBeGreaterThan(0.8)
+      expect(nor.getY(i)).toBeLessThan(0.95)
+      expect(col.getX(i)).toBeCloseTo(top ? 1 : 0.52, 6)
+      expect(flt.getX(i) > 0).toBe(top)
+      const [x, y] = [uvs.getX(i) * ATLAS.width, (1 - uvs.getY(i)) * ATLAS.height]
+      expect(x).toBeGreaterThanOrEqual(r.x - 1e-3)
+      expect(x).toBeLessThanOrEqual(r.x + r.w + 1e-3)
+      expect(y).toBeGreaterThanOrEqual(r.y - 1e-3)
+      expect(y).toBeLessThanOrEqual(r.y + r.h + 1e-3)
+    }
   })
 })

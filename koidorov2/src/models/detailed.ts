@@ -928,23 +928,25 @@ export function stone(detail: number, radius: number): BufferGeometry {
   return sink.geometry()
 }
 
-// One blade of the lawn, darker at the root so the field reads as depth rather than paint.
-export function fieldBlade(detail: number): BufferGeometry {
+export const LAWN_FLUTTER = 0.05 // metres a spray tip moves per unit of wind
+
+// One spray of the lawn: a tuft card leaning toward +x, white so the instance colour is the
+// whole colour, dark at the root, lit softly from above, and fluttering at the tip.
+export function fieldSpray(): BufferGeometry {
   const sink = new Sink()
-  blade(sink, {
-    base: new Vector3(),
-    height: 0.24,
-    width: 0.014,
-    lean: 0.07,
-    dir: 0,
-    segments: at(detail, BLADE_SEGMENTS),
+  const lean = 0.35
+  sink.card({
+    at: new Vector3(),
+    up: new Vector3(Math.sin(lean), Math.cos(lean), 0),
+    side: new Vector3(0, 0, 1),
+    width: 0.3,
+    height: 0.32,
+    shape: 'tuft',
     color: new Color('#ffffff'),
+    normal: new Vector3(0.51, 0.87, 0).normalize(),
+    raw: true,
+    root: 0.52,
+    flutter: LAWN_FLUTTER,
   })
-  for (let i = 0; i < sink.col.length; i += 3) {
-    const k = 0.45 + 0.6 * (sink.pos[i + 1] / 0.24)
-    sink.col[i] *= k
-    sink.col[i + 1] *= k
-    sink.col[i + 2] *= k
-  }
   return sink.geometry()
 }

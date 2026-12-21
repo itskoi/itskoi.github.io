@@ -3,7 +3,7 @@ import brushes from './brushes.ts?raw'
 import detailed from './models/detailed.ts?raw'
 import leaves from './models/leaves.ts?raw'
 import models from './models/models.ts?raw'
-import { deepen, HEMI_INTENSITY, pastel, SHADE_FLOOR, SUN_INTENSITY } from './palette'
+import { deepen, HEMI_INTENSITY, LAWN, pastel, SHADE_FLOOR, SUN_INTENSITY } from './palette'
 import ground from './scene/ground.ts?raw'
 
 const HEXES = [
@@ -40,6 +40,15 @@ describe('pastel', () => {
 
   it('keeps colours brighter than white inside the band', () => {
     expect(hsl(pastel(new Color('#f5c431').multiplyScalar(1.3))).l).toBeLessThanOrEqual(0.9)
+  })
+})
+
+describe('lawn', () => {
+  // Ochre (#b99a44 sits at 44°) through olive to yellow-green.
+  it.each(LAWN)('keeps %s between ochre and yellow-green', (hex) => {
+    const h = hsl(new Color(hex)).h * 360
+    expect(h).toBeGreaterThanOrEqual(40)
+    expect(h).toBeLessThanOrEqual(90)
   })
 })
 
