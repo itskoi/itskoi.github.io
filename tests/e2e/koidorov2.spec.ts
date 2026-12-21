@@ -182,6 +182,23 @@ test.describe('grass field', () => {
     expect(await blades(page)).toBe('0')
   })
 
+  test('lays stepping stones over grass from level 2, with the dev unlock-all', async ({
+    page,
+  }) => {
+    await soilGarden(page, 3, 16)
+    await page.goto('/koidorov2/?unlock=all')
+    const stones = () => page.locator('.garden-view canvas').getAttribute('data-stones')
+    const grassBefore = Number(await blades(page))
+    expect(await stones()).toBe('0')
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await page.getByRole('button', { name: 'Stepping stones' }).click()
+    await drag(page)
+    expect(Number(await stones())).toBeGreaterThan(0)
+    expect(Number(await blades(page))).toBeLessThan(grassBefore)
+    await page.getByRole('slider', { name: 'Detail' }).fill('1')
+    expect(await stones()).toBe('0')
+  })
+
   test('paints grass and a drift at Detail 3, kept after a reload', async ({ page }) => {
     await soilGarden(page, 3)
     await page.getByRole('button', { name: 'Edit' }).click()
@@ -380,14 +397,48 @@ test.describe('the gallery', () => {
     await expect(page.locator('.garden-view canvas')).toBeVisible()
   }
 
-  test('shows every brush on a fresh device, even ones unlocked at 30 sessions', async ({
+  test('shows every brush on a fresh device, even ones unlocked at 52 sessions', async ({
     page,
   }) => {
     await openAt(page, '1')
     const list = page.getByRole('list', { name: 'Brushes' })
     for (const b of BRUSHES.filter((b) => b.kind !== 'tool'))
       await expect(list.getByText(b.name, { exact: true })).toBeVisible()
-    expect(BRUSHES.find((b) => b.id === 'tre')?.at).toBe(30)
+    expect(BRUSHES.find((b) => b.id === 'da')?.at).toBe(52)
+  })
+
+  test("shows this change's brushes, with 3D stepping stones from level 2", async ({ page }) => {
+    await openAt(page, '3')
+    const list = page.getByRole('list', { name: 'Brushes' })
+    for (const name of [
+      'Thông',
+      'Bằng lăng',
+      'Dừa',
+      'Đa',
+      'Fern',
+      'Lavender',
+      'Hydrangea',
+      'Boulder',
+      'Cairn',
+      'Gravel',
+      'Stepping stones',
+    ])
+      await expect(list.getByText(name, { exact: true })).toBeVisible()
+    const stones = () => page.locator('.garden-view canvas').getAttribute('data-stones')
+    expect(Number(await stones())).toBeGreaterThan(0)
+    await page.getByRole('slider', { name: 'Detail' }).fill('1')
+    expect(await stones()).toBe('0')
+  })
+
+  test('shares the Light preference with the garden', async ({ page }) => {
+    await openAt(page, '1')
+    await page.evaluate(() => localStorage.setItem('koidorov2.light', '120'))
+    await page.reload()
+    const slider = page.getByRole('slider', { name: 'Light' })
+    await expect(slider).toHaveValue('120')
+    await slider.fill('80')
+    await page.goto('/koidorov2/')
+    await expect(page.getByRole('slider', { name: 'Light' })).toHaveValue('80')
   })
 
   test('/koidorov2/gallery without a slash redirects', async ({ page }) => {

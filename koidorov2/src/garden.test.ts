@@ -57,6 +57,20 @@ describe('ground brushes', () => {
   })
 })
 
+describe('new grounds', () => {
+  it('paints gravel and stepping stones only under the stroke', () => {
+    for (const [id, code] of [
+      ['gravel', 4],
+      ['stones', 5],
+    ] as const) {
+      const g = paint(blankGarden(), id, line(-3, 3), { size: 0.5, spacing: 1 }, rand()).garden
+      expect(groundAt(g, 0, 0)).toBe(code)
+      expect(groundAt(g, 0, 3)).toBe(1)
+      expect(g.ground.every((c) => c === 1 || c === code)).toBe(true)
+    }
+  })
+})
+
 describe('plant brushes', () => {
   it('scatters a varied drift along the stroke', () => {
     const g = paint(blankGarden(), 'feather', line(-4, 4), opts, rand()).garden

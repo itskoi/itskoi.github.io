@@ -36,11 +36,13 @@ describe('milestones', () => {
       Bench: 25,
       'Fountain grass': 27,
       Tre: 30,
+      Gravel: 32,
       Fern: 34,
       Thông: 36,
       Boulder: 38,
       Lavender: 40,
       'Bằng lăng': 42,
+      'Stepping stones': 44,
       Hydrangea: 46,
       Dừa: 48,
       Cairn: 50,
@@ -66,6 +68,13 @@ describe('milestones', () => {
     expect(open).not.toContain('Bench')
     expect(open).not.toContain('Fountain grass')
     expect(open).not.toContain('Tre')
+    for (const b of BRUSHES.filter((b) => b.at > 30)) expect(open).not.toContain(b.name)
+  })
+
+  it('keeps going past Tre, one brush every two sessions up to Đa at 52', () => {
+    expect(nextUnlock(30)).toEqual({ left: 2, brushes: [brush('gravel')] })
+    const after = BRUSHES.filter((b) => b.at > 30).map((b) => b.at)
+    expect(after).toEqual([32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52])
   })
 })
 

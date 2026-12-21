@@ -9,9 +9,10 @@ const bytes = (hex: string) => {
   const { r, g, b } = pastel(hex).getRGB({ r: 0, g: 0, b: 0 }, SRGBColorSpace)
   return [r * 255, g * 255, b * 255]
 }
-const COLORS = ['#c4a57c', '#9cbf7a', '#e6dcc2', '#6fa3b3'].map(bytes)
+const COLORS = ['#c4a57c', '#9cbf7a', '#e6dcc2', '#6fa3b3', '#c9c4b6', '#a9a48f'].map(bytes)
 // Smooth ground sits under tone mapping and real shade, so it uses slightly deeper tones.
-const RICH = ['#8a6848', '#6f8f4a', '#cdbb94', '#3f7a8a'].map(bytes)
+const RICH = ['#8a6848', '#6f8f4a', '#cdbb94', '#3f7a8a', '#b3ad9e', '#8f8a76'].map(bytes)
+const GRAVEL = 4
 export const SMOOTH_FROM = 3
 const SCALE = 8 // texture pixels a cell once borders are smooth
 const REACH = 1.5 // cells over which neighbouring grounds blend into a curve
@@ -108,7 +109,10 @@ export function groundPixels(
       const t = Math.min(1, (weights[first] - weights[second]) / total / 0.12) * 0.5 + 0.5
       const [a, b] = [RICH[second], RICH[first]]
       const patch = 0.92 + mottle(px / 24, py / 24) * 0.1 + mottle(px / 6, py / 6) * 0.04
-      const k = Math.max(DARKEST, light[py * size + px]) * patch * (0.95 + hash(px, py) * 0.08)
+      // Gravel gets a coarse grain of light and dark stones on top of the usual mottle.
+      const grain = first === GRAVEL ? 0.8 + hash(px * 3 + 11, py * 7 + 5) * 0.35 : 1
+      const k =
+        Math.max(DARKEST, light[py * size + px]) * patch * grain * (0.95 + hash(px, py) * 0.08)
       const o = (py * size + px) * 4
       data[o] = Math.min(255, (a[0] + (b[0] - a[0]) * t) * k)
       data[o + 1] = Math.min(255, (a[1] + (b[1] - a[1]) * t) * k)

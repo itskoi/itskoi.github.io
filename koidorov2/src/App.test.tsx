@@ -287,6 +287,30 @@ describe('detail', () => {
   })
 })
 
+describe('dev unlock-all', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  it('opens every brush for the visit without saving a count, dialog or New mark', async () => {
+    window.history.replaceState(null, '', '/?unlock=all')
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    const trees = screen.getByRole('group', { name: 'Trees' })
+    expect(within(trees).getByRole('button', { name: 'Đa' })).toBeEnabled()
+    expect(within(picker()).getByRole('button', { name: 'Đa' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByText('New')).not.toBeInTheDocument()
+    expect(screen.getByText('0')).toBeInTheDocument()
+    expect(saved().best).toBe(0)
+    expect(saved().fresh).toEqual([])
+  })
+
+  it('opens only the starters without the parameter', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(screen.getByRole('button', { name: 'Đa, unlocks at 52 sessions' })).toBeDisabled()
+  })
+})
+
 describe('light', () => {
   const slider = () => screen.getByRole('slider', { name: 'Light' })
   const setLight = (n: number) => fireEvent.change(slider(), { target: { value: String(n) } })

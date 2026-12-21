@@ -899,6 +899,17 @@ export const PLANTS: Record<string, (detail: number) => BufferGeometry> = {
   },
 }
 
+// One stepping stone: a flat, slightly bevelled slab raised just off the ground.
+export function stone(detail: number, radius: number): BufferGeometry {
+  const sink = new Sink()
+  const sides = at(detail, [7, 7, 9, 12, 16])
+  sink.solid(
+    new CylinderGeometry(radius * 0.9, radius, 0.05, sides).translate(0, 0.035, 0),
+    '#bdb7a6',
+  )
+  return sink.geometry()
+}
+
 // One blade of the lawn, darker at the root so the field reads as depth rather than paint.
 export function fieldBlade(detail: number): BufferGeometry {
   const sink = new Sink()

@@ -48,6 +48,15 @@ describe('garden store', () => {
     expect(loadGarden().saved.garden.ground.every((c) => c === 0)).toBe(true)
   })
 
+  it('loads a garden with the new grounds, and older ones unchanged', () => {
+    const old = { ...blankGarden(), ground: new Uint8Array(GRID * GRID).map((_, i) => i % 4) }
+    saveGarden({ garden: old, best: 0, fresh: [] })
+    expect(loadGarden().saved.garden.ground).toEqual(old.ground)
+    const stones = { ...blankGarden(), ground: new Uint8Array(GRID * GRID).fill(5) }
+    saveGarden({ garden: stones, best: 0, fresh: [] })
+    expect(loadGarden().saved.garden.ground.every((c) => c === 5)).toBe(true)
+  })
+
   it('round-trips the garden, best count and New marks', () => {
     const garden = painted()
     expect(saveGarden({ garden, best: 23, fresh: ['cone'] })).toBeNull()

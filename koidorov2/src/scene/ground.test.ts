@@ -63,6 +63,22 @@ describe('ground texture', () => {
     },
   )
 
+  // Spread of brightness over the middle of a patch of one ground.
+  function spread(code: number, d: number) {
+    const { size, data } = groundPixels(new Uint8Array(GRID * GRID).fill(code), [], d)
+    const values: number[] = []
+    for (let y = size / 4; y < (size * 3) / 4; y++)
+      for (let x = size / 4; x < (size * 3) / 4; x++) values.push(brightness(data, y * size + x))
+    const mean = values.reduce((a, b) => a + b, 0) / values.length
+    return Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / values.length)
+  }
+
+  it('speckles gravel from level 3, more than a path', () => {
+    const GRAVEL = 4
+    expect(spread(GRAVEL, 3)).toBeGreaterThan(spread(PATH, 3) * 1.5)
+    expect(groundPixels(new Uint8Array(GRID * GRID).fill(GRAVEL), [], 2).size).toBe(GRID)
+  })
+
   it('is drawn at 8 pixels a cell from level 3', () => {
     expect(groundPixels(grass(), [], 3).size).toBe(SIZE)
   })

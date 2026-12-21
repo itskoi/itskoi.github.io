@@ -9,6 +9,7 @@ import { BrushBar } from './BrushBar'
 import { BRUSHES, type Brush, brush, strokeOptions } from './brushes'
 import { DetailSlider } from './DetailSlider'
 import { loadDetail } from './detail'
+import { unlocksAll } from './dev-unlock'
 import { GardenView } from './GardenView'
 import { GrowingTree } from './GrowingTree'
 import { move, type Point, paint, pick, remove, turn } from './garden'
@@ -71,7 +72,12 @@ export function App() {
   }, [count])
   useEffect(() => setGardenProblem(saveGarden({ garden, best, fresh })), [garden, best, fresh])
 
-  const trees = BRUSHES.filter((b) => b.kind === 'tree' && isUnlocked(b, count))
+  // What the brush bar and tree picker open; the real count still drives progress and saves.
+  const [usable] = useState(() =>
+    unlocksAll(window.location.search) ? Number.POSITIVE_INFINITY : 0,
+  )
+  const open = Math.max(usable, count)
+  const trees = BRUSHES.filter((b) => b.kind === 'tree' && isUnlocked(b, open))
   const treeIds = trees.map((b) => (b.kind === 'tree' ? b.species : null))
   const species: Species =
     pickedTree ?? (treeIds.includes(state.lastSpecies) ? state.lastSpecies : 'phuong')
@@ -309,7 +315,7 @@ export function App() {
         )}
         {mode === 'edit' && (
           <BrushBar
-            count={count}
+            count={open}
             picked={brushId}
             fresh={fresh}
             size={size}

@@ -1,6 +1,6 @@
 import type { Species } from '@/pomo/session'
 
-export const GROUNDS = ['soil', 'grass', 'path', 'water'] as const
+export const GROUNDS = ['soil', 'grass', 'path', 'water', 'gravel', 'stones'] as const
 export type Ground = (typeof GROUNDS)[number]
 export type BrushKind = 'ground' | 'plant' | 'tree' | 'decoration' | 'animal' | 'tool'
 
@@ -37,6 +37,7 @@ export const BRUSHES: readonly Brush[] = [
   { id: 'bench', name: 'Bench', kind: 'decoration', at: 25, color: '#9a7048' },
   { id: 'fountain', name: 'Fountain grass', kind: 'plant', at: 27, color: '#b9a27a' },
   { id: 'tre', name: 'Tre', kind: 'tree', species: 'tre', at: 30, color: '#7fa04e' },
+  { id: 'gravel', name: 'Gravel', kind: 'ground', ground: 'gravel', at: 32, color: '#c9c4b6' },
   { id: 'fern', name: 'Fern', kind: 'plant', at: 34, color: '#7fae6a' },
   { id: 'thong', name: 'Thông', kind: 'tree', species: 'thong', at: 36, color: '#4a7544' },
   { id: 'boulder', name: 'Boulder', kind: 'decoration', at: 38, color: '#a9aa9f' },
@@ -48,6 +49,14 @@ export const BRUSHES: readonly Brush[] = [
     species: 'banglang',
     at: 42,
     color: '#a874d6',
+  },
+  {
+    id: 'stones',
+    name: 'Stepping stones',
+    kind: 'ground',
+    ground: 'stones',
+    at: 44,
+    color: '#a9a48f',
   },
   { id: 'hydrangea', name: 'Hydrangea', kind: 'plant', at: 46, color: '#9db8e6' },
   { id: 'dua', name: 'Dừa', kind: 'tree', species: 'dua', at: 48, color: '#7fae5e' },

@@ -40,7 +40,7 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { type Brush, brush } from '../brushes'
 import { type Garden, GRID, HALF, type Item, type Point } from '../garden'
-import { fieldBlade } from '../models/detailed'
+import { fieldBlade, stone } from '../models/detailed'
 import { leafTexture } from '../models/leaves'
 import { FOOTPRINT, MODEL_IDS, model, tint, variantOf, variants } from '../models/models'
 import {
@@ -56,6 +56,7 @@ import {
 import { grassBlades } from './grass-field'
 import { groundPixels } from './ground'
 import { SWAY_AMOUNT, SWAY_SPEED, wander } from './motion'
+import { STONE_RADIUS, steppingStones } from './stones'
 
 export type SceneState = {
   garden: Garden
@@ -223,6 +224,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     }
     meshes.clear()
     dropField()
+    dropStones()
     geometries = new Map(
       MODEL_IDS.flatMap((id) =>
         Array.from(
@@ -287,6 +289,46 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     field.geometry.dispose()
     field.dispose()
     field = null
+  }
+
+  // Stepping stones: one instanced slab on every Stones cell, from level 2 up.
+  let stones: InstancedMesh | null = null
+  function paintStones(next: SceneState) {
+    const laid = steppingStones(next.garden.ground, detail)
+    const count = laid.length / 4
+    if (stones && stones.instanceMatrix.count < count) dropStones()
+    const material = materials.get('rocks')
+    if (!stones && count > 0 && material) {
+      stones = new InstancedMesh(
+        stone(detail, STONE_RADIUS),
+        material.look,
+        Math.max(16, count * 2),
+      )
+      stones.castShadow = true
+      stones.receiveShadow = true
+      stones.frustumCulled = false
+      scene.add(stones)
+    }
+    canvas.dataset.stones = String(count)
+    if (!stones) return
+    const tone = new Color()
+    for (let i = 0; i < count; i++) {
+      scratch.p.set(laid[i * 4], 0, laid[i * 4 + 1])
+      scratch.q.setFromAxisAngle(UP, laid[i * 4 + 2])
+      scratch.s.set(laid[i * 4 + 3], 1, laid[i * 4 + 3])
+      stones.setMatrixAt(i, scratch.m.compose(scratch.p, scratch.q, scratch.s))
+      stones.setColorAt(i, tone.setScalar(0.88 + (laid[i * 4 + 3] - 0.7) * 0.4))
+    }
+    stones.count = count
+    stones.instanceMatrix.needsUpdate = true
+    if (stones.instanceColor) stones.instanceColor.needsUpdate = true
+  }
+  function dropStones() {
+    if (!stones) return
+    scene.remove(stones)
+    stones.geometry.dispose()
+    stones.dispose()
+    stones = null
   }
 
   function paintGround(next: SceneState) {
@@ -381,7 +423,11 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
       setItems(next.garden.items)
       renderer.shadowMap.needsUpdate = true
     }
-    if (relevel || prev?.garden.ground !== next.garden.ground) paintField(next)
+    if (relevel || prev?.garden.ground !== next.garden.ground) {
+      paintField(next)
+      paintStones(next)
+      renderer.shadowMap.needsUpdate = true
+    }
     const edit = next.mode === 'edit'
     const paints = painting(next)
     controls.mouseButtons = paints
@@ -526,6 +572,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
       }
       for (const m of meshes.values()) m.dispose()
       dropField()
+      dropStones()
       leaves.dispose()
       ground.material.map?.dispose()
       renderer.dispose()
