@@ -32,13 +32,14 @@ describe('ground texture', () => {
     for (const d of [1, 2]) {
       const { size, data } = groundPixels(g, [tree(0, 0)], d)
       expect(size).toBe(GRID)
-      expect(data).toEqual(groundPixels(g, [], 1).data) // no shade either
+      expect(data).toEqual(groundPixels(g, [], d).data) // no shade either
     }
   })
 
   const GROUNDS = BRUSHES.flatMap((b) => (b.kind === 'ground' ? [b] : []))
-  const LEVELS = [1, 3]
-  it.each(GROUNDS.flatMap((b, g) => LEVELS.map((d) => [b.name, d, g, b.color] as const)))(
+  // From level 2 Grass lies under the lawn in deep olive, outside the band.
+  const LEVELS = (g: number) => (g === GRASS ? [1] : [1, 3])
+  it.each(GROUNDS.flatMap((b, g) => LEVELS(g).map((d) => [b.name, d, g, b.color] as const)))(
     'draws plain %s at level %i in the pastel band, hue kept',
     (_, d, g, hex) => {
       const { size, data } = groundPixels(new Uint8Array(GRID * GRID).fill(g), [], d)
@@ -62,6 +63,17 @@ describe('ground texture', () => {
       )
     },
   )
+
+  it.each([2, 3])('lays deep olive under the lawn at level %i', (d) => {
+    const { size, data } = groundPixels(grass(), [], d)
+    const i = (size / 2) * size + size / 2
+    const got = new Color()
+      .setRGB(data[i * 4] / 255, data[i * 4 + 1] / 255, data[i * 4 + 2] / 255, SRGBColorSpace)
+      .getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace)
+    const olive = new Color('#4f5e18').getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace)
+    expect(Math.abs(got.h - olive.h) * 360).toBeLessThan(5)
+    expect(Math.abs(got.l - olive.l)).toBeLessThan(0.04)
+  })
 
   // Spread of brightness over the middle of a patch of one ground.
   function spread(code: number, d: number) {

@@ -1,18 +1,30 @@
-import { SRGBColorSpace } from 'three'
+import { Color, SRGBColorSpace } from 'three'
 import { brush } from '../brushes'
 import { CELL, GRID, HALF, type Item } from '../garden'
 import { FOOTPRINT } from '../models/models'
 import { pastel } from '../palette'
 
 // The texture is sRGB, so texels hold sRGB bytes.
-const bytes = (hex: string) => {
-  const { r, g, b } = pastel(hex).getRGB({ r: 0, g: 0, b: 0 }, SRGBColorSpace)
+const bytes = (hex: string, lift = true) => {
+  const { r, g, b } = (lift ? pastel(hex) : new Color(hex)).getRGB(
+    { r: 0, g: 0, b: 0 },
+    SRGBColorSpace,
+  )
   return [r * 255, g * 255, b * 255]
 }
-const COLORS = ['#c4a57c', '#9cbf7a', '#e6dcc2', '#6fa3b3', '#c9c4b6', '#a9a48f'].map(bytes)
+const COLORS = ['#c4a57c', '#9cbf7a', '#e6dcc2', '#6fa3b3', '#c9c4b6', '#a9a48f'].map((h) =>
+  bytes(h),
+)
 // Smooth ground sits under tone mapping and real shade, so it uses slightly deeper tones.
-const RICH = ['#8a6848', '#6f8f4a', '#cdbb94', '#3f7a8a', '#b3ad9e', '#8f8a76'].map(bytes)
+const RICH = ['#8a6848', '#6f8f4a', '#cdbb94', '#3f7a8a', '#b3ad9e', '#8f8a76'].map((h) => bytes(h))
+const GRASS = 1
 const GRAVEL = 4
+// From level 2 the lawn grows on Grass, and the soil between its sprays reads as deep olive shade.
+const LAWN_FROM = 2
+const UNDER_LAWN = bytes('#4f5e18', false)
+const underLawn = (colors: number[][]) => colors.map((c, i) => (i === GRASS ? UNDER_LAWN : c))
+const FLAT_LAWN = underLawn(COLORS)
+const RICH_LAWN = underLawn(RICH)
 export const SMOOTH_FROM = 3
 const SCALE = 8 // texture pixels a cell once borders are smooth
 const REACH = 1.5 // cells over which neighbouring grounds blend into a curve
@@ -23,11 +35,11 @@ const DARKEST = 0.7
 export type GroundPixels = { size: number; data: Uint8Array }
 
 // Rows run from the far edge (z = HALF) down, the way the ground plane shows the texture.
-function cellColours(ground: Uint8Array): GroundPixels {
+function cellColours(ground: Uint8Array, colors: number[][]): GroundPixels {
   const data = new Uint8Array(GRID * GRID * 4)
   for (let iz = 0; iz < GRID; iz++) {
     for (let ix = 0; ix < GRID; ix++) {
-      const c = COLORS[ground[iz * GRID + ix]]
+      const c = colors[ground[iz * GRID + ix]]
       const grain = 0.96 + (((ix * 73856093) ^ (iz * 19349663)) % 9) / 100 // a little variety per cell
       const o = ((GRID - 1 - iz) * GRID + ix) * 4
       data[o] = Math.min(255, c[0] * grain)
@@ -59,7 +71,7 @@ export function groundPixels(
   items: readonly Item[],
   detail: number,
 ): GroundPixels {
-  if (detail < SMOOTH_FROM) return cellColours(ground)
+  if (detail < SMOOTH_FROM) return cellColours(ground, detail >= LAWN_FROM ? FLAT_LAWN : COLORS)
   const size = GRID * SCALE
   const data = new Uint8Array(size * size * 4)
   const light = new Float32Array(size * size).fill(1)
@@ -107,7 +119,7 @@ export function groundPixels(
       const total = weights.reduce((a, b) => a + b, 0)
       // A narrow blend across the border keeps the curve from stair-stepping at 8 px a cell.
       const t = Math.min(1, (weights[first] - weights[second]) / total / 0.12) * 0.5 + 0.5
-      const [a, b] = [RICH[second], RICH[first]]
+      const [a, b] = [RICH_LAWN[second], RICH_LAWN[first]]
       const patch = 0.92 + mottle(px / 24, py / 24) * 0.1 + mottle(px / 6, py / 6) * 0.04
       // Gravel gets a coarse grain of light and dark stones on top of the usual mottle.
       const grain = first === GRAVEL ? 0.8 + hash(px * 3 + 11, py * 7 + 5) * 0.35 : 1
