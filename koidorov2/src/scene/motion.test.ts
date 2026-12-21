@@ -1,13 +1,22 @@
 import { sway, WANDER_RADIUS, wander } from './motion'
 
 describe('breeze', () => {
-  it('sways taller parts more, and nothing under reduced motion', () => {
-    const at = (h: number) =>
-      Math.max(...Array.from({ length: 40 }, (_, t) => Math.abs(sway(h, 0, t / 4, false))))
-    expect(at(0)).toBe(0)
-    expect(at(0.7)).toBeGreaterThan(0)
-    expect(at(3)).toBeGreaterThan(at(0.7))
-    for (let t = 0; t < 10; t++) expect(sway(3, 1, t, true)).toBe(0)
+  const peak = (h: number) =>
+    Math.max(...Array.from({ length: 40 }, (_, t) => Math.abs(sway(h, 0, 0, t / 4, false))))
+
+  it('leaves the root still and sways taller parts more', () => {
+    expect(peak(0)).toBe(0)
+    expect(peak(0.7)).toBeGreaterThan(0)
+    expect(peak(3)).toBeGreaterThan(peak(0.7))
+  })
+
+  it('rolls across the garden: points 3 m apart are at different points of the sway', () => {
+    for (const t of [0, 1.3, 4.7])
+      expect(sway(1, 0, 0, t, false)).not.toBeCloseTo(sway(1, 3, 0, t, false), 4)
+  })
+
+  it('stands still under reduced motion', () => {
+    for (let t = 0; t < 10; t++) expect(sway(3, 2, 5, t, true)).toBe(0)
   })
 })
 

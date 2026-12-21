@@ -13,8 +13,8 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 3. Breeze
 
-- [ ] 3.1 Replace `SWAY_SPEED` with exported `BREEZE` constants and change `sway()` to `sway(height, x, z, t, reduced)` using the two-wave wind (design §2). Verify in `scene/motion.test.ts`: height 0 gives 0; two points 3 m apart at the same `t` differ; the peak grows with height; reduced gives 0 at every `t` (Grass field: Breeze travels, Reduced motion)
-- [ ] 3.2 Rewrite `withSway()`'s shader patch to build its string from `BREEZE`, evaluate wind at the vertex's world position, keep the `y^1.5` bend, and on cut-out materials add `(wind, 0.24·wind, −0.5·wind) · flutter`. Verify in a new `scene/sway-shader.test.ts` that the patched vertex shader string contains each `BREEZE` constant and declares `flutter` only for cut-out materials. Then verify in the dev server (`bun run dev`, `/koidorov2/` at Detail 4) that the lawn and leaves move and that they stand still with reduced motion emulated (Leaves flutter: Shimmer, Reduced motion)
+- [x] 3.1 Replace `SWAY_SPEED` with exported `BREEZE` constants and change `sway()` to `sway(height, x, z, t, reduced)` using the two-wave wind (design §2). Verify in `scene/motion.test.ts`: height 0 gives 0; two points 3 m apart at the same `t` differ; the peak grows with height; reduced gives 0 at every `t` (Grass field: Breeze travels, Reduced motion)
+- [x] 3.2 Rewrite `withSway()`'s shader patch to build its string from `BREEZE`, evaluate wind at the vertex's world position, keep the `y^1.5` bend, and on cut-out materials add `(wind, 0.24·wind, −0.5·wind) · flutter`. Verify in a new `scene/sway-shader.test.ts` that the patched vertex shader string contains each `BREEZE` constant and declares `flutter` only for cut-out materials. Then verify in the dev server (`bun run dev`, `/koidorov2/` at Detail 4) that the lawn and leaves move and that they stand still with reduced motion emulated (Leaves flutter: Shimmer, Reduced motion)
 
 ## 4. Lawn
 

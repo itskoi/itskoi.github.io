@@ -1,11 +1,23 @@
 import { mulberry32 } from '../random'
 
-// The scene's shader uses the same speed and curve, so this is the breeze it draws.
-export const SWAY_SPEED = 1.6
+// The breeze: a slow wave rolling across the garden plus a faster tremor. The scene's shader is
+// built from these numbers, so `sway` is the curve the GPU draws.
+export const BREEZE = {
+  x: 0.45,
+  z: 0.82,
+  speed: 1.9,
+  tremorX: 2.2,
+  tremorSpeed: 3.73,
+  tremor: 0.39,
+}
 export const SWAY_AMOUNT = 0.06
 
-export const sway = (height: number, phase: number, t: number, reduced: boolean) =>
-  reduced ? 0 : Math.sin(t * SWAY_SPEED + phase) * SWAY_AMOUNT * Math.max(0, height) ** 1.5
+export const wind = (x: number, y: number, z: number, t: number) =>
+  Math.sin(z * BREEZE.z + t * BREEZE.speed + x * BREEZE.x) +
+  BREEZE.tremor * Math.sin(x * BREEZE.tremorX + y + t * BREEZE.tremorSpeed)
+
+export const sway = (height: number, x: number, z: number, t: number, reduced: boolean) =>
+  reduced ? 0 : wind(x, height, z, t) * SWAY_AMOUNT * Math.max(0, height) ** 1.5
 
 export const WANDER_RADIUS = 1.6
 

@@ -55,7 +55,7 @@ import {
 } from '../palette'
 import { grassBlades } from './grass-field'
 import { groundPixels } from './ground'
-import { SWAY_AMOUNT, SWAY_SPEED, wander } from './motion'
+import { BREEZE, SWAY_AMOUNT, wander } from './motion'
 import { STONE_RADIUS, steppingStones } from './stones'
 
 export type SceneState = {
@@ -79,28 +79,32 @@ const MIN_STEP = 0.05 // metres between recorded stroke points
 const UP = new Vector3(0, 1, 0)
 const scratch = { m: new Matrix4(), q: new Quaternion(), p: new Vector3(), s: new Vector3() }
 
-// Adds the breeze to a material: taller vertices move more, each instance on its own phase.
-// Cut-out materials also keep their authored normals on both faces, so a crown of cards
-// lights as one volume instead of flipping dark on every card seen from behind.
-function withSway<M extends Material>(
+// Adds the breeze to a material: taller vertices bend more, and the wind is read at each vertex's
+// place in the garden, so gusts roll across it. Cut-out materials also move each card's tip by its
+// own flutter, and keep their authored normals on both faces, so a crown of cards lights as one
+// volume instead of flipping dark on every card seen from behind.
+export function withSway<M extends Material>(
   material: M,
   amount: number,
   time: { value: number },
   cutOut = false,
 ) {
+  const f = (n: number) => n.toFixed(2)
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = time
-    shader.vertexShader = `uniform float uTime;\n${shader.vertexShader}`.replace(
-      '#include <begin_vertex>',
-      `#include <begin_vertex>
+    shader.vertexShader =
+      `uniform float uTime;\n${cutOut ? 'attribute float flutter;\n' : ''}${shader.vertexShader}`.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
       #ifdef USE_INSTANCING
-        vec4 home = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-        float phase = home.x * 0.7 + home.z * 0.5;
+        vec4 place = modelMatrix * instanceMatrix * vec4(transformed, 1.0);
+        float wind = sin(place.z * ${f(BREEZE.z)} + uTime * ${f(BREEZE.speed)} + place.x * ${f(BREEZE.x)})
+          + ${f(BREEZE.tremor)} * sin(place.x * ${f(BREEZE.tremorX)} + place.y + uTime * ${f(BREEZE.tremorSpeed)});
         float bend = ${amount.toFixed(4)} * pow(max(position.y, 0.0), 1.5);
-        transformed.x += sin(uTime * ${SWAY_SPEED.toFixed(2)} + phase) * bend;
-        transformed.z += cos(uTime * ${(SWAY_SPEED * 0.8).toFixed(2)} + phase) * bend * 0.6;
+        transformed.xz += wind * bend * vec2(1.0, 0.6);
+        ${cutOut ? 'transformed += vec3(wind, 0.24 * wind, -0.5 * wind) * flutter;' : ''}
       #endif`,
-    )
+      )
     if (cutOut)
       shader.fragmentShader = shader.fragmentShader.replace('normal *= faceDirection;', '')
   }
