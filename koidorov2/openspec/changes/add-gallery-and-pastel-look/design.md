@@ -91,3 +91,6 @@ Look-only change; saved data formats are untouched. Rollback is a revert. The `a
 
 ### 2026-12-21: sun nearly level with the sky light (task 3.1)
 Measured on the shadow e2e: with hemisphere 2.0 and sun 1.0, a shadowed spot stays at 83% of its sunny brightness even at full shadow intensity, outside the spec's 60–80%. The user chose hemisphere 1.6, sun 1.4, `sun.shadow.intensity` 1 (measured 74%). The sky light is still slightly the main light; §4's "sun at about half the hemisphere's weight" and "shadow intensity about 0.5" are replaced by these values. Separately, `tint()` also narrows its warm per-channel spread to 0.98–1 so every channel stays above 0.9.
+
+### 2026-12-21: labels spread apart on screen (look review)
+At the starting camera the gallery's plant labels and the Đào label covered each other. `GardenView` now spreads labels each frame: the nearest (lowest on screen) keeps its spot and any label it would cover moves up just enough to clear it. Layout spacing is unchanged; this also handles brushes added later.
