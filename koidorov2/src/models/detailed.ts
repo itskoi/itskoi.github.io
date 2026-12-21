@@ -126,7 +126,7 @@ function limb(
   const dir = to.clone().sub(from)
   const len = dir.length()
   const g = new CylinderGeometry(r1, r0, len * 1.04, sides, 1, true)
-  g.translate(0, len / 2, 0)
+  g.translate(0, (len * 1.04) / 2, 0) // the 4% overrun goes into the next limb, never below this one
   g.applyQuaternion(new Quaternion().setFromUnitVectors(UP, dir.normalize()))
   g.translate(from.x, from.y, from.z)
   sink.solid(g, bark)
@@ -260,7 +260,8 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
     }
   }
   const lean = new Vector3((rand() - 0.5) * 0.12, 1, (rand() - 0.5) * 0.12).normalize()
-  grow(new Vector3(), lean, style.trunk, style.trunkRadius, depth)
+  // Started a touch above the ground so the leaning trunk's rim never dips below it.
+  grow(new Vector3(0, style.trunkRadius * 0.2, 0), lean, style.trunk, style.trunkRadius, depth)
 
   const centre = tips.reduce((c, t) => c.add(t.to), new Vector3()).divideScalar(tips.length)
   centre.y -= 0.35
@@ -507,14 +508,14 @@ export const PLANTS: Record<string, (detail: number) => BufferGeometry> = {
     }
     for (let i = 0; i < at(d, [0, 2, 3, 4, 4]); i++) {
       const a = (i / 4) * Math.PI * 2 + rand()
-      const up = new Vector3(Math.cos(a), 1.2, Math.sin(a)).normalize()
+      const up = new Vector3(Math.cos(a), 2, Math.sin(a)).normalize()
       const side = new Vector3(-Math.sin(a), 0, Math.cos(a))
       sink.card({
         at: new Vector3(),
         up,
         side,
-        width: 0.2,
-        height: 0.24,
+        width: 0.13,
+        height: 0.18,
         shape: 'leaf',
         color: shade('#6f8f5a', 1),
         normal: UP,
