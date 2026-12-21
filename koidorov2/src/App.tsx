@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { prepareAlerts } from '@/pomo/alert'
-import { KINDS, type Kind, kindAt } from '@/pomo/session'
 import { SettingsPanel } from '@/pomo/SettingsPanel'
+import { KINDS, type Kind, kindAt } from '@/pomo/session'
 import { TodoList } from '@/pomo/TodoList'
 import { useTimer } from '@/pomo/useTimer'
 

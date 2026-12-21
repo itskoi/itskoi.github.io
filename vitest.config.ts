@@ -13,7 +13,9 @@ export default defineConfig({
     setupFiles: ['./tests/setup.ts'],
     include: [
       'src/**/*.{test,spec}.{ts,tsx}',
-      'koidorov2/src/**/*.{test,spec}.{ts,tsx}', 'tests/unit/**/*.{test,spec}.{ts,tsx}'],
+      'koidorov2/src/**/*.{test,spec}.{ts,tsx}',
+      'tests/unit/**/*.{test,spec}.{ts,tsx}',
+    ],
     exclude: ['node_modules', 'dist', 'tests/e2e'],
     css: true,
   },
