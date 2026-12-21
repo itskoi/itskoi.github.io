@@ -15,7 +15,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 3. Light
 
-- [ ] 3.1 In `scene.ts`: pastel sky background and fog, sky-tinted hemisphere as the main light with a gentler sun, `NeutralToneMapping` from level 2, `sun.shadow.intensity` ~0.5, lawn `FIELD_COLORS` through `pastel()`. Verify: the shadow e2e in `../tests/e2e/koidorov2.spec.ts` gains a lower bound, so the shadow/sun ratio at levels 4 and 5 is between 0.6 and 0.8 relative to level 3; the level-1 exact-picture and grass e2e tests still pass (Soft light; Level 1 is the low-poly draft: Back to level 1)
+- [x] 3.1 In `scene.ts`: pastel sky background and fog, sky-tinted hemisphere as the main light with a gentler sun, `NeutralToneMapping` from level 2, `sun.shadow.intensity` ~0.5, lawn `FIELD_COLORS` through `pastel()`. Verify: the shadow e2e in `../tests/e2e/koidorov2.spec.ts` gains a lower bound, so the shadow/sun ratio at levels 4 and 5 is between 0.6 and 0.8 relative to level 3; the level-1 exact-picture and grass e2e tests still pass (Soft light; Level 1 is the low-poly draft: Back to level 1)
 - [ ] 3.2 `GrowingTree.tsx` uses the shared light constants and sky from `palette.ts`. Verify `koidorov2/src/App.test.tsx` still passes and, by screenshot during a running session, the timer tree matches the garden's light (Growing tree matches)
 
 ## 4. Gallery

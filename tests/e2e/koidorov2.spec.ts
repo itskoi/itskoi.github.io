@@ -237,7 +237,7 @@ test('returns to the exact level-1 picture after visiting level 5', async ({ pag
   expect((await canvas.screenshot()).equals(first)).toBe(true)
 })
 
-test('casts tree shadows from level 4, and none below', async ({ page }) => {
+test('casts soft tree shadows from level 4, and none below', async ({ page }) => {
   test.setTimeout(90_000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/koidorov2/')
@@ -299,6 +299,10 @@ test('casts tree shadows from level 4, and none below', async ({ page }) => {
   }
   // Each spot is compared with itself, so the ground's own patchiness cancels out.
   const none = await darkness(3)
-  expect((await darkness(4)) / none).toBeLessThan(0.8)
-  expect((await darkness(5)) / none).toBeLessThan(0.8)
+  // Darker in shadow, but soft: at least 60% as bright as in sun.
+  for (const level of [4, 5]) {
+    const ratio = (await darkness(level)) / none
+    expect(ratio).toBeLessThan(0.8)
+    expect(ratio).toBeGreaterThan(0.6)
+  }
 })

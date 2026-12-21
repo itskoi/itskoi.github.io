@@ -6,9 +6,9 @@ export const SKY = '#e6eef6'
 export const SKY_LIGHT = '#eef4ff'
 export const GROUND_LIGHT = '#efe4d2'
 export const SUN_LIGHT = '#fff3dc'
-export const HEMI_INTENSITY = 2
-export const SUN_INTENSITY = 1
-export const SHADOW_INTENSITY = 0.5
+export const HEMI_INTENSITY = 1.6
+export const SUN_INTENSITY = 1.4
+export const SHADOW_INTENSITY = 1
 
 const hsl = { h: 0, s: 0, l: 0 }
 

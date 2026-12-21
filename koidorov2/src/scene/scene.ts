@@ -1,5 +1,4 @@
 import {
-  ACESFilmicToneMapping,
   BoxGeometry,
   BufferGeometry,
   Color,
@@ -20,6 +19,7 @@ import {
   MeshDepthMaterial,
   MeshLambertMaterial,
   MOUSE,
+  NeutralToneMapping,
   NoToneMapping,
   PCFSoftShadowMap,
   PerspectiveCamera,
@@ -43,6 +43,16 @@ import { type Garden, GRID, HALF, type Item, type Point } from '../garden'
 import { fieldBlade } from '../models/detailed'
 import { leafTexture } from '../models/leaves'
 import { FOOTPRINT, MODEL_IDS, model, tint, variantOf, variants } from '../models/models'
+import {
+  GROUND_LIGHT,
+  HEMI_INTENSITY,
+  pastel,
+  SHADOW_INTENSITY,
+  SKY,
+  SKY_LIGHT,
+  SUN_INTENSITY,
+  SUN_LIGHT,
+} from '../palette'
 import { grassBlades } from './grass-field'
 import { groundPixels } from './ground'
 import { SWAY_AMOUNT, SWAY_SPEED, wander } from './motion'
@@ -148,13 +158,12 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   // or the level changes; leaves swaying in it is not worth a second full pass every frame.
   renderer.shadowMap.autoUpdate = false
   const scene = new Scene()
-  scene.background = new Color('#dfe9e4')
-  scene.fog = new Fog('#dfe9e4', 45, 90)
+  scene.background = new Color(SKY)
+  scene.fog = new Fog(SKY, 45, 90)
   const camera = new PerspectiveCamera(40, 1, 0.1, 200)
   camera.position.set(20, 18, 20)
-  const hemi = new HemisphereLight('#f4f1e6', '#7d8f6a', 1.6)
-  scene.add(hemi)
-  const sun = new DirectionalLight('#fff3dc', 1.6)
+  scene.add(new HemisphereLight(SKY_LIGHT, GROUND_LIGHT, HEMI_INTENSITY))
+  const sun = new DirectionalLight(SUN_LIGHT, SUN_INTENSITY)
   sun.position.set(12, 20, 6)
   sun.shadow.camera.left = -HALF * 1.45
   sun.shadow.camera.right = HALF * 1.45
@@ -164,6 +173,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   sun.shadow.camera.far = 80
   sun.shadow.bias = -0.0004
   sun.shadow.normalBias = 0.03
+  sun.shadow.intensity = SHADOW_INTENSITY
   scene.add(sun)
 
   const controls = new OrbitControls(camera, canvas)
@@ -184,7 +194,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   scene.add(ground)
   const slab = new Mesh(
     new BoxGeometry(HALF * 2, 1, HALF * 2),
-    new MeshLambertMaterial({ color: '#8a6a48' }),
+    new MeshLambertMaterial({ color: pastel('#8a6a48') }),
   )
   slab.position.y = -0.52 // its top sits under the ground plane, so they never fight for the same depth
   scene.add(slab)
@@ -220,12 +230,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
       ),
     )
     materials = makeMaterials(level, time, leaves)
-    const toned = level >= TONE_FROM
-    renderer.toneMapping = toned ? ACESFilmicToneMapping : NoToneMapping
-    renderer.toneMappingExposure = toned ? 0.95 : 1
-    hemi.intensity = toned ? 1.2 : 1.6
-    hemi.groundColor.set(toned ? '#4a5a3a' : '#7d8f6a')
-    sun.intensity = toned ? 2.6 : 1.6
+    renderer.toneMapping = level >= TONE_FROM ? NeutralToneMapping : NoToneMapping
     const shadows = level >= SHADOWS_FROM
     renderer.shadowMap.enabled = shadows
     sun.castShadow = shadows
@@ -236,7 +241,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   }
 
   // The lawn: one instanced blade drawn over every Grass cell, from level 2 up.
-  const FIELD_COLORS = ['#6f9a45', '#7fa852', '#5f8a3a', '#8aac5a'].map((c) => new Color(c))
+  const FIELD_COLORS = ['#6f9a45', '#7fa852', '#5f8a3a', '#8aac5a'].map(pastel)
   let field: InstancedMesh | null = null
   function paintField(next: SceneState) {
     const blades = grassBlades(next.garden.ground, detail)
