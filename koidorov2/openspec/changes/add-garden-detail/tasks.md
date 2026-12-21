@@ -12,8 +12,8 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 ## 2. Model detail
 
 - [x] 2.1 Add the `at(detail, [l1..l5])` helper, a `detail` argument on `model` and `treeModel`, and segmented `blade(…, segments)`, where one segment is today's blade. Verify in `models.test.ts`: the level-1 snapshot still matches, Feather grass at 5 has more blades than at 1 and more than one segment a blade, and the footprint test runs over every model × levels 1–5 (Models gain detail with the level, Every model fits)
-- [ ] 2.2 Card plants: grass plumes, allium florets, and coneflower petals and leaves, with texture coordinates into the leaf texture. Verify in `models.test.ts`: from level 2 every plant model has texture coordinates and some point outside the white patch; an Allium at 4 has more separate floret cards than at 2 (Plants are built from leaves and petals)
-- [ ] 2.3 Tree skeletons for Phượng, Mai and Đào with clustered leaf and blossom cards and crown normals; Tre as jointed canes with narrow leaves; 4 variants per species chosen by `seed % 4`. The same code feeds `treeModel` for the growing tree. Verify in `models.test.ts`:
+- [x] 2.2 Card plants: grass plumes, allium florets, and coneflower petals and leaves, with texture coordinates into the leaf texture. Verify in `models.test.ts`: from level 2 every plant model has texture coordinates and some point outside the white patch; an Allium at 4 has more separate floret cards than at 2 (Plants are built from leaves and petals)
+- [x] 2.3 Tree skeletons for Phượng, Mai and Đào with clustered leaf and blossom cards and crown normals; Tre as jointed canes with narrow leaves; 4 variants per species chosen by `seed % 4`. The same code feeds `treeModel` for the growing tree. Verify in `models.test.ts`:
   - leaf cards rise with the level
   - branch count never falls with the level
   - the 4 variants of a species differ in vertex positions

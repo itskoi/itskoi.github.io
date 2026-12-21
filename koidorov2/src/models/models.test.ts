@@ -1,6 +1,6 @@
 import { Box3, Vector3 } from 'three'
 import { BRUSHES } from '../brushes'
-import { uv } from './leaves'
+import { RECTS, type Shape, uv } from './leaves'
 import { FOOTPRINT, MODEL_IDS, model, tint, treeModel, variants } from './models'
 
 const TREES = BRUSHES.flatMap((b) => (b.kind === 'tree' ? [b.species] : []))
@@ -73,6 +73,90 @@ describe('models', () => {
     expect(triangles(5)).toBeGreaterThan(triangles(1))
     // 36 one-piece blades would be 72 triangles; more means the blades bend in segments.
     expect(whiteTriangles('feather', 5)).toBeGreaterThan(36 * 2 * 1.5)
+  })
+
+  const cards = (id: string, d: number) =>
+    (model(id, d).getAttribute('position').count / 3 - whiteTriangles(id, d)) / 2
+
+  // Fescue is only blades; the others carry plumes, florets, petals or broad leaves.
+  it.each(['feather', 'fountain', 'allium', 'cone'])(
+    '%s is built from cut-out shapes from level 2',
+    (id) => {
+      expect(model(id, 1).getAttribute('uv')).toBeUndefined()
+      for (const d of [2, 3, 4, 5]) expect(cards(id, d)).toBeGreaterThan(0)
+    },
+  )
+
+  it('gives Allium a ball of more separate florets as detail rises', () => {
+    expect(cards('allium', 4)).toBeGreaterThan(cards('allium', 2))
+  })
+
+  const SPECIES = ['phuong', 'mai', 'dao', 'tre']
+
+  function shapesUsed(id: string, d: number) {
+    const uvs = model(id, d).getAttribute('uv')
+    const used = new Set<Shape>()
+    // A triangle's middle lies strictly inside the shape it shows; its corners sit on edges.
+    for (let i = 0; i < uvs.count; i += 3) {
+      const u = (uvs.getX(i) + uvs.getX(i + 1) + uvs.getX(i + 2)) / 3
+      const v = (uvs.getY(i) + uvs.getY(i + 1) + uvs.getY(i + 2)) / 3
+      const [x, y] = [u * 1024, (1 - v) * 512]
+      for (const [shape, r] of Object.entries(RECTS))
+        if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) used.add(shape as Shape)
+    }
+    return used
+  }
+
+  it.each(SPECIES)('%s grows more leaves and never fewer branches as detail rises', (id) => {
+    for (const d of [2, 3, 4]) {
+      expect(cards(id, d + 1)).toBeGreaterThan(cards(id, d))
+      expect(whiteTriangles(id, d + 1)).toBeGreaterThanOrEqual(whiteTriangles(id, d))
+    }
+  })
+
+  it.each(SPECIES)('%s comes in four different shapes', (id) => {
+    const first = model(id, 3, 0).getAttribute('position').array
+    for (const v of [1, 2, 3])
+      expect(model(id, 3, v).getAttribute('position').array).not.toEqual(first)
+  })
+
+  it.each([
+    ['phuong', ['frond', 'blossom']],
+    ['mai', ['leaf', 'blossom']],
+    ['dao', ['leaf', 'blossom']],
+    ['tre', ['narrow']],
+  ])('%s at level 5 shows %j', (id, shapes) => {
+    const used = shapesUsed(id, 5)
+    for (const s of shapes) expect(used.has(s as Shape)).toBe(true)
+  })
+
+  it('lights each crown as one volume: card normals face out from it', () => {
+    const g = model('phuong', 5)
+    const [pos, nor, uvs] = ['position', 'normal', 'uv'].map((a) => g.getAttribute(a))
+    const w = uv('white')
+    const cardVerts: number[] = []
+    for (let i = 0; i < uvs.count; i++)
+      if (uvs.getX(i) !== w.u0 || uvs.getY(i) !== w.v0) cardVerts.push(i)
+    const c = new Vector3()
+    for (const i of cardVerts) c.add(new Vector3().fromBufferAttribute(pos, i))
+    c.divideScalar(cardVerts.length).y -= 0.35
+    const outward = cardVerts.filter((i) => {
+      const p = new Vector3().fromBufferAttribute(pos, i).sub(c)
+      return new Vector3().fromBufferAttribute(nor, i).dot(p) > 0
+    })
+    expect(outward.length / cardVerts.length).toBeGreaterThan(0.95)
+  })
+
+  it('grows the timer tree through four stages at every level', () => {
+    for (const d of [2, 5]) {
+      const heights = [0, 1, 2, 3].map(
+        (stage) =>
+          new Box3().setFromBufferAttribute(
+            treeModel('phuong', stage, d).getAttribute('position') as never,
+          ).max.y,
+      )
+      expect(heights).toEqual([...heights].sort((a, b) => a - b))
+    }
   })
 
   it('keeps the low-poly draft at level 1', () => {
