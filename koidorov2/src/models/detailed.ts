@@ -465,14 +465,14 @@ export function pine(detail: number, variant: number): BufferGeometry {
     limb(sink, axis(y0 + 0.02), axis(y1), r(y0), r(y1), sides, bark, detail >= GROOVES_FROM)
   }
   const tiers = at(detail, [0, 5, 7, 9, 11])
-  const perTier = at(detail, [0, 5, 6, 7, 8])
-  const needles = at(detail, [0, 5, 7, 9, 11])
+  const perTier = at(detail, [0, 6, 7, 8, 9])
+  const needles = at(detail, [0, 8, 10, 12, 14])
   const greens = ['#3f6a3a', '#4a7544', '#365f33', '#52804a']
   const lowest = 0.9
   for (let t = 0; t < tiers; t++) {
     const y = lowest + ((height - 0.5 - lowest) * t) / tiers
     const up = (y - lowest) / (height - lowest)
-    const length = 0.15 + 1.0 * (1 - up) ** 0.9
+    const length = 0.15 + 0.85 * (1 - up) ** 0.9
     const az0 = rand() * Math.PI * 2
     for (let b = 0; b < perTier; b++) {
       const az = az0 + (b / perTier) * Math.PI * 2 + (rand() - 0.5) * 0.4
@@ -489,14 +489,14 @@ export function pine(detail: number, variant: number): BufferGeometry {
           .add(new Vector3(0, 0.25, 0))
           .normalize()
         const side = new Vector3().crossVectors(cardUp, randomUnit(rand)).normalize()
-        const s = 0.32 * (0.8 + rand() * 0.4) * (0.7 + 0.3 * (1 - up))
+        const s = 0.5 * (0.8 + rand() * 0.4) * (0.7 + 0.3 * (1 - up))
         const lit = 0.75 + 0.35 * up
         const color = shade(greens[Math.floor(rand() * greens.length)], lit * (0.9 + rand() * 0.2))
         sink.card({
           at: p,
           up: cardUp,
           side,
-          width: s * 0.6,
+          width: s * 0.8,
           height: s,
           shape: 'narrow',
           color,
@@ -600,8 +600,8 @@ export function palm(detail: number, variant: number): BufferGeometry {
           at: p,
           up,
           side: tangent,
-          width: 0.1,
-          height: 0.5 * (1 - 0.45 * t),
+          width: 0.16,
+          height: 0.6 * (1 - 0.45 * t),
           shape: 'narrow',
           color,
           normal: UP.clone().addScaledVector(out, 0.3).normalize(),
