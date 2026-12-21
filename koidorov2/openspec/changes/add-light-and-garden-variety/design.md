@@ -82,3 +82,21 @@
 ## Migration Plan
 
 No data migration. Old gardens decode unchanged (new ground indices only grow). `koidorov2.light` is a new key that is absent the first time and falls back to 100%. Rollback is reverting the change: a garden saved with gravel or stones would then fail validation and fall back to blank, so any rollback must happen before release.
+
+## Changes (2026-12-21, during implementation)
+
+- **Shade floor is 50%, not 45%.** The pastel test also checks every colour after the darkest per-item tint (×0.92), so `deepen` blends lightness toward 50%, which stays at 45% or more after the tint. `deepen(color, k)` blends toward the floor (`k = 0` lands on it) rather than multiplying.
+- **Footprints measured from the models:** Bằng lăng 2.5 / 4.5, Đa 3.5 / 5.2, Thông 1.8 / 5.5, Dừa 2.8 / 5.6, Fern 0.55 / 0.4, Lavender 0.35 / 0.8, Hydrangea 0.55 / 0.7, Boulder 0.75 / 0.9, Cairn 0.45 / 0.8 (radius / height, metres).
+- **`SHADOW_INTENSITY` is unchanged.** The soft-shadow check passed at Light 50, 100 and 150 with the new light.
+- **Stepping stones vary in size (70–100%)** and smaller ones wander further within their cell, so a path does not read as a grid.
+
+## Measurement (task 9.1)
+
+Chromium with Metal on an Apple M4, 1400×900 page, 2× pixels, demo garden. Each figure is three 3-second readings after a 4-second warm-up; the display runs at 75 Hz.
+
+| Run | Level 3 (default) | Level 5 |
+|---|---|---|
+| 1 | 75, 75, 75 | 62, 66, 62 |
+| 2 | 75, 75, 75 | 55, 43, 42 |
+
+Level 3 holds the display's full rate (at least 60 fps) and level 5 stays above 30 fps, so the default stays 3.
