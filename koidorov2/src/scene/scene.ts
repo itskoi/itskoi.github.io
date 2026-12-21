@@ -492,8 +492,18 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   }
   tick()
 
+  const projected = new Vector3()
   return {
     update,
+    // CSS pixels within the canvas, or null when the point is behind the camera.
+    toScreen(x: number, y: number, z: number) {
+      projected.set(x, y, z).project(camera)
+      if (projected.z > 1) return null
+      return {
+        x: ((projected.x + 1) / 2) * canvas.clientWidth,
+        y: ((1 - projected.y) / 2) * canvas.clientHeight,
+      }
+    },
     destroy() {
       cancelAnimationFrame(frame)
       observer.disconnect()

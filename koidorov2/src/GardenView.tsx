@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { Brush } from './brushes'
+import type { Label } from './gallery/layout'
 import type { Garden, Point } from './garden'
 import { createGardenScene } from './scene/scene'
 
@@ -11,9 +12,10 @@ export type GardenViewProps = {
   selected: number | null
   detail: number
   onStroke: (points: Point[]) => void
+  labels?: readonly Label[]
 }
 
-export function GardenView({ onStroke, ...state }: GardenViewProps) {
+export function GardenView({ onStroke, labels, ...state }: GardenViewProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const scene = useRef<ReturnType<typeof createGardenScene> | null>(null)
   const latest = useRef(onStroke)
@@ -29,6 +31,25 @@ export function GardenView({ onStroke, ...state }: GardenViewProps) {
     }
   }, [])
 
+  // Labels follow their models every frame through refs, without a React render per frame.
+  const tags = useRef<(HTMLLIElement | null)[]>([])
+  useEffect(() => {
+    if (!labels) return
+    let frame = 0
+    const place = () => {
+      frame = requestAnimationFrame(place)
+      labels.forEach((l, i) => {
+        const tag = tags.current[i]
+        const at = scene.current?.toScreen(l.x, l.y, l.z)
+        if (!tag) return
+        tag.style.visibility = at ? 'visible' : 'hidden'
+        if (at) tag.style.transform = `translate(${at.x}px, ${at.y}px) translate(-50%, -100%)`
+      })
+    }
+    place()
+    return () => cancelAnimationFrame(frame)
+  }, [labels])
+
   const { garden, mode, brush, brushSize, selected, detail } = state
   useEffect(() => {
     scene.current?.update({ garden, mode, brush, brushSize, selected, detail })
@@ -42,6 +63,20 @@ export function GardenView({ onStroke, ...state }: GardenViewProps) {
           mode === 'edit' ? 'Drag to paint.' : 'Drag to look around.'
         }`}
       />
+      {labels && (
+        <ul className="garden-labels" aria-label="Brushes">
+          {labels.map((l, i) => (
+            <li
+              key={l.id}
+              ref={(el) => {
+                tags.current[i] = el
+              }}
+            >
+              {l.name}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

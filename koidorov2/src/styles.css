@@ -122,6 +122,27 @@
   height: 100%;
   display: block;
 }
+.garden-labels {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+.garden-labels li {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.85);
+  color: #1e2e26;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
 .v2-stage > .notice {
   margin: 0 16px 8px;
 }
