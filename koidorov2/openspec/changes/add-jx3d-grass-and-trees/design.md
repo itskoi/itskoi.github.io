@@ -94,3 +94,24 @@ No data migration. Saved gardens, detail and light keys are unchanged. Rollback 
 ## Open Questions
 
 - Exact spray counts, flutter amplitudes and the gain range are settled by Measurement and the look approval. They are constants and do not change the specs or tasks.
+
+## Measurement (task 6.2)
+
+Chromium with Metal on an Apple M4, 1400×900 page, 2× pixels. Each figure is three 3-second readings after a 4-second warm-up; the display ran at 60 Hz. The full garden is 12,000 items in the cap-measurement mix with every cell Grass.
+
+| Garden | Run | L1 | L2 | L3 | L4 | L5 |
+|---|---|---|---|---|---|---|
+| Demo (40 trees, 2,000 plants) | 1 | 60 | 60 | 60 | 60 | 60 |
+| Demo | 2 | 60 | 60 | 60 | 60 | 60 |
+| Full (12,000 items, all Grass) | 1 | 60 | 60 | 39–40 | – | – |
+| Full | 2 | 60 | 60 | 35–37 | – | – |
+
+The demo garden holds 60 fps at the default level 3 and at level 5, so `SPRAYS_PER_CELL` and `DEFAULT_DETAIL` (3) stay as designed. The full garden does slightly better than the previous lawn of single blades (36–38 at level 3).
+
+## Changes (2026-12-21, during implementation)
+
+- **Lawn hue floor.** `#b99a44`, one of the LAWN tones in the approved mockup, has a hue of 44°. The LAWN hue test therefore allows 40°–90° (ochre to yellow-green), not 45°–90°, which matches the requirement's "olive, yellow-green and ochre".
+- **Clump layout.** A cell's two clumps sit 0.13 m either side of its middle, and sprays lie within 0.10 m of their own clump (not ~0.12 m). This way a spray's nearest centre is always its own. Sprays 0–8 belong to the first clump and later ones to the second, so each level only appends sprays. `clumpCentres(cell)` is exported for the test.
+- **`fieldSpray()` takes no level.** The card is the same at every level.
+- **Crown size from level 3.** Twigs plus larger sprays pushed some crowns past `FOOTPRINT`. Branch reach is ×0.9 at twig levels, twigs are 0.20–0.32 m long with 4 sides, and spray cards are 0.80 / 0.76 / 0.70 m at levels 3 / 4 / 5 (about 1.15–1.27× the old cards). A spray's `up` never points lower than y = −0.3, so a hanging spray stays above the ground.
+- **Root jitter.** Root bearings vary by ±0.15 rad, so six roots stay at least about 43° apart.
