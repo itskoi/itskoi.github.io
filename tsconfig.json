@@ -23,5 +23,5 @@
       "@/*": ["src/*"]
     }
   },
-  "include": ["src", "tests", "vite.config.ts", "vitest.config.ts", "playwright.config.ts"]
+  "include": ["src", "koidorov2/src", "tests", "vite.config.ts", "vitest.config.ts", "playwright.config.ts"]
 }
