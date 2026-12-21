@@ -14,18 +14,18 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 3. Garden rules
 
-- [ ] 3.1 Garden model: blank soil, ground brushes, size; verify `koidorov2/src/garden.test.ts` (Blank start, Ground brushes, Size and spacing)
-- [ ] 3.2 Plant drifts by spacing with per-item variation; verify `garden.test.ts` (Plant brushes)
-- [ ] 3.3 Trees and decorations by click and spaced drag, animals by click, locked brushes refused; verify `garden.test.ts` (Tree, decoration and animal brushes, Only unlocked brushes paint)
-- [ ] 3.4 Eraser; Select with move, turn, remove; verify `garden.test.ts` (Eraser, Select)
-- [ ] 3.5 Item cap; verify `garden.test.ts` (Item cap) with a placeholder cap
+- [x] 3.1 Garden model: blank soil, ground brushes, size; verify `koidorov2/src/garden.test.ts` (Blank start, Ground brushes, Size and spacing)
+- [x] 3.2 Plant drifts by spacing with per-item variation; verify `garden.test.ts` (Plant brushes)
+- [x] 3.3 Trees and decorations by click and spaced drag, animals by click; verify `garden.test.ts` (Tree, decoration and animal brushes)
+- [x] 3.4 Eraser; Select with move, turn, remove; verify `garden.test.ts` (Eraser, Select)
+- [x] 3.5 Item cap; verify `garden.test.ts` (Item cap) with a placeholder cap
 - [ ] 3.6 Undo and redo per step; verify `koidorov2/src/history.test.ts`
 - [ ] 3.7 Save, load and backup under `koidorov2.garden`, including `best` and New marks; verify `koidorov2/src/garden-store.test.ts` (Saved on the device, Unlocks never re-lock)
 
 ## 4. Screen
 
 - [ ] 4.1 Sidebar: picker limited to unlocked trees, count and next unlock; verify `koidorov2/src/App.test.tsx` (Picking a tree, Progress shown)
-- [ ] 4.2 Edit/View toggle opening in View, and a brush bar with groups, locked and New states, size, spacing, undo, redo (scene mocked); verify `koidorov2/src/BrushBar.test.tsx` and `App.test.tsx` (Edit and View modes, Undo and redo)
+- [ ] 4.2 Edit/View toggle opening in View, and a brush bar with groups, locked and New states, size, spacing, undo, redo (scene mocked); verify `koidorov2/src/BrushBar.test.tsx` (Only unlocked brushes paint) and `App.test.tsx` (Edit and View modes, Undo and redo)
 - [ ] 4.3 Unlock dialog with "Start break" and "Paint with it"; verify `App.test.tsx` (Unlock moment, Session ends leaves the garden unchanged)
 
 ## 5. 3D
