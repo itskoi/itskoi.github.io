@@ -1,0 +1,137 @@
+# Spec Delta
+
+## Purpose
+
+Lets the user choose how detailed the v2 garden is drawn, from today's low-poly draft up to a lush look with leafy branching trees, card-built flowers, smooth ground and soft shadows, so the garden looks rich on a strong machine and stays smooth on a weak one.
+
+## ADDED Requirements
+
+### Requirement: Detail slider
+A Detail slider with levels 1 to 5 SHALL be shown next to the Edit/View switch, in both modes and during Work and breaks. Moving it SHALL redraw the garden at the new level right away and SHALL NOT change the saved garden or the undo history.
+
+#### Scenario: Raising detail in View
+- **GIVEN** the page is in View
+- **WHEN** the user moves Detail from 3 to 5
+- **THEN** the garden is redrawn at level 5, and the saved garden and Undo are unchanged
+
+#### Scenario: During a session
+- **GIVEN** a Work session is running
+- **WHEN** the user changes Detail
+- **THEN** the timer keeps running
+
+### Requirement: Detail is remembered
+The chosen detail level SHALL be saved on the device and restored on the next visit. A first visit, or a saved value that is missing or not a whole number from 1 to 5, SHALL use the default level, which is set by the performance check.
+
+#### Scenario: Reload
+- **WHEN** the user sets Detail to 4 and reloads the page
+- **THEN** Detail is 4
+
+#### Scenario: Bad saved value
+- **GIVEN** the saved detail is "banana"
+- **WHEN** the page opens
+- **THEN** Detail shows the default level
+
+### Requirement: Level 1 is the low-poly draft
+At level 1 every model SHALL be drawn exactly as before this change, Grass ground SHALL be flat colour with no blades, ground borders SHALL follow the square cells, and there SHALL be no shadows or ground shade.
+
+#### Scenario: Lowest detail
+- **WHEN** Detail is 1
+- **THEN** each model has the same shape and triangle count as the pre-change model, and no grass blades, curved borders, shade or shadows are drawn
+
+### Requirement: Models gain detail with the level
+Every model (plants, trees, decorations, animals, and the growing tree beside the timer) SHALL have at least as many triangles at each level as at the level below, and more at level 5 than at level 1. At every level a model SHALL stay coloured, upright and inside its footprint.
+
+#### Scenario: Feather grass at level 5
+- **WHEN** Detail goes from 1 to 5
+- **THEN** a Feather grass tuft has more blades, and each blade bends in more than one segment
+
+#### Scenario: Every model fits
+- **WHEN** any model is built at any level from 1 to 5
+- **THEN** it stands on the ground, within its footprint radius and height
+
+### Requirement: Trees branch and leaf out
+From level 2, each tree SHALL be drawn as a trunk that splits into branches, with leaves clustered at the branch tips. Each level SHALL have at least as many branch splits and more leaves than the level below. Trees of one species placed at different spots SHALL NOT all share one shape.
+
+#### Scenario: Species at level 5
+- **WHEN** Detail is 5
+- **THEN** a Phượng shows feathery leaves and orange flower clusters, a Mai shows yellow blossoms, a Đào shows pink blossoms, and a Tre shows jointed canes with narrow leaves
+
+#### Scenario: Variety
+- **WHEN** the user plants a row of Phượng at level 3
+- **THEN** neighbouring trees have visibly different branches
+
+### Requirement: Plants are built from leaves and petals
+From level 2, plumes, florets, petals and broad leaves SHALL be drawn as cut-out leaf and petal shapes rather than solid blocks.
+
+#### Scenario: Allium at level 4
+- **WHEN** Detail is 4
+- **THEN** an Allium head is a ball of separate florets
+
+### Requirement: Grass field
+From level 2 up, every Grass ground cell SHALL grow 3D grass blades, and each level SHALL grow more blades than the level below. Other grounds SHALL grow none. Blades SHALL sway with the breeze and stand still under reduced motion.
+
+#### Scenario: Painting grass
+- **GIVEN** Detail is 3
+- **WHEN** the user paints Grass on soil
+- **THEN** blades appear on the painted cells and nowhere else
+
+#### Scenario: Erasing grass
+- **WHEN** the user erases a Grass cell
+- **THEN** its blades are gone
+
+#### Scenario: Reduced motion
+- **WHEN** the system asks for reduced motion
+- **THEN** the grass blades and leaves do not move
+
+### Requirement: Grass field is stable
+A cell's blades SHALL depend only on that cell and the detail level, so painting elsewhere SHALL NOT move them and the same garden SHALL look the same on every visit.
+
+#### Scenario: Painting nearby
+- **GIVEN** a patch of grass at Detail 4
+- **WHEN** the user paints Grass on the next cells
+- **THEN** the blades already on the patch keep their place, height and turn
+
+### Requirement: Smooth ground edges
+From level 3, the border between two different grounds SHALL be drawn as a smooth curve rather than square cell steps. Painting and erasing SHALL still change whole cells as the garden-painting capability says.
+
+#### Scenario: Diagonal path
+- **GIVEN** Detail is 3
+- **WHEN** the user paints a diagonal Path stroke across grass
+- **THEN** the path shows as a curved band, not a staircase
+
+### Requirement: Ground shade under plants
+From level 3, the ground SHALL be a little darker under each plant and tree, and the shade SHALL follow the garden as items are added, moved and removed.
+
+#### Scenario: Moving a tree
+- **GIVEN** Detail is 3
+- **WHEN** the user moves a tree
+- **THEN** the dark patch moves with it and none is left at the old spot
+
+### Requirement: Shadows
+From level 4, the sun SHALL cast soft shadows from every item onto the ground, and tree shadows SHALL show gaps between leaves. Levels 1 to 3 SHALL cast no shadows.
+
+#### Scenario: Raising to level 4
+- **GIVEN** a tree in an open spot at Detail 3
+- **WHEN** the user raises Detail to 4
+- **THEN** a shadow appears on the ground beside the tree, away from the sun
+
+### Requirement: Level 5 matches the reference
+At level 5, a fixed demo garden SHALL be approved by the user against the reference image (lush leafy trees, a phượng in orange bloom, layered beds, soft shadows, smooth paths) before this change is complete. This is checked by review, not by an automated test.
+
+#### Scenario: Look approval
+- **GIVEN** the demo garden shown at level 5
+- **WHEN** the user compares its screenshot with the reference image
+- **THEN** the user approves the look
+
+### Requirement: Smooth at the default level
+On the reference machine (Apple M4, 1400×900 page, 2× pixels), a full garden (the item cap, every cell Grass) SHALL render at 60 fps at the default level. The highest level that does so SHALL be the default. At level 5, the demo garden (about 40 trees and 2,000 plants) SHALL render at 30 fps or more.
+
+#### Scenario: Full garden, default detail
+- **GIVEN** a full garden on the reference machine
+- **WHEN** it is shown at the default level
+- **THEN** the measured frame rate is 60 fps
+
+#### Scenario: Demo garden at level 5
+- **GIVEN** the demo garden on the reference machine
+- **WHEN** it is shown at level 5
+- **THEN** the measured frame rate is at least 30 fps

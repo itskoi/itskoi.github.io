@@ -2,6 +2,7 @@ import { Box3, Vector3 } from 'three'
 import { BRUSHES } from '../brushes'
 import { FOOTPRINT, MODEL_IDS, model, tint, treeModel } from './models'
 
+const TREES = BRUSHES.flatMap((b) => (b.kind === 'tree' ? [b.species] : []))
 const PAINTED = BRUSHES.filter((b) => b.kind !== 'ground' && b.kind !== 'tool').map((b) => b.id)
 
 describe('models', () => {
@@ -45,5 +46,50 @@ describe('models', () => {
     })
     expect(heights).toEqual([...heights].sort((a, b) => a - b))
     expect(heights[0]).toBeLessThan(heights[3] / 4)
+  })
+
+  it('keeps the low-poly draft at level 1', () => {
+    const counts = Object.fromEntries([
+      ...MODEL_IDS.map((id) => [id, model(id).getAttribute('position').count]),
+      ...TREES.flatMap((s) =>
+        [0, 1, 2, 3].map((stage) => [
+          `${s}@${stage}`,
+          treeModel(s, stage).getAttribute('position').count,
+        ]),
+      ),
+    ])
+    expect(counts).toMatchInlineSnapshot(`
+      {
+        "allium": 300,
+        "bench": 216,
+        "cone": 168,
+        "corgi": 396,
+        "dao": 372,
+        "dao@0": 168,
+        "dao@1": 168,
+        "dao@2": 372,
+        "dao@3": 372,
+        "feather": 504,
+        "fescue": 96,
+        "fountain": 504,
+        "lantern": 204,
+        "mai": 372,
+        "mai@0": 168,
+        "mai@1": 168,
+        "mai@2": 372,
+        "mai@3": 372,
+        "phuong": 372,
+        "phuong@0": 168,
+        "phuong@1": 168,
+        "phuong@2": 372,
+        "phuong@3": 372,
+        "rocks": 324,
+        "tre": 630,
+        "tre@0": 168,
+        "tre@1": 168,
+        "tre@2": 630,
+        "tre@3": 630,
+      }
+    `)
   })
 })
