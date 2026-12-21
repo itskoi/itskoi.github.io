@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { DEMO_PLANTS, DEMO_TREES, demoGarden, seedDemo } from './koidorov2-demo'
 
 // Each page renders WebGL in software here, so several at once starve the browser and time out.
 test.describe.configure({ mode: 'default' })
@@ -36,6 +37,13 @@ async function click(page: Page) {
   if (!box) throw new Error('no canvas')
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
 }
+
+test('loads the demo garden', async ({ page }) => {
+  await seedDemo(page)
+  const label = await page.locator('.garden-view canvas').getAttribute('aria-label')
+  expect(label).toContain(`${demoGarden().items.length} things planted`)
+  expect(demoGarden().items.length).toBeGreaterThan(DEMO_TREES + DEMO_PLANTS)
+})
 
 test.describe('the 3D garden', () => {
   test.beforeEach(async ({ page }) => {
