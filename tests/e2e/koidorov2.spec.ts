@@ -1,5 +1,8 @@
 import { expect, type Page, test } from '@playwright/test'
 
+// Each page renders WebGL in software here, so several at once starve the browser and time out.
+test.describe.configure({ mode: 'default' })
+
 test('/koidorov2/ renders the Koidoro v2 timer', async ({ page }) => {
   await page.goto('/koidorov2/')
   await expect(page.getByRole('heading', { name: 'Koidoro' })).toBeVisible()
