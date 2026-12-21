@@ -37,7 +37,10 @@ export const BRUSHES: readonly Brush[] = [
   { id: 'bench', name: 'Bench', kind: 'decoration', at: 25, color: '#9a7048' },
   { id: 'fountain', name: 'Fountain grass', kind: 'plant', at: 27, color: '#b9a27a' },
   { id: 'tre', name: 'Tre', kind: 'tree', species: 'tre', at: 30, color: '#7fa04e' },
+  { id: 'fern', name: 'Fern', kind: 'plant', at: 34, color: '#7fae6a' },
   { id: 'thong', name: 'Thông', kind: 'tree', species: 'thong', at: 36, color: '#4a7544' },
+  { id: 'boulder', name: 'Boulder', kind: 'decoration', at: 38, color: '#a9aa9f' },
+  { id: 'lavender', name: 'Lavender', kind: 'plant', at: 40, color: '#9d86d6' },
   {
     id: 'banglang',
     name: 'Bằng lăng',
@@ -46,7 +49,9 @@ export const BRUSHES: readonly Brush[] = [
     at: 42,
     color: '#a874d6',
   },
+  { id: 'hydrangea', name: 'Hydrangea', kind: 'plant', at: 46, color: '#9db8e6' },
   { id: 'dua', name: 'Dừa', kind: 'tree', species: 'dua', at: 48, color: '#7fae5e' },
+  { id: 'cairn', name: 'Cairn', kind: 'decoration', at: 50, color: '#b4b5aa' },
   { id: 'da', name: 'Đa', kind: 'tree', species: 'da', at: 52, color: '#4f7a35' },
 ]
 

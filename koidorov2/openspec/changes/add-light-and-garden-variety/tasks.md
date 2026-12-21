@@ -35,8 +35,8 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 5. New plants and rocks
 
-- [ ] 5.1 Add Fern, Lavender and Hydrangea to `PLANTS` and level-1 `BUILDERS`, with `FOOTPRINT` entries and brushes at 34, 40 and 46. Verify in `models.test.ts`: the shared every-model checks pass for each; at level 4 a Fern has at least 5 separate `frond` cards, a Lavender has purple-hued vertices above its highest green vertex, and a Hydrangea has at least 30 `floret` cards (New plants and rocks: Plants at level 4)
-- [ ] 5.2 Add Boulder and Cairn to `BUILDERS` with `FOOTPRINT` entries and brushes at 38 and 50. Verify in `models.test.ts`: the shared checks pass; a Cairn at every level has at least three stacked stones, each narrower than the one below (test by grouping its vertices into height bands) (New plants and rocks: Cairn)
+- [x] 5.1 Add Fern, Lavender and Hydrangea to `PLANTS` and level-1 `BUILDERS`, with `FOOTPRINT` entries and brushes at 34, 40 and 46. Verify in `models.test.ts`: the shared every-model checks pass for each; at level 4 a Fern has at least 5 separate `frond` cards, a Lavender has purple-hued vertices above its highest green vertex, and a Hydrangea has at least 30 `floret` cards (New plants and rocks: Plants at level 4)
+- [x] 5.2 Add Boulder and Cairn to `BUILDERS` with `FOOTPRINT` entries and brushes at 38 and 50. Verify in `models.test.ts`: the shared checks pass; a Cairn at every level has at least three stacked stones, each narrower than the one below (test by grouping its vertices into height bands) (New plants and rocks: Cairn)
 
 ## 6. New grounds
 

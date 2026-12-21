@@ -36,9 +36,14 @@ describe('milestones', () => {
       Bench: 25,
       'Fountain grass': 27,
       Tre: 30,
+      Fern: 34,
       Thông: 36,
+      Boulder: 38,
+      Lavender: 40,
       'Bằng lăng': 42,
+      Hydrangea: 46,
       Dừa: 48,
+      Cairn: 50,
       Đa: 52,
     })
   })

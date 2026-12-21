@@ -784,6 +784,119 @@ export const PLANTS: Record<string, (detail: number) => BufferGeometry> = {
     }
     return sink.geometry()
   },
+  fern: (d) => {
+    const rand = mulberry32(6)
+    const sink = new Sink()
+    const fronds = at(d, [0, 6, 7, 8, 9])
+    const pieces = at(d, [0, 3, 3, 4, 4])
+    for (let f = 0; f < fronds; f++) {
+      const a = (f / fronds) * Math.PI * 2 + rand() * 0.5
+      const out = new Vector3(Math.cos(a), 0, Math.sin(a))
+      const len = 0.42 * (0.85 + rand() * 0.3)
+      // Each frond rises, then arches over toward the ground.
+      const spine = (t: number) =>
+        out
+          .clone()
+          .multiplyScalar(len * t)
+          .setY(len * (0.95 * t - 0.6 * t * t))
+      for (let k = 0; k < pieces; k++) {
+        const [t0, t1] = [k / pieces, (k + 1) / pieces]
+        const base = spine(t0)
+        const up = spine(t1).sub(base)
+        const height = up.length() * 1.15
+        sink.card({
+          at: base,
+          up: up.normalize(),
+          side: new Vector3(-out.z, 0, out.x),
+          width: 0.34 * (1 - t0 * 0.4),
+          height,
+          shape: 'frond',
+          color: shade(['#5f8e4c', '#6f9e5c', '#7fae6a'][f % 3], 0.85 + 0.3 * t1),
+          normal: UP.clone().addScaledVector(out, 0.4).normalize(),
+        })
+      }
+    }
+    return sink.geometry()
+  },
+  lavender: (d) => {
+    const rand = mulberry32(7)
+    const sink = new Sink()
+    strapLeaves(sink, rand, at(d, [0, 8, 10, 12, 14]), 0.25, d)
+    const stems = at(d, [0, 7, 9, 11, 13])
+    const florets = at(d, [0, 6, 8, 9, 10])
+    for (let i = 0; i < stems; i++) {
+      const a = (i / stems) * Math.PI * 2 + rand()
+      const tip = new Vector3(Math.cos(a) * 0.13, 0.55 + rand() * 0.12, Math.sin(a) * 0.13)
+      const g = new CylinderGeometry(0.005, 0.008, tip.length(), 5)
+      g.translate(0, tip.length() / 2, 0)
+      g.applyQuaternion(new Quaternion().setFromUnitVectors(UP, tip.clone().normalize()))
+      sink.solid(g, '#6f8f5a')
+      for (let k = 0; k < florets; k++) {
+        const p = tip.clone().multiplyScalar(0.7 + (0.3 * (k + 1)) / florets)
+        const n = randomUnit(rand)
+        sink.card({
+          at: p,
+          up: tip.clone().normalize(),
+          side: new Vector3().crossVectors(UP, n).normalize(),
+          width: 0.085,
+          height: 0.085,
+          shape: 'floret',
+          color: shade(['#8c76cc', '#9d86d6', '#a792de'][k % 3], 0.9 + rand() * 0.2),
+          normal: n.setY(Math.abs(n.y)),
+        })
+      }
+    }
+    return sink.geometry()
+  },
+  hydrangea: (d) => {
+    const rand = mulberry32(8)
+    const sink = new Sink()
+    const leaves = at(d, [0, 40, 55, 70, 85])
+    const mound = new Vector3(0, 0.16, 0)
+    for (let i = 0; i < leaves; i++) {
+      const out = randomUnit(rand)
+      out.y = Math.abs(out.y) * 0.8 + 0.1
+      out.normalize()
+      const p = mound.clone().addScaledVector(out, 0.26)
+      sink.card({
+        at: p,
+        up: out
+          .clone()
+          .add(new Vector3(0, 0.3, 0))
+          .normalize(),
+        side: new Vector3().crossVectors(out, randomUnit(rand)).normalize(),
+        width: 0.24,
+        height: 0.24,
+        shape: 'leaf',
+        color: shade(['#5f8a3e', '#6f9a45', '#4f7a35'][i % 3], 0.8 + 0.3 * out.y),
+        normal: out,
+      })
+    }
+    const heads = [
+      [0.12, 0.42, 0.05, '#7f9fe0'],
+      [-0.14, 0.44, -0.04, '#e894bb'],
+      [0.02, 0.48, -0.16, '#a99ae0'],
+      [-0.02, 0.4, 0.17, '#8faee6'],
+    ] as const
+    const per = at(d, [0, 20, 30, 40, 50])
+    for (const [x, y, z, color] of heads) {
+      const centre = new Vector3(x, y, z)
+      for (let i = 0; i < per; i++) {
+        const out = randomUnit(rand)
+        sink.card({
+          at: centre.clone().addScaledVector(out, 0.07 * Math.sqrt(rand())),
+          up: out,
+          side: new Vector3().crossVectors(out, randomUnit(rand)).normalize(),
+          width: 0.1,
+          height: 0.1,
+          shape: 'floret',
+          color: shade(color, 0.85 + rand() * 0.3),
+          normal: out,
+        })
+      }
+    }
+    return sink.geometry()
+  },
 }
 
 // One blade of the lawn, darker at the root so the field reads as depth rather than paint.

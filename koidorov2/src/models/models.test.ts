@@ -118,7 +118,7 @@ describe('models', () => {
     (model(id, d).getAttribute('position').count / 3 - whiteTriangles(id, d)) / 2
 
   // Fescue is only blades; the others carry plumes, florets, petals or broad leaves.
-  it.each(['feather', 'fountain', 'allium', 'cone'])(
+  it.each(['feather', 'fountain', 'allium', 'cone', 'fern', 'lavender', 'hydrangea'])(
     '%s is built from cut-out shapes from level 2',
     (id) => {
       expect(model(id, 1).getAttribute('uv')).toBeUndefined()
@@ -261,6 +261,50 @@ describe('models', () => {
     )
   }
 
+  // Cards showing one shape: each card is two triangles whose middles lie inside the shape.
+  function cardsOf(id: string, d: number, shape: Shape) {
+    const uvs = model(id, d).getAttribute('uv')
+    const r = RECTS[shape]
+    let n = 0
+    for (let i = 0; i < uvs.count; i += 3) {
+      const u = (uvs.getX(i) + uvs.getX(i + 1) + uvs.getX(i + 2)) / 3
+      const v = (uvs.getY(i) + uvs.getY(i + 1) + uvs.getY(i + 2)) / 3
+      const [x, y] = [u * 1024, (1 - v) * 512]
+      if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) n++
+    }
+    return n / 2
+  }
+
+  it('builds Fern, Lavender and Hydrangea from their parts at level 4', () => {
+    expect(cardsOf('fern', 4, 'frond')).toBeGreaterThanOrEqual(5)
+    expect(cardsOf('hydrangea', 4, 'floret')).toBeGreaterThanOrEqual(30)
+    const g = model('lavender', 4)
+    const pos = g.getAttribute('position')
+    let purpleTop = 0
+    let greenTop = 0
+    for (let i = 0; i < pos.count; i++) {
+      const h = hslOf(g, i).h * 360
+      if (h > 240 && h < 300) purpleTop = Math.max(purpleTop, pos.getY(i))
+      if (h > 70 && h < 160) greenTop = Math.max(greenTop, pos.getY(i))
+    }
+    expect(purpleTop).toBeGreaterThan(greenTop)
+  })
+
+  it.each([1, 2, 3, 4, 5])(
+    'stacks a Cairn at level %i, each stone narrower than the one below',
+    (d) => {
+      const pos = model('cairn', d).getAttribute('position')
+      const top = new Box3().setFromBufferAttribute(pos as never).max.y
+      const widths = [0, 0, 0]
+      for (let i = 0; i < pos.count; i++) {
+        const third = Math.min(2, Math.floor((pos.getY(i) / top) * 3))
+        widths[third] = Math.max(widths[third], Math.hypot(pos.getX(i), pos.getZ(i)))
+      }
+      expect(widths[1]).toBeLessThan(widths[0])
+      expect(widths[2]).toBeLessThan(widths[1])
+    },
+  )
+
   it('gives Bằng lăng purple blossoms', () => {
     const g = model('banglang', 5)
     let purple = 0
@@ -336,6 +380,8 @@ describe('models', () => {
         "banglang@2": 372,
         "banglang@3": 372,
         "bench": 216,
+        "boulder": 108,
+        "cairn": 432,
         "cone": 168,
         "corgi": 396,
         "da": 372,
@@ -354,9 +400,12 @@ describe('models', () => {
         "dua@2": 216,
         "dua@3": 216,
         "feather": 504,
+        "fern": 60,
         "fescue": 96,
         "fountain": 504,
+        "hydrangea": 240,
         "lantern": 204,
+        "lavender": 600,
         "mai": 372,
         "mai@0": 168,
         "mai@1": 168,

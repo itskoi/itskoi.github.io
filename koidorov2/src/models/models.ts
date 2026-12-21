@@ -289,6 +289,23 @@ const soft = (d: number, w: number, h: number, depth: number) =>
     ? new RoundedBoxGeometry(w, h, depth, at(d, [1, 1, 1, 2, 3]), Math.min(w, h, depth) * 0.3)
     : new BoxGeometry(w, h, depth)
 
+// Pushes each corner in or out by a seeded amount; corners that share a position move together,
+// so the solid stays closed.
+function lumpy(g: BufferGeometry, amount: number) {
+  if (!amount) return g
+  const pos = g.getAttribute('position')
+  for (let i = 0; i < pos.count; i++) {
+    const [x, y, z] = [pos.getX(i), pos.getY(i), pos.getZ(i)]
+    const key =
+      (Math.round(x * 1000) * 73856093) ^
+      (Math.round(y * 1000) * 19349663) ^
+      (Math.round(z * 1000) * 83492791)
+    const k = 1 + amount * (2 * mulberry32(key)() - 1)
+    pos.setXYZ(i, x * k, y * k, z * k)
+  }
+  return g
+}
+
 // Builders take the detail level; at level 1 each returns exactly the original model.
 const BUILDERS: Record<string, (detail: number) => Part[]> = {
   feather: () =>
@@ -326,6 +343,25 @@ const BUILDERS: Record<string, (detail: number) => Part[]> = {
       ],
       0.5,
     ),
+  fern: () =>
+    tuft({ blades: 10, height: 0.35, spread: 0.3, colors: ['#6f9e5c', '#7fae6a'], seed: 6 }),
+  lavender: () => [
+    ...tuft({ blades: 10, height: 0.25, spread: 0.08, colors: ['#86a878', '#9cba86'], seed: 7 }),
+    ...[0, 1, 2, 3, 4].flatMap((i) => {
+      const a = (i / 5) * Math.PI * 2
+      const [x, z] = [Math.cos(a) * 0.1, Math.sin(a) * 0.1]
+      return [
+        placed(new CylinderGeometry(0.006, 0.008, 0.55, 4), '#6f8f5a', { x, z, y: 0.275 }),
+        placed(new IcosahedronGeometry(0.04, 0), '#9d86d6', { x, z, y: 0.58, sy: 3 }),
+      ]
+    }),
+  ],
+  hydrangea: () => [
+    placed(new IcosahedronGeometry(0.3, 0), '#6f9a45', { y: 0.2, sy: 0.7 }),
+    placed(new IcosahedronGeometry(0.12, 0), '#7f9fe0', { x: 0.12, y: 0.4 }),
+    placed(new IcosahedronGeometry(0.12, 0), '#e894bb', { x: -0.12, y: 0.42 }),
+    placed(new IcosahedronGeometry(0.11, 0), '#a99ae0', { z: -0.14, y: 0.44 }),
+  ],
   phuong: () => matureTree('phuong'),
   mai: () => matureTree('mai'),
   dao: () => matureTree('dao'),
@@ -361,6 +397,42 @@ const BUILDERS: Record<string, (detail: number) => Part[]> = {
         ]
       : []),
   ],
+  boulder: (d) => [
+    placed(
+      lumpy(new DodecahedronGeometry(0.5, at(d, [0, 1, 1, 2, 3])), d >= 3 ? 0.08 : 0),
+      '#a9aa9f',
+      {
+        y: 0.4,
+        sx: 1.2,
+        sy: 0.75,
+      },
+    ),
+  ],
+  cairn: (d) => {
+    const rand = mulberry32(9)
+    const parts: Part[] = []
+    let y = 0
+    for (let i = 0; i < at(d, [4, 4, 5, 5, 5]); i++) {
+      const r = 0.32 * 0.78 ** i
+      const half = 0.07 * 0.9 ** i
+      y += half
+      parts.push(
+        placed(
+          new DodecahedronGeometry(r, at(d, [0, 0, 1, 1, 2])),
+          ['#a9aa9f', '#9c9d93', '#b4b5aa'][i % 3],
+          {
+            x: (rand() - 0.5) * 0.04,
+            z: (rand() - 0.5) * 0.04,
+            y,
+            sy: half / r,
+            ry: rand() * Math.PI,
+          },
+        ),
+      )
+      y += half
+    }
+    return parts
+  },
   lantern: (d) => [
     placed(new BoxGeometry(0.5, 0.12, 0.5), '#9c9d93', { y: 0.06 }),
     placed(new CylinderGeometry(0.09, 0.11, 0.6, at(d, [6, 8, 10, 12, 16])), '#b4b5aa', {
@@ -429,6 +501,11 @@ export const FOOTPRINT: Record<string, { radius: number; height: number }> = {
   thong: { radius: 1.8, height: 5.5 },
   dua: { radius: 2.8, height: 5.6 },
   rocks: { radius: 0.8, height: 0.6 },
+  fern: { radius: 0.55, height: 0.4 },
+  lavender: { radius: 0.35, height: 0.8 },
+  hydrangea: { radius: 0.55, height: 0.7 },
+  boulder: { radius: 0.75, height: 0.9 },
+  cairn: { radius: 0.45, height: 0.8 },
   lantern: { radius: 0.4, height: 1.4 },
   bench: { radius: 0.8, height: 0.95 },
   corgi: { radius: 0.6, height: 0.6 },
