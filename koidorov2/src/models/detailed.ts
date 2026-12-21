@@ -526,3 +526,24 @@ export const PLANTS: Record<string, (detail: number) => BufferGeometry> = {
     return sink.geometry()
   },
 }
+
+// One blade of the lawn, darker at the root so the field reads as depth rather than paint.
+export function fieldBlade(detail: number): BufferGeometry {
+  const sink = new Sink()
+  blade(sink, {
+    base: new Vector3(),
+    height: 0.24,
+    width: 0.014,
+    lean: 0.07,
+    dir: 0,
+    segments: at(detail, BLADE_SEGMENTS),
+    color: new Color('#ffffff'),
+  })
+  for (let i = 0; i < sink.col.length; i += 3) {
+    const k = 0.45 + 0.6 * (sink.pos[i + 1] / 0.24)
+    sink.col[i] *= k
+    sink.col[i + 1] *= k
+    sink.col[i + 2] *= k
+  }
+  return sink.geometry()
+}

@@ -51,3 +51,5 @@ The v2 garden works end to end, but its models are a first low-poly draft. Grass
 ### 2026-12-21: grass is the default ground
 
 At the user's request during implementation, a new garden starts as all grass instead of bare soil, and the eraser returns ground to grass. Gardens already saved keep their ground as it is, so nothing anyone painted changes.
+
+Because erased ground is now grass, the grass-field scenario "Erasing grass" became "Paving over grass": painting Path over Grass cells removes their blades.

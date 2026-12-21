@@ -49,7 +49,11 @@ test('loads the demo garden', async ({ page }) => {
 test.describe('the 3D garden', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/koidorov2/')
-    await page.evaluate(() => localStorage.clear())
+    // Headless Chromium draws without a GPU; level 1 keeps these frames quick.
+    await page.evaluate(() => {
+      localStorage.clear()
+      localStorage.setItem('koidorov2.detail', '1')
+    })
     await page.reload()
     await expect(page.locator('.garden-view canvas')).toBeVisible()
   })
@@ -80,5 +84,57 @@ test.describe('the 3D garden', () => {
     await click(page)
     await page.getByRole('button', { name: 'Delete' }).click()
     expect((await savedGarden(page))?.items).toHaveLength(0)
+  })
+})
+
+test.describe('grass field', () => {
+  // Soil with an optional square of grass in the middle, so few blades are drawn without a GPU.
+  async function soilGarden(page: Page, detail: number, patch = 0) {
+    await page.goto('/koidorov2/')
+    await page.evaluate(
+      ([level, side]) => {
+        localStorage.clear()
+        const cells = Array.from({ length: 64 * 64 }, (_, i) =>
+          Math.abs((i % 64) - 32) < side && Math.abs(Math.floor(i / 64) - 32) < side
+            ? '\x01'
+            : '\0',
+        )
+        const ground = btoa(cells.join(''))
+        localStorage.setItem(
+          'koidorov2.garden',
+          JSON.stringify({ v: 1, best: 1, fresh: [], ground, items: [] }),
+        )
+        localStorage.setItem('koidorov2.detail', String(level))
+      },
+      [detail, patch / 2],
+    )
+    await page.reload()
+  }
+  const blades = (page: Page) => page.locator('.garden-view canvas').getAttribute('data-grass')
+
+  test('grows on painted grass, goes under a path, and only from level 2', async ({ page }) => {
+    await soilGarden(page, 3)
+    expect(await blades(page)).toBe('0')
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await page.getByRole('button', { name: 'Grass', exact: true }).click()
+    await drag(page)
+    expect(Number(await blades(page))).toBeGreaterThan(0)
+    await page.getByRole('slider', { name: 'Detail' }).fill('1')
+    expect(await blades(page)).toBe('0')
+    await page.getByRole('slider', { name: 'Detail' }).fill('3')
+    await page.getByRole('button', { name: 'Path', exact: true }).click()
+    await drag(page)
+    expect(await blades(page)).toBe('0')
+  })
+
+  test('stands still under reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await soilGarden(page, 3, 8)
+    expect(Number(await blades(page))).toBeGreaterThan(0)
+    const canvas = page.locator('.garden-view canvas')
+    await page.waitForTimeout(500)
+    const first = await canvas.screenshot()
+    await page.waitForTimeout(1000)
+    expect((await canvas.screenshot()).equals(first)).toBe(true)
   })
 })

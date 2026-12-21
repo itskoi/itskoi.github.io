@@ -75,9 +75,9 @@ From level 2 up, every Grass ground cell SHALL grow 3D grass blades, and each le
 - **WHEN** the user paints Grass on soil
 - **THEN** blades appear on the painted cells and nowhere else
 
-#### Scenario: Erasing grass
-- **WHEN** the user erases a Grass cell
-- **THEN** its blades are gone
+#### Scenario: Paving over grass
+- **WHEN** the user paints Path over Grass cells
+- **THEN** their blades are gone
 
 #### Scenario: Reduced motion
 - **WHEN** the system asks for reduced motion

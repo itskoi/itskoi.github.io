@@ -40,8 +40,10 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { type Brush, brush } from '../brushes'
 import { type Garden, GRID, HALF, type Item, type Point } from '../garden'
+import { fieldBlade } from '../models/detailed'
 import { leafTexture } from '../models/leaves'
 import { FOOTPRINT, MODEL_IDS, model, tint, variantOf, variants } from '../models/models'
+import { grassBlades } from './grass-field'
 import { groundPixels } from './ground'
 import { SWAY_AMOUNT, SWAY_SPEED, wander } from './motion'
 
@@ -202,6 +204,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
       mesh.dispose()
     }
     meshes.clear()
+    dropField()
     geometries = new Map(
       MODEL_IDS.flatMap((id) =>
         Array.from(
@@ -224,6 +227,53 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     sun.shadow.map = null
     sun.shadow.mapSize.setScalar(level >= 5 ? 4096 : 2048)
     ground.material.needsUpdate = true
+  }
+
+  // The lawn: one instanced blade drawn over every Grass cell, from level 2 up.
+  const FIELD_COLORS = ['#6f9a45', '#7fa852', '#5f8a3a', '#8aac5a'].map((c) => new Color(c))
+  let field: InstancedMesh | null = null
+  function paintField(next: SceneState) {
+    const blades = grassBlades(next.garden.ground, detail)
+    const count = blades.length / 4
+    if (field && field.instanceMatrix.count < count) {
+      scene.remove(field)
+      field.geometry.dispose()
+      field.dispose()
+      field = null
+    }
+    const material = materials.get('feather')
+    if (!field && count > 0 && material) {
+      field = new InstancedMesh(fieldBlade(detail), material.look, count)
+      field.receiveShadow = true
+      field.frustumCulled = false
+      scene.add(field)
+    }
+    canvas.dataset.grass = String(count)
+    if (!field) return
+    const tone = new Color()
+    for (let i = 0; i < count; i++) {
+      const [x, z, turn, scale] = [
+        blades[i * 4],
+        blades[i * 4 + 1],
+        blades[i * 4 + 2],
+        blades[i * 4 + 3],
+      ]
+      scratch.p.set(x, 0, z)
+      scratch.q.setFromAxisAngle(UP, turn)
+      scratch.s.set(scale, scale, scale)
+      field.setMatrixAt(i, scratch.m.compose(scratch.p, scratch.q, scratch.s))
+      field.setColorAt(i, tone.copy(FIELD_COLORS[i % 4]).multiplyScalar(0.85 + (scale - 0.7) * 0.3))
+    }
+    field.count = count
+    field.instanceMatrix.needsUpdate = true
+    if (field.instanceColor) field.instanceColor.needsUpdate = true
+  }
+  function dropField() {
+    if (!field) return
+    scene.remove(field)
+    field.geometry.dispose()
+    field.dispose()
+    field = null
   }
 
   function paintGround(next: SceneState) {
@@ -308,6 +358,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     if (relevel || prev?.garden.ground !== next.garden.ground || (itemsChanged && detail >= 3))
       paintGround(next)
     if (relevel || itemsChanged) setItems(next.garden.items)
+    if (relevel || prev?.garden.ground !== next.garden.ground) paintField(next)
     const edit = next.mode === 'edit'
     controls.mouseButtons = edit
       ? { LEFT: null, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE }
@@ -440,6 +491,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
         m.depth?.dispose()
       }
       for (const m of meshes.values()) m.dispose()
+      dropField()
       leaves.dispose()
       ground.material.map?.dispose()
       renderer.dispose()

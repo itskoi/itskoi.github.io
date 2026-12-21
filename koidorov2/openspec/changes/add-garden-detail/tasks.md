@@ -26,7 +26,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 3. Grass field
 
-- [ ] 3.1 Add `koidorov2/src/scene/grass-field.ts` with `grassBlades(ground, detail)`. Verify in `koidorov2/src/scene/grass-field.test.ts`:
+- [x] 3.1 Add `koidorov2/src/scene/grass-field.ts` with `grassBlades(ground, detail)`. Verify in `koidorov2/src/scene/grass-field.test.ts`:
   - level 1 gives no blades
   - blades only grow inside Grass cells
   - the count grows with each level
@@ -34,7 +34,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
   - level n's blades are a prefix of level n+1's
 
   (Grass field, Grass field is stable)
-- [ ] 3.2 Add the grass-field `InstancedMesh` to `scene.ts` with `withSway`, rebuilt when the ground or the level changes. Swap model geometries and materials, disposing the old ones, when `SceneState.detail` changes. Verify with an e2e test in `../tests/e2e/koidorov2.spec.ts`: painting Grass at Detail 3 changes canvas pixels above the painted cells compared with Detail 1. Also verify that under reduced motion two screenshots a second apart are identical (Painting grass, Reduced motion)
+- [x] 3.2 Add the grass-field `InstancedMesh` to `scene.ts` with `withSway`, rebuilt when the ground or the level changes. Swap model geometries and materials, disposing the old ones, when `SceneState.detail` changes. Verify with an e2e test in `../tests/e2e/koidorov2.spec.ts`: painting Grass at Detail 3 changes canvas pixels above the painted cells compared with Detail 1. Also verify that under reduced motion two screenshots a second apart are identical (Painting grass, Reduced motion)
 
 ## 4. Ground
 
