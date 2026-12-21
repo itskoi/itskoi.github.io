@@ -6,7 +6,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 - [x] 1.1 Move v1's timer effects into `../src/pomo/useTimer.ts` and use it from v1's `App`; verify `../src/pomo/App.test.tsx` and `../tests/e2e/pomo.spec.ts` stay green unchanged
 - [x] 1.2 Add `koidorov2/index.html` and `koidorov2/src/` (main, App showing the shared timer); add the Vite input, generalise the trailing-slash redirect, include `koidorov2/` in tsconfig and Vitest; verify `../tests/e2e/koidorov2.spec.ts` (page loads, `/koidorov2` redirects) and `bun run build`
-- [ ] 1.3 Add `three` and `@types/three`, and a Changes note in `../specs/constitution.md`; verify `bun install` and `bun run check`
+- [x] 1.3 Add `three` and `@types/three`, and a Changes note in `../specs/constitution.md`; verify `bun install` and `bun run check`
 
 ## 2. Unlocks
 

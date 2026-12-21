@@ -33,6 +33,11 @@ A personal portfolio SPA. Single page, smooth-scrolling, motion-forward. The sit
 
 ## Changes
 
+### 2026-12-21 — three.js for Koidoro v2
+
+1. **Technology (amends the Technology list).** Koidoro v2 (`/koidorov2/`, `koidorov2/openspec/changes/add-koidorov2`) draws its garden with three.js. It loads only on that page; the portfolio and `/pomo/` stay free of it. Its specs live in its own OpenSpec root, `koidorov2/openspec/`.
+2. **Motion.** The v2 garden's breeze and wandering animals run on its own rAF loop, and stop under reduced motion.
+
 ### 2026-11-06 — stepped project scenes
 
 1. **Motion (amends the project illustrations note).** A project scene can play in steps (`specs/project-io-scenes`): a JS timeout moves between steps, and each step's build-in stays CSS-only and under 5 s. A full play runs longer than 5 s, so stepped scenes carry Pause, Back and Next controls. Wao Companion is the first.
