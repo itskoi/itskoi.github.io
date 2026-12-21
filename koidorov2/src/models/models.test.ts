@@ -1,5 +1,6 @@
 import { Box3, type BufferGeometry, Color, SRGBColorSpace, Vector3 } from 'three'
 import { BRUSHES } from '../brushes'
+import { Sink } from './detailed'
 import { ATLAS, RECTS, type Shape, uv } from './leaves'
 import { FOOTPRINT, MODEL_IDS, model, tint, treeModel, variants } from './models'
 
@@ -30,6 +31,14 @@ describe('models', () => {
       expect(size.y).toBeGreaterThan(height * 0.4)
       for (const v of [box.min.x, box.max.x, box.min.z, box.max.z])
         expect(Math.abs(v)).toBeLessThanOrEqual(radius)
+    },
+  )
+
+  it.each(everyModel.filter(([, d]) => d > 1))(
+    '%s at level %i (shape %i) has a flutter value on every vertex',
+    (id, d, v) => {
+      const g = model(id, d, v)
+      expect(g.getAttribute('flutter').count).toBe(g.getAttribute('position').count)
     },
   )
 
@@ -429,5 +438,51 @@ describe('models', () => {
         "tre@3": 630,
       }
     `)
+  })
+})
+
+describe('leaf cards', () => {
+  const card = (o: { raw?: boolean; root?: number; flutter?: number }) => {
+    const sink = new Sink()
+    sink.card({
+      at: new Vector3(),
+      up: new Vector3(0, 1, 0),
+      side: new Vector3(1, 0, 0),
+      width: 1,
+      height: 1,
+      shape: 'spray',
+      color: new Color('#334711'),
+      normal: new Vector3(0, 1, 0),
+      ...o,
+    })
+    const g = sink.geometry()
+    const [pos, col, flt] = ['position', 'color', 'flutter'].map((a) => g.getAttribute(a))
+    return Array.from({ length: pos.count }, (_, i) => ({
+      top: pos.getY(i) > 0.5,
+      color: new Color(col.getX(i), col.getY(i), col.getZ(i)),
+      flutter: flt.getX(i),
+    }))
+  }
+
+  const OLIVE = new Color('#334711')
+  const same = (a: Color, b: Color) => {
+    expect(a.r).toBeCloseTo(b.r, 6)
+    expect(a.g).toBeCloseTo(b.g, 6)
+    expect(a.b).toBeCloseTo(b.b, 6)
+  }
+
+  it('keeps a raw colour exactly', () => {
+    for (const v of card({ raw: true })) same(v.color, OLIVE)
+  })
+
+  it('darkens the root of a card', () => {
+    const vs = card({ raw: true, root: 0.52 })
+    for (const v of vs.filter((v) => !v.top)) same(v.color, OLIVE.clone().multiplyScalar(0.52))
+    for (const v of vs.filter((v) => v.top)) same(v.color, OLIVE)
+  })
+
+  it('flutters at the top corners only', () => {
+    const vs = card({ flutter: 0.3 })
+    for (const v of vs) expect(v.flutter).toBeCloseTo(v.top ? 0.3 : 0)
   })
 })

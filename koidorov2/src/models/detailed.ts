@@ -26,12 +26,22 @@ export class Sink {
   nor: number[] = []
   col: number[] = []
   uvs: number[] = []
+  flt: number[] = [] // how far the breeze moves each vertex: only leaf-card tips move
 
-  private vertex(p: Vector3, n: Vector3, c: Color, u: number, v: number, soft = pastel(c)) {
+  private vertex(
+    p: Vector3,
+    n: Vector3,
+    c: Color,
+    u: number,
+    v: number,
+    soft = pastel(c),
+    flutter = 0,
+  ) {
     this.pos.push(p.x, p.y, p.z)
     this.nor.push(n.x, n.y, n.z)
     this.col.push(soft.r, soft.g, soft.b)
     this.uvs.push(u, v)
+    this.flt.push(flutter)
   }
 
   // A closed solid, flat-shaded, sampling the texture's white patch.
@@ -69,6 +79,7 @@ export class Sink {
 
   // A flat card showing one shape. `up` runs from the shape's base to its top; every corner
   // shares `normal`, so a crown of cards lights as one soft volume rather than as paper.
+  // `raw` skips the pastel lift, `root` darkens the base corners, `flutter` lets the top sway.
   card(o: {
     at: Vector3
     up: Vector3
@@ -78,6 +89,9 @@ export class Sink {
     shape: Shape
     color: Color
     normal: Vector3
+    raw?: boolean
+    root?: number
+    flutter?: number
   }) {
     const base = CENTRED.includes(o.shape)
       ? o.at.clone().addScaledVector(o.up, -o.height / 2)
@@ -92,12 +106,15 @@ export class Sink {
     ]
     const r = uv(o.shape)
     const n = o.normal
-    this.vertex(bl, n, o.color, r.u0, r.v0)
-    this.vertex(br, n, o.color, r.u1, r.v0)
-    this.vertex(tr, n, o.color, r.u1, r.v1)
-    this.vertex(bl, n, o.color, r.u0, r.v0)
-    this.vertex(tr, n, o.color, r.u1, r.v1)
-    this.vertex(tl, n, o.color, r.u0, r.v1)
+    const tip = o.raw ? o.color : pastel(o.color)
+    const foot = tip.clone().multiplyScalar(o.root ?? 1)
+    const f = o.flutter ?? 0
+    this.vertex(bl, n, o.color, r.u0, r.v0, foot)
+    this.vertex(br, n, o.color, r.u1, r.v0, foot)
+    this.vertex(tr, n, o.color, r.u1, r.v1, tip, f)
+    this.vertex(bl, n, o.color, r.u0, r.v0, foot)
+    this.vertex(tr, n, o.color, r.u1, r.v1, tip, f)
+    this.vertex(tl, n, o.color, r.u0, r.v1, tip, f)
   }
 
   // A tapering ribbon along a spine (grass blades, strap leaves), lit mostly from above.
@@ -121,6 +138,7 @@ export class Sink {
     g.setAttribute('normal', new Float32BufferAttribute(this.nor, 3))
     g.setAttribute('color', new Float32BufferAttribute(this.col, 3))
     g.setAttribute('uv', new Float32BufferAttribute(this.uvs, 2))
+    g.setAttribute('flutter', new Float32BufferAttribute(this.flt, 1))
     return g
   }
 }

@@ -9,7 +9,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 ## 2. Atlas and Sink
 
 - [x] 2.1 Add `tuft` and `spray` to `SHAPES`, draw them in `drawLeaves()`, and grow `ATLAS` to 1024×768 (design §6). Verify in `models/leaves.test.ts`: the existing inside-texture and no-overlap checks cover the new shapes, `SHAPES` includes both, and `uv('white')` still lands on the white patch
-- [ ] 2.2 Give `Sink` a `flutter` attribute (0 for solids, bark and ribbons; `card({ flutter })` sets it on the top corners only). Add `card({ raw })`, which skips `pastel()`, and `card({ root })`, which multiplies the bottom corners (design §3). Verify in `models/models.test.ts`: a raw card keeps its exact colour; with `root: 0.52` its bottom vertices are darker than its top; flutter is 0 on its bottom corners and equals the given value on its top corners; every model at levels 2–5 has a `flutter` attribute with one value per vertex; the level-1 vertex-count snapshot is unchanged
+- [x] 2.2 Give `Sink` a `flutter` attribute (0 for solids, bark and ribbons; `card({ flutter })` sets it on the top corners only). Add `card({ raw })`, which skips `pastel()`, and `card({ root })`, which multiplies the bottom corners (design §3). Verify in `models/models.test.ts`: a raw card keeps its exact colour; with `root: 0.52` its bottom vertices are darker than its top; flutter is 0 on its bottom corners and equals the given value on its top corners; every model at levels 2–5 has a `flutter` attribute with one value per vertex; the level-1 vertex-count snapshot is unchanged
 
 ## 3. Breeze
 
