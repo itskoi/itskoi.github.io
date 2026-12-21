@@ -124,11 +124,16 @@ At level 5, a fixed demo garden SHALL be approved by the user against the refere
 - **THEN** the user approves the look
 
 ### Requirement: Smooth at the default level
-On the reference machine (Apple M4, 1400×900 page, 2× pixels), a full garden (the item cap, every cell Grass) SHALL render at 60 fps at the default level. The highest level that does so SHALL be the default. At level 5, the demo garden (about 40 trees and 2,000 plants) SHALL render at 30 fps or more.
+On the reference machine (Apple M4, 1400×900 page, 2× pixels), the demo garden (about 40 trees and 2,000 plants) SHALL render at 60 fps at the default level, in every repeated reading. The highest level that does so SHALL be the default. At level 5, the demo garden SHALL render at 30 fps or more. A full garden (the item cap, every cell Grass) SHALL render at 60 fps at level 1.
 
-#### Scenario: Full garden, default detail
-- **GIVEN** a full garden on the reference machine
+#### Scenario: Demo garden, default detail
+- **GIVEN** the demo garden on the reference machine
 - **WHEN** it is shown at the default level
+- **THEN** the measured frame rate is 60 fps
+
+#### Scenario: Full garden, low-poly draft
+- **GIVEN** a full garden on the reference machine
+- **WHEN** it is shown at level 1
 - **THEN** the measured frame rate is 60 fps
 
 #### Scenario: Demo garden at level 5

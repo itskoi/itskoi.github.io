@@ -3,7 +3,7 @@ import type { Levels } from '../models/detailed'
 import { mulberry32 } from '../random'
 
 const GRASS = 1
-export const BLADES_PER_CELL: Levels<number> = [0, 6, 12, 24, 40]
+export const BLADES_PER_CELL: Levels<number> = [0, 6, 12, 24, 32]
 
 // Blades for every Grass cell, as [x, z, turn, scale] in a row. Each cell seeds its own
 // generator and never the level, so painting elsewhere never moves a blade, and a higher

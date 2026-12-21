@@ -13,8 +13,7 @@ describe('detail level', () => {
     expect(loadDetail()).toBe(DEFAULT_DETAIL)
   })
 
-  it('defaults to a level between 1 and 5', () => {
-    expect(DEFAULT_DETAIL).toBeGreaterThanOrEqual(1)
-    expect(DEFAULT_DETAIL).toBeLessThanOrEqual(5)
+  it('defaults to level 3, the measured level', () => {
+    expect(DEFAULT_DETAIL).toBe(3)
   })
 })

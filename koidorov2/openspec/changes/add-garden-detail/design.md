@@ -95,7 +95,7 @@ Performance numbers are set by measurement, as the cap was. A throwaway Playwrig
 - the demo garden (about 40 trees and 2,000 plants, mixed grounds) at level 5
 - the time to rebuild the ground and the field after one stroke
 
-The results set `DEFAULT_DETAIL` (the highest level at 60 fps on the full garden) and trim the leaf and blade lists if the demo garden falls under 30 fps at level 5. They are recorded here under a Measurement heading. The provisional default is 3.
+The results set `DEFAULT_DETAIL` (the highest level at 60 fps on the demo garden; see Measurement for why not the full garden) and trim the leaf and blade lists if the demo garden falls under 30 fps at level 5. They are recorded here under a Measurement heading. The provisional default is 3.
 
 ## Risks / Trade-offs
 
@@ -111,3 +111,24 @@ The results set `DEFAULT_DETAIL` (the highest level at 60 fps on the full garden
 ## Migration Plan
 
 No migration is needed. There is no saved detail on the first visit, so it falls back to the default, and the saved garden is untouched. To roll back, revert the change; the `koidorov2.detail` key is then just ignored.
+
+## Measurement (task 8.1)
+
+Chromium with Metal on an Apple M4, 1400×900 page, 2× pixels. Each figure is three 3-second readings after a 4-second warm-up. Readings drift by up to ±30% between runs, because the GPU is shared with the desktop, so only levels that held a figure in every run count.
+
+| Garden | L1 | L2 | L3 | L4 | L5 |
+|---|---|---|---|---|---|
+| Demo (40 trees, 2,000 plants) | 60 | 60 | 60 | 48–60 | 36–48 |
+| Full (12,000 items, all Grass) | 60 | 58–60 | 36–38 | 18–19 | 5–13 |
+
+Slowest frame while painting one ground stroke: 18 ms at levels 1–2 and about 35–70 ms at levels 3–5 on the demo garden (redrawing the 512² ground and the grass field). On the full garden at level 1 the stroke first cost 133 ms, because `setItems` copied a group's array for every item; it now costs 18 ms.
+
+What the measurement changed:
+- **Default level 3.** It is the highest level that held 60 fps on the demo garden in every run; level 4 fell to 48–52 in two of three runs. A full garden holds 60 fps only at level 1, which is why the default is judged on the demo garden (see the proposal's Changes).
+- **The shadow map is drawn only when the garden or the level changes**, not every frame, and only trees and decorations cast shadows. Plants are too low for their shadows to show, and animals move while the map stands still. This took the demo garden at level 5 from 9–17 fps to 26–40 fps.
+- **Level 5 has 3,000 leaves a tree (was 4,000) and 32 grass blades a cell (was 40)**, which lifted it from 26–33 fps to 33–48 fps. Building plants at their level-4 shape added only about 4 fps more, so the plants keep their level-5 detail.
+- **Ruled out:**
+  - Turning off antialiasing would have been about 50% faster, but cut-out leaves get pale fringes without it.
+  - A 2048 shadow map at level 5 measured the same as 4096.
+  - A pixel ratio of 1.5 at level 5 did about as well as the trims, but blurs the picture.
+- Distance LOD was not needed.

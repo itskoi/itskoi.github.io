@@ -73,7 +73,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 8. Measurement
 
-- [ ] 8.1 With a throwaway Playwright script (not committed), read the fps in Chromium on the M4 (1400×900, 2× pixels) for:
+- [x] 8.1 With a throwaway Playwright script (not committed), read the fps in Chromium on the M4 (1400×900, 2× pixels) for:
   - the full garden (12,000 items in the cap-measurement mix, every cell Grass) at each level
   - the demo garden at level 5
   - the time to rebuild the ground and field after one stroke

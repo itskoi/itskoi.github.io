@@ -218,7 +218,7 @@ export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao', TreeStyle> = {
   },
 }
 
-export const TREE_LEAVES: Levels<number> = [0, 400, 1200, 2500, 4000]
+export const TREE_LEAVES: Levels<number> = [0, 400, 1200, 2500, 3000]
 const SPLITS: Levels<number> = [0, 2, 3, 4, 4]
 const LIMB_SIDES: Levels<number> = [6, 6, 8, 8, 10]
 const CARD_SIZE: Levels<number> = [0, 0.85, 0.7, 0.6, 0.55]

@@ -18,7 +18,7 @@ The v2 garden works end to end, but its models are a first low-poly draft. Grass
 - **Shadows:** from level 4, the sun casts soft shadows, with leaf-shaped gaps under trees.
 - A **Move** tool in the brush bar's Tools group. While it is picked in Edit, a left-drag or one-finger drag moves the camera and nothing is painted. With any other brush, the left button paints as it does today, and right-drag and two fingers still turn the camera.
 - The look is proven first: a level-5 spike is compared with the reference image and approved by the user before the rest is built.
-- A performance check on a full garden sets the default level. A second check on a dense demo garden sets a floor of 30 fps for level 5.
+- A performance check on a dense demo garden sets the default level and a floor of 30 fps for level 5 (changed 2026-12-21, see Changes).
 - Out of scope, for later changes: a dark scene background, new flower species and brushes, and raised soil beds.
 
 ## Capabilities
@@ -56,3 +56,5 @@ At the user's request during implementation, a new garden starts as all grass in
 Because erased ground is now grass, the grass-field scenario "Erasing grass" became "Paving over grass": painting Path over Grass cells removes their blades.
 
 The Move tool is a brush in the Tools group, so it joins the starter table in `brush-unlocks` and unlocks at 0.
+
+Measurement showed that a full garden at the item cap holds 60 fps only at level 1, so the old rule would have made the low-poly draft the default. A real garden grows one session at a time and rarely nears the cap, so with the user's agreement the default is now judged on the demo garden. The full garden still has to run at 60 fps at level 1.

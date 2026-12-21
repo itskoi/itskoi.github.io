@@ -1,5 +1,6 @@
 export const DETAIL_KEY = 'koidorov2.detail'
-export const DEFAULT_DETAIL = 3 // provisional until the full-garden measurement (task 8.1)
+// The highest level that held 60 fps on the demo garden on an M4; see design.md §Measurement.
+export const DEFAULT_DETAIL = 3
 
 const isLevel = (n: number) => Number.isInteger(n) && n >= 1 && n <= 5
 
