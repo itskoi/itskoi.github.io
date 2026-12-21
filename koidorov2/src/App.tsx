@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { prepareAlerts } from '@/pomo/alert'
+import { STAGES } from '@/pomo/art/trees'
 import { SettingsPanel } from '@/pomo/SettingsPanel'
 import { KINDS, type Kind, kindAt, type Species, stageAt } from '@/pomo/session'
 import { TodoList } from '@/pomo/TodoList'
@@ -15,6 +16,8 @@ import { UnlockDialog } from './UnlockDialog'
 import { crossed, effectiveCount, isUnlocked, nextUnlock, sessionCount } from './unlocks'
 
 const MINUTE = 60_000
+const treeName = (species: Species) =>
+  BRUSHES.find((b) => b.kind === 'tree' && b.species === species)?.name ?? species
 const PICK_RADIUS = 1.2 // metres
 
 function clock(ms: number) {
@@ -190,7 +193,12 @@ export function App() {
         {session?.species && (
           <>
             <div className="growing">
-              <GrowingTree species={session.species} stage={stageAt(session, now)} />
+              <div
+                role="img"
+                aria-label={`${treeName(session.species)} at the ${STAGES[stageAt(session, now)]} stage`}
+              >
+                <GrowingTree species={session.species} stage={stageAt(session, now)} />
+              </div>
               <p className="hint">Growing beside the timer. It doesn't plant itself.</p>
             </div>
             <button type="button" onClick={abandonSession}>

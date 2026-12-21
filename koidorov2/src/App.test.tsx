@@ -104,6 +104,7 @@ describe('growing tree', () => {
     await user.click(screen.getByRole('button', { name: 'Start Work' }))
     tickAt(T0 + 17 * MIN)
     expect(screen.getByTestId('growing')).toHaveTextContent('phuong 2')
+    expect(screen.getByRole('img', { name: 'Phượng at the Sapling stage' })).toBeInTheDocument()
   })
 })
 
