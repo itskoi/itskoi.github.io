@@ -37,7 +37,15 @@
   background: color-mix(in srgb, var(--bg) 80%, #9ec5b8);
 }
 .v2 .todos {
+  /* v1 floats it over the garden and lifts it first on phones; in v2 it sits in the sidebar. */
   position: static;
+  order: 0;
+  width: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  background: none;
+  backdrop-filter: none;
 }
 .picker {
   display: flex;
@@ -140,6 +148,7 @@
 }
 .brush-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 .brush {

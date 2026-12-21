@@ -236,8 +236,8 @@ export function App() {
         <div className="stage-top">
           <span className="hint">
             {mode === 'edit'
-              ? 'Drag to paint · right-drag to turn · scroll to zoom'
-              : 'Drag to turn · scroll to zoom'}
+              ? 'Drag to paint · right-drag or two fingers to turn · scroll or pinch to zoom'
+              : 'Drag to turn · scroll or pinch to zoom'}
           </span>
           {/* biome-ignore lint/a11y/useSemanticElements: a <fieldset> would need its own reset styles for no benefit here */}
           <div className="mode" role="group" aria-label="Garden mode">

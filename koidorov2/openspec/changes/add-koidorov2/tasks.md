@@ -38,7 +38,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 6. Integration
 
-- [ ] 6.1 Walk through the mockup's three boards against the running page; verify `bun run check`, `bun run test`, `bun run lint`, `bun run build` and `bun run test:e2e` are all green
+- [x] 6.1 Walk through the mockup's three boards against the running page; verify `bun run check`, `bun run test`, `bun run lint`, `bun run build` and `bun run test:e2e` are all green
 
 ## Workflow follow-up
 

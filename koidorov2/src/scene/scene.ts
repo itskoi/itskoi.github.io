@@ -290,6 +290,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     if (w === 0 || h === 0) return
     renderer.setSize(w, h, false)
     camera.aspect = w / h
+    camera.zoom = Math.min(1, camera.aspect * 1.1) // a tall phone screen still shows the whole garden
     camera.updateProjectionMatrix()
   }
   const observer = new ResizeObserver(resize)
