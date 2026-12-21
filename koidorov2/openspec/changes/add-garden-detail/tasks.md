@@ -80,6 +80,10 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
   Set `DEFAULT_DETAIL` to the highest level at 60 fps on the full garden. Trim the leaf and blade lists, or add distance LOD as a `shortcut:`, if the demo garden is under 30 fps at level 5. Record the numbers under a Measurement heading in `design.md`. Verify that `detail.test.ts` asserts the chosen default (Smooth at the default level)
 
+## 10. Grass by default
+
+- [x] 10.1 A new garden is all grass, and the eraser returns cells to grass; saved gardens keep their ground. Verify in `koidorov2/src/garden.test.ts` (Blank start, Eraser), `koidorov2/src/garden-store.test.ts` (an all-soil saved garden still loads as soil), and the e2e "a drag in View changes nothing" check, which now expects untouched grass (garden-painting: Blank start, Eraser)
+
 ## 9. Integration
 
 - [ ] 9.1 From the repo root, run `bun run check`, `bun run lint`, `bun run test`, `bun run test:e2e tests/e2e/koidorov2.spec.ts` and `bun run build`. Verify all pass, and that `../tests/e2e/pomo.spec.ts` stays green (v1 unchanged)

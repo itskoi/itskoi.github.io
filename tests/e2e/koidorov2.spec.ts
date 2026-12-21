@@ -20,7 +20,8 @@ const savedGarden = (page: Page) =>
   page.evaluate(
     () => JSON.parse(localStorage.getItem('koidorov2.garden') ?? 'null') as SavedGarden | null,
   )
-const soilOnly = (g: SavedGarden | null) => !g || /^A+=*$/.test(g.ground)
+// A new garden is all grass (cell code 1), which base64 encodes as repeating "AQEB".
+const untouched = (g: SavedGarden | null) => !g || /^(AQEB)+(AQ==|AQE=)?$/.test(g.ground)
 
 async function drag(page: Page, dx = 160) {
   const box = await page.locator('.garden-view canvas').boundingBox()
@@ -55,18 +56,18 @@ test.describe('the 3D garden', () => {
 
   test('a drag in View changes nothing', async ({ page }) => {
     await drag(page)
-    expect(soilOnly(await savedGarden(page))).toBe(true)
+    expect(untouched(await savedGarden(page))).toBe(true)
   })
 
-  test('paints grass and a drift in Edit, kept after a reload', async ({ page }) => {
+  test('paints soil and a drift in Edit, kept after a reload', async ({ page }) => {
     await page.getByRole('button', { name: 'Edit' }).click()
-    await page.getByRole('button', { name: 'Grass', exact: true }).click()
+    await page.getByRole('button', { name: 'Soil', exact: true }).click()
     await drag(page)
     await page.getByRole('button', { name: 'Feather grass' }).click()
     await drag(page)
     await page.reload()
     const g = await savedGarden(page)
-    expect(soilOnly(g)).toBe(false)
+    expect(untouched(g)).toBe(false)
     expect(g?.items.filter((i) => i[0] === 'feather').length).toBeGreaterThan(0)
   })
 

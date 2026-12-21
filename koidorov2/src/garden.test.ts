@@ -23,37 +23,37 @@ const groundAt = (g: Garden, x: number, z: number) => g.ground[cellAt(x, z)]
 const count = (g: Garden, brush: string) => g.items.filter((i) => i.brush === brush).length
 
 describe('blank start', () => {
-  it('is all soil with nothing on it', () => {
+  it('is all grass with nothing on it', () => {
     const g = blankGarden()
     expect(g.ground).toHaveLength(GRID * GRID)
-    expect(g.ground.every((c) => c === 0)).toBe(true)
+    expect(g.ground.every((c) => c === 1)).toBe(true)
     expect(g.items).toEqual([])
   })
 })
 
 describe('ground brushes', () => {
   it('sets the cells under the stroke and no others', () => {
-    const grass = paint(blankGarden(), 'grass', line(-5, 5), opts, rand()).garden
-    const path = paint(grass, 'path', line(-2, 2), opts, rand()).garden
+    const soil = paint(blankGarden(), 'soil', line(-5, 5), opts, rand()).garden
+    const path = paint(soil, 'path', line(-2, 2), opts, rand()).garden
     expect(groundAt(path, 0, 0)).toBe(2)
-    expect(groundAt(path, 4, 0)).toBe(1)
-    expect(groundAt(path, 0, 3)).toBe(0)
-    const changed = path.ground.filter((c, i) => c !== grass.ground[i]).length
+    expect(groundAt(path, 4, 0)).toBe(0)
+    expect(groundAt(path, 0, 3)).toBe(1)
+    const changed = path.ground.filter((c, i) => c !== soil.ground[i]).length
     expect(changed).toBeGreaterThan(0)
-    expect(path.ground.every((c, i) => c === grass.ground[i] || c === 2)).toBe(true)
+    expect(path.ground.every((c, i) => c === soil.ground[i] || c === 2)).toBe(true)
   })
 
   it('covers a wider band with a larger size', () => {
     const covered = (size: number) =>
-      paint(blankGarden(), 'grass', line(-3, 3), { size, spacing: 1 }, rand()).garden.ground.filter(
-        (c) => c === 1,
+      paint(blankGarden(), 'path', line(-3, 3), { size, spacing: 1 }, rand()).garden.ground.filter(
+        (c) => c === 2,
       ).length
     expect(covered(1.5)).toBeGreaterThan(covered(0.5) * 2)
   })
 
   it('ignores points outside the garden', () => {
-    const g = paint(blankGarden(), 'grass', [{ x: 100, z: 100 }], opts, rand()).garden
-    expect(g.ground.every((c) => c === 0)).toBe(true)
+    const g = paint(blankGarden(), 'path', [{ x: 100, z: 100 }], opts, rand()).garden
+    expect(g.ground.every((c) => c === 1)).toBe(true)
   })
 })
 
@@ -110,13 +110,13 @@ describe('tree, decoration and animal brushes', () => {
 })
 
 describe('eraser', () => {
-  it('returns cells to soil and removes items under the stroke', () => {
-    let g = paint(blankGarden(), 'grass', line(-5, 5), opts, rand()).garden
+  it('returns cells to grass and removes items under the stroke', () => {
+    let g = paint(blankGarden(), 'path', line(-5, 5), opts, rand()).garden
     g = paint(g, 'feather', line(-5, 5), opts, rand()).garden
     g = paint(g, 'lantern', [{ x: 4, z: 0 }], opts, rand()).garden
     g = paint(g, 'eraser', line(-5, 0), { size: 0.6, spacing: 1 }, rand()).garden
-    expect(groundAt(g, -2, 0)).toBe(0)
-    expect(groundAt(g, 3, 0)).toBe(1)
+    expect(groundAt(g, -2, 0)).toBe(1)
+    expect(groundAt(g, 3, 0)).toBe(2)
     expect(g.items.some((i) => i.x < -0.7)).toBe(false)
     expect(count(g, 'lantern')).toBe(1)
   })

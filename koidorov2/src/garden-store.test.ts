@@ -1,4 +1,4 @@
-import { blankGarden, paint } from './garden'
+import { blankGarden, GRID, paint } from './garden'
 import {
   CORRUPT_KEY,
   GARDEN_KEY,
@@ -40,6 +40,12 @@ describe('garden store', () => {
     const { saved, problem } = loadGarden()
     expect(saved).toEqual({ garden: blankGarden(), best: 0, fresh: [] })
     expect(problem).toBeNull()
+  })
+
+  it('keeps the ground of a garden saved before grass became the default', () => {
+    const soil = { ...blankGarden(), ground: new Uint8Array(GRID * GRID) }
+    saveGarden({ garden: soil, best: 0, fresh: [] })
+    expect(loadGarden().saved.garden.ground.every((c) => c === 0)).toBe(true)
   })
 
   it('round-trips the garden, best count and New marks', () => {

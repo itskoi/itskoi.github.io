@@ -27,6 +27,7 @@ The v2 garden works end to end, but its models are a first low-poly draft. Grass
 - `garden-detail`: the user-chosen detail level and everything it changes: model detail, branching trees with leaves, card-built plants, the grass field, smooth ground edges, ground shade, shadows, and the level-5 look.
 
 ### Modified Capabilities
+- `garden-painting`: a new garden starts as all grass, and the eraser returns ground to grass (added 2026-12-21, see Changes).
 - `garden-view`: the Camera requirement gains the Move tool. With it, a left-drag or one-finger drag in Edit moves the camera.
 
 ## Impact
@@ -44,3 +45,9 @@ The v2 garden works end to end, but its models are a first low-poly draft. Grass
 - `src/brushes.ts` adds the `move` tool brush. `src/App.tsx` adds the detail state and the slider, saved under the new localStorage key `koidorov2.detail`, and updates the hint. `src/GardenView.tsx` and `src/GrowingTree.tsx` pass the level through.
 - Tests: `models.test.ts`, the new `grass-field.test.ts`, `ground.test.ts`, `leaves.test.ts`, `detail.test.ts`, `App.test.tsx`, `BrushBar.test.tsx`, and `../tests/e2e/koidorov2.spec.ts`.
 - No new dependencies. The saved garden format and v1 `/pomo/` are unchanged.
+
+## Changes
+
+### 2026-12-21: grass is the default ground
+
+At the user's request during implementation, a new garden starts as all grass instead of bare soil, and the eraser returns ground to grass. Gardens already saved keep their ground as it is, so nothing anyone painted changes.

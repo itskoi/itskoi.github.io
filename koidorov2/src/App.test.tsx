@@ -150,13 +150,13 @@ describe('edit and view', () => {
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: 'fake stroke' }))
     expect(localStorage.getItem(GARDEN_KEY) ?? '').not.toMatch(/"items":\[\[/)
-    expect(saved().garden.ground.some((c) => c !== 0)).toBe(false)
+    expect(saved().garden.ground.some((c) => c !== 1)).toBe(false)
 
     await user.click(screen.getByRole('button', { name: 'Edit' }))
     expect(screen.getByRole('group', { name: 'Ground' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Grass' }))
+    await user.click(screen.getByRole('button', { name: 'Soil' }))
     await user.click(screen.getByRole('button', { name: 'fake stroke' }))
-    expect(saved().garden.ground.some((c) => c === 1)).toBe(true)
+    expect(saved().garden.ground.some((c) => c === 0)).toBe(true)
 
     await user.click(screen.getByRole('button', { name: 'View' }))
     expect(screen.queryByRole('group', { name: 'Ground' })).not.toBeInTheDocument()

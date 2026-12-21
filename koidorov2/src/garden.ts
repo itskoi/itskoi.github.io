@@ -4,6 +4,7 @@ import type { Rand } from './random'
 export const GRID = 64 // cells per side
 export const CELL = 0.5 // metres
 export const HALF = (GRID * CELL) / 2 // the garden spans -HALF..HALF on x and z
+const GRASS = GROUNDS.indexOf('grass') // a new garden, and erased ground, is grass
 export const MAX_ITEMS = 12_000 // a third of where an M4 drops below 60 fps; see design.md
 
 export type Item = {
@@ -20,7 +21,7 @@ export type Point = { x: number; z: number }
 export type StrokeOptions = { size: number; spacing: number } // metres: brush radius, gap
 
 export const blankGarden = (): Garden => ({
-  ground: new Uint8Array(GRID * GRID),
+  ground: new Uint8Array(GRID * GRID).fill(GRASS),
   items: [],
   nextId: 1,
 })
@@ -109,7 +110,7 @@ export function paint(
   if (b.id === 'eraser') {
     const dense = densify(on, opts.size / 2)
     const hit = (i: Item) => dense.some((p) => Math.hypot(i.x - p.x, i.z - p.z) <= opts.size)
-    const ground = setCells(garden.ground, on, opts.size, 0)
+    const ground = setCells(garden.ground, on, opts.size, GRASS)
     return {
       garden: { ...garden, ground, items: garden.items.filter((i) => !hit(i)) },
       full: false,
