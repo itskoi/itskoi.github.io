@@ -7,6 +7,7 @@ import { DEFAULT_DETAIL, DETAIL_KEY } from './detail'
 import type { Point } from './garden'
 import { blankGarden, MAX_ITEMS } from './garden'
 import { GARDEN_KEY, loadGarden, saveGarden } from './garden-store'
+import { LIGHT_KEY } from './light'
 
 const T0 = 1_000_000_000
 const MIN = 60_000
@@ -14,8 +15,18 @@ const MIN = 60_000
 // The 3D scene needs WebGL, so tests stand in for it with a button that paints a fixed stroke.
 let strokePoints: Point[] = []
 vi.mock('./GardenView', () => ({
-  GardenView: (props: { mode: string; detail: number; onStroke: (points: Point[]) => void }) => (
-    <div data-testid="garden" data-mode={props.mode} data-detail={props.detail}>
+  GardenView: (props: {
+    mode: string
+    detail: number
+    light: number
+    onStroke: (points: Point[]) => void
+  }) => (
+    <div
+      data-testid="garden"
+      data-mode={props.mode}
+      data-detail={props.detail}
+      data-light={props.light}
+    >
       <button type="button" onClick={() => props.onStroke(strokePoints)}>
         fake stroke
       </button>
@@ -23,8 +34,10 @@ vi.mock('./GardenView', () => ({
   ),
 }))
 vi.mock('./GrowingTree', () => ({
-  GrowingTree: (props: { species: string; stage: number; detail: number }) => (
-    <div data-testid="growing" data-detail={props.detail}>{`${props.species} ${props.stage}`}</div>
+  GrowingTree: (props: { species: string; stage: number; detail: number; light: number }) => (
+    <div data-testid="growing" data-detail={props.detail} data-light={props.light}>
+      {`${props.species} ${props.stage}`}
+    </div>
   ),
 }))
 
@@ -258,6 +271,46 @@ describe('detail', () => {
     setDetail(2)
     expect(screen.getByRole('timer')).toBeInTheDocument()
     expect(screen.getByTestId('growing')).toHaveAttribute('data-detail', '2')
+  })
+})
+
+describe('light', () => {
+  const slider = () => screen.getByRole('slider', { name: 'Light' })
+  const setLight = (n: number) => fireEvent.change(slider(), { target: { value: String(n) } })
+
+  it('shows the slider at 100% in View and in Edit', async () => {
+    const { user } = setup()
+    expect(slider()).toHaveValue('100')
+    expect(screen.getByTestId('garden')).toHaveAttribute('data-light', '100')
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(slider()).toBeInTheDocument()
+  })
+
+  it('relights the garden and leaves the garden and Undo alone', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    const before = localStorage.getItem(GARDEN_KEY)
+    setLight(70)
+    expect(screen.getByTestId('garden')).toHaveAttribute('data-light', '70')
+    expect(localStorage.getItem(GARDEN_KEY)).toBe(before)
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled()
+  })
+
+  it('starts at the saved value and saves a change', () => {
+    localStorage.setItem(LIGHT_KEY, '120')
+    setup()
+    expect(slider()).toHaveValue('120')
+    setLight(80)
+    expect(localStorage.getItem(LIGHT_KEY)).toBe('80')
+  })
+
+  it('changes during Work while the timer runs, and the growing tree follows', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'Start Work' }))
+    expect(screen.getByTestId('growing')).toHaveAttribute('data-light', '100')
+    setLight(60)
+    expect(screen.getByRole('timer')).toBeInTheDocument()
+    expect(screen.getByTestId('growing')).toHaveAttribute('data-light', '60')
   })
 })
 

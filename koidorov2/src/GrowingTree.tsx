@@ -24,10 +24,12 @@ export function GrowingTree({
   species,
   stage,
   detail,
+  light,
 }: {
   species: Species
   stage: number
   detail: number
+  light: number
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
@@ -38,8 +40,8 @@ export function GrowingTree({
     renderer.setSize(el.clientWidth, el.clientHeight, false)
     const scene = new Scene()
     renderer.toneMapping = detail > 1 ? NeutralToneMapping : NoToneMapping // as the garden does
-    scene.add(new HemisphereLight(SKY_LIGHT, GROUND_LIGHT, HEMI_INTENSITY))
-    const sun = new DirectionalLight(SUN_LIGHT, SUN_INTENSITY)
+    scene.add(new HemisphereLight(SKY_LIGHT, GROUND_LIGHT, (HEMI_INTENSITY * light) / 100))
+    const sun = new DirectionalLight(SUN_LIGHT, (SUN_INTENSITY * light) / 100)
     sun.position.set(3, 6, 2)
     scene.add(sun)
     const geometry = treeModel(species, stage, detail)
@@ -74,6 +76,6 @@ export function GrowingTree({
       leaves?.dispose()
       renderer.dispose()
     }
-  }, [species, stage, detail])
+  }, [species, stage, detail, light])
   return <canvas ref={canvas} className="growing-tree" />
 }

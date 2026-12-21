@@ -3,7 +3,7 @@ import brushes from './brushes.ts?raw'
 import detailed from './models/detailed.ts?raw'
 import leaves from './models/leaves.ts?raw'
 import models from './models/models.ts?raw'
-import { pastel } from './palette'
+import { HEMI_INTENSITY, pastel, SUN_INTENSITY } from './palette'
 import ground from './scene/ground.ts?raw'
 
 const HEXES = [
@@ -40,5 +40,16 @@ describe('pastel', () => {
 
   it('keeps colours brighter than white inside the band', () => {
     expect(hsl(pastel(new Color('#f5c431').multiplyScalar(1.3))).l).toBeLessThanOrEqual(0.9)
+  })
+})
+
+describe('light', () => {
+  // The sun stands at (12, 20, 6), so open ground faces it at about 0.83.
+  const onGround = (hemi: number, sun: number) => hemi + sun * 0.83
+
+  it('is a little softer than before, with the ambient no stronger than the sun', () => {
+    expect(HEMI_INTENSITY).toBeLessThanOrEqual(SUN_INTENSITY)
+    expect(onGround(HEMI_INTENSITY, SUN_INTENSITY)).toBeLessThan(onGround(1.6, 1.4))
+    expect(onGround(HEMI_INTENSITY, SUN_INTENSITY)).toBeGreaterThan(onGround(1.6, 1.4) * 0.7)
   })
 })

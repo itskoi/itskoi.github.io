@@ -18,6 +18,7 @@ const props = {
   brushSize: 1,
   selected: null,
   detail: 1,
+  light: 100,
   onStroke: () => {},
 }
 

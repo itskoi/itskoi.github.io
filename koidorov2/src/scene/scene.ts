@@ -64,6 +64,7 @@ export type SceneState = {
   brushSize: number
   selected: number | null
   detail: number
+  light: number // percent of the palette's light
 }
 
 const TONE_FROM = 2
@@ -162,7 +163,8 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   scene.fog = new Fog(SKY, 45, 90)
   const camera = new PerspectiveCamera(40, 1, 0.1, 200)
   camera.position.set(20, 18, 20)
-  scene.add(new HemisphereLight(SKY_LIGHT, GROUND_LIGHT, HEMI_INTENSITY))
+  const hemi = new HemisphereLight(SKY_LIGHT, GROUND_LIGHT, HEMI_INTENSITY)
+  scene.add(hemi)
   const sun = new DirectionalLight(SUN_LIGHT, SUN_INTENSITY)
   sun.position.set(12, 20, 6)
   sun.shadow.camera.left = -HALF * 1.45
@@ -366,6 +368,10 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   function update(next: SceneState) {
     const prev = state
     state = next
+    if (prev?.light !== next.light) {
+      hemi.intensity = (HEMI_INTENSITY * next.light) / 100
+      sun.intensity = (SUN_INTENSITY * next.light) / 100
+    }
     const relevel = prev?.detail !== next.detail
     if (relevel) setDetail(next.detail)
     const itemsChanged = prev?.garden.items !== next.garden.items

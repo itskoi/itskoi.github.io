@@ -14,6 +14,8 @@ import { GrowingTree } from './GrowingTree'
 import { move, type Point, paint, pick, remove, turn } from './garden'
 import { GARDEN_KEY, loadGarden, saveGarden } from './garden-store'
 import { canRedo, canUndo, push, redo, start, undo } from './history'
+import { LightSlider } from './LightSlider'
+import { loadLight } from './light'
 import { UnlockDialog } from './UnlockDialog'
 import { crossed, effectiveCount, isUnlocked, nextUnlock, sessionCount } from './unlocks'
 
@@ -46,6 +48,7 @@ export function App() {
   const [spacing, setSpacing] = useState(5)
   const [selected, setSelected] = useState<number | null>(null)
   const [detail, setDetail] = useState(loadDetail)
+  const [light, setLight] = useState(loadLight)
   const [full, setFull] = useState(false)
   const [unlocked, setUnlocked] = useState<Brush[]>([])
   const { session, step } = state
@@ -208,6 +211,7 @@ export function App() {
                   species={session.species}
                   stage={stageAt(session, now)}
                   detail={detail}
+                  light={light}
                 />
               </div>
               <p className="hint">Growing beside the timer. It doesn't plant itself.</p>
@@ -250,6 +254,7 @@ export function App() {
             Gallery
           </a>
           <DetailSlider detail={detail} onChange={setDetail} />
+          <LightSlider light={light} onChange={setLight} />
           {/* biome-ignore lint/a11y/useSemanticElements: a <fieldset> would need its own reset styles for no benefit here */}
           <div className="mode" role="group" aria-label="Garden mode">
             <button type="button" aria-pressed={mode === 'edit'} onClick={() => setMode('edit')}>
@@ -274,6 +279,7 @@ export function App() {
           brushSize={strokeOptions(brush(brushId), size, spacing).size}
           selected={selected}
           detail={detail}
+          light={light}
           onStroke={onStroke}
         />
         {full && (

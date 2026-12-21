@@ -89,6 +89,9 @@
   font-size: 13px;
   font-weight: 600;
 }
+.detail + .detail {
+  margin-left: 0;
+}
 .detail input {
   width: 110px;
   accent-color: var(--accent, #bf3b2b);

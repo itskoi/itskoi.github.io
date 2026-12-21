@@ -238,74 +238,135 @@ test('returns to the exact level-1 picture after visiting level 5', async ({ pag
   expect((await canvas.screenshot()).equals(first)).toBe(true)
 })
 
-test('casts soft tree shadows from level 4, and none below', async ({ page }) => {
-  test.setTimeout(90_000)
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/koidorov2/')
-  await page.evaluate(() => {
-    localStorage.clear()
-    const ground = btoa('\0'.repeat(64 * 64))
-    const items = [['mai', 0, 0, 0, 1, 1]]
-    localStorage.setItem(
-      'koidorov2.garden',
-      JSON.stringify({ v: 1, best: 3, fresh: [], ground, items }),
-    )
-  })
-  await page.reload()
-  const canvas = page.locator('.garden-view canvas')
-  const box = await canvas.boundingBox()
-  if (!box) throw new Error('no canvas')
-  // The scene's starting camera, so a ground point can be found on screen.
-  const camera = new PerspectiveCamera(40, box.width / box.height, 0.1, 200)
-  camera.position.set(20, 18, 20)
-  camera.zoom = Math.min(1, camera.aspect * 1.1)
-  camera.lookAt(0, 0, 0)
-  camera.updateProjectionMatrix()
-  camera.updateMatrixWorld()
-  const onScreen = (x: number, z: number) => {
-    const p = new Vector3(x, 0, z).project(camera)
-    return {
-      x: Math.round(((p.x + 1) / 2) * box.width),
-      y: Math.round(((1 - p.y) / 2) * box.height),
+for (const light of [100, 50, 150])
+  test(`casts soft tree shadows from level 4, and none below, at Light ${light}%`, async ({
+    page,
+  }) => {
+    test.setTimeout(90_000)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/koidorov2/')
+    await page.evaluate((light) => {
+      localStorage.clear()
+      localStorage.setItem('koidorov2.light', String(light))
+      const ground = btoa('\0'.repeat(64 * 64))
+      const items = [['mai', 0, 0, 0, 1, 1]]
+      localStorage.setItem(
+        'koidorov2.garden',
+        JSON.stringify({ v: 1, best: 3, fresh: [], ground, items }),
+      )
+    }, light)
+    await page.reload()
+    const canvas = page.locator('.garden-view canvas')
+    const box = await canvas.boundingBox()
+    if (!box) throw new Error('no canvas')
+    // The scene's starting camera, so a ground point can be found on screen.
+    const camera = new PerspectiveCamera(40, box.width / box.height, 0.1, 200)
+    camera.position.set(20, 18, 20)
+    camera.zoom = Math.min(1, camera.aspect * 1.1)
+    camera.lookAt(0, 0, 0)
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+    const onScreen = (x: number, z: number) => {
+      const p = new Vector3(x, 0, z).project(camera)
+      return {
+        x: Math.round(((p.x + 1) / 2) * box.width),
+        y: Math.round(((1 - p.y) / 2) * box.height),
+      }
     }
+    // The sun sits up and to +x, +z, so the crown's shadow falls toward -x, -z, about 2 m out for a 3 m crown.
+    const shadowSide = onScreen(-1.8, -0.9)
+    const sunnySide = onScreen(2, 1)
+    async function darkness(level: number) {
+      await page.getByRole('slider', { name: 'Detail' }).fill(String(level))
+      await page.getByRole('slider', { name: 'Detail' }).blur()
+      await page.waitForTimeout(1500)
+      const png = (await canvas.screenshot()).toString('base64')
+      return page.evaluate(
+        async ([png, a, b]) => {
+          const img = new Image()
+          img.src = `data:image/png;base64,${png}`
+          await img.decode()
+          const c = document.createElement('canvas')
+          c.width = img.width
+          c.height = img.height
+          const ctx = c.getContext('2d') as CanvasRenderingContext2D
+          ctx.drawImage(img, 0, 0)
+          const light = (p: { x: number; y: number }) => {
+            const d = ctx.getImageData(p.x - 3, p.y - 3, 7, 7).data
+            let sum = 0
+            for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2]
+            return sum
+          }
+          return light(a) / light(b)
+        },
+        [png, shadowSide, sunnySide] as const,
+      )
+    }
+    // Each spot is compared with itself, so the ground's own patchiness cancels out.
+    const none = await darkness(3)
+    // Darker in shadow, but soft: at least 60% as bright as in sun.
+    for (const level of [4, 5]) {
+      const ratio = (await darkness(level)) / none
+      expect(ratio).toBeLessThan(0.8)
+      expect(ratio).toBeGreaterThan(0.6)
+    }
+  })
+
+test.describe('the Light slider', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/koidorov2/')
+    await page.evaluate(() => {
+      localStorage.clear()
+      const ground = btoa('\0'.repeat(64 * 64))
+      localStorage.setItem(
+        'koidorov2.garden',
+        JSON.stringify({ v: 1, best: 0, fresh: [], ground, items: [] }),
+      )
+      localStorage.setItem('koidorov2.detail', '1')
+    })
+    await page.reload()
+    await expect(page.locator('.garden-view canvas')).toBeVisible()
+  })
+
+  // Summed brightness of a patch of open soil in the middle of the canvas.
+  async function soil(page: Page) {
+    await page.waitForTimeout(400)
+    const png = (await page.locator('.garden-view canvas').screenshot()).toString('base64')
+    return page.evaluate(async (png) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${png}`
+      await img.decode()
+      const c = document.createElement('canvas')
+      c.width = img.width
+      c.height = img.height
+      const ctx = c.getContext('2d') as CanvasRenderingContext2D
+      ctx.drawImage(img, 0, 0)
+      const d = ctx.getImageData(img.width / 2 - 5, img.height / 2 - 5, 11, 11).data
+      let sum = 0
+      for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2]
+      return sum
+    }, png)
   }
-  // The sun sits up and to +x, +z, so the crown's shadow falls toward -x, -z, about 2 m out for a 3 m crown.
-  const shadowSide = onScreen(-1.8, -0.9)
-  const sunnySide = onScreen(2, 1)
-  async function darkness(level: number) {
-    await page.getByRole('slider', { name: 'Detail' }).fill(String(level))
-    await page.getByRole('slider', { name: 'Detail' }).blur()
-    await page.waitForTimeout(1500)
-    const png = (await canvas.screenshot()).toString('base64')
-    return page.evaluate(
-      async ([png, a, b]) => {
-        const img = new Image()
-        img.src = `data:image/png;base64,${png}`
-        await img.decode()
-        const c = document.createElement('canvas')
-        c.width = img.width
-        c.height = img.height
-        const ctx = c.getContext('2d') as CanvasRenderingContext2D
-        ctx.drawImage(img, 0, 0)
-        const light = (p: { x: number; y: number }) => {
-          const d = ctx.getImageData(p.x - 3, p.y - 3, 7, 7).data
-          let sum = 0
-          for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2]
-          return sum
-        }
-        return light(a) / light(b)
-      },
-      [png, shadowSide, sunnySide] as const,
-    )
-  }
-  // Each spot is compared with itself, so the ground's own patchiness cancels out.
-  const none = await darkness(3)
-  // Darker in shadow, but soft: at least 60% as bright as in sun.
-  for (const level of [4, 5]) {
-    const ratio = (await darkness(level)) / none
-    expect(ratio).toBeLessThan(0.8)
-    expect(ratio).toBeGreaterThan(0.6)
-  }
+
+  test('dims the garden at once and is kept after a reload', async ({ page }) => {
+    const slider = page.getByRole('slider', { name: 'Light' })
+    await expect(slider).toHaveValue('100')
+    const full = await soil(page)
+    await slider.fill('70')
+    await slider.blur()
+    expect(await soil(page)).toBeLessThan(full * 0.9)
+    await slider.fill('80')
+    await page.reload()
+    await expect(page.getByRole('slider', { name: 'Light' })).toHaveValue('80')
+  })
+
+  test('keeps the timer running while it moves', async ({ page }) => {
+    await page.getByRole('button', { name: 'Start Work' }).click()
+    await page.getByRole('slider', { name: 'Light' }).fill('60')
+    await expect(page.getByRole('timer')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Give up' })).toBeVisible()
+  })
 })
 
 test.describe('the gallery', () => {
