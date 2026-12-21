@@ -1,24 +1,13 @@
-import { useEffect, useReducer, useState } from 'react'
-import { alertSessionEnd, prepareAlerts } from './alert'
+import { useEffect, useState } from 'react'
+import { prepareAlerts } from './alert'
 import { Sprites } from './art/Sprites'
 import { SPECIES, STAGES } from './art/trees'
 import { Garden } from './Garden'
 import { SettingsPanel } from './SettingsPanel'
 import { Sky } from './Sky'
-import {
-  KINDS,
-  type Kind,
-  kindAt,
-  nextKind,
-  reducer,
-  SPECIES_IDS,
-  type Species,
-  stageAt,
-} from './session'
-import { loadSettings, parseSettings, SETTINGS_KEY, saveSettings } from './settings'
-import { KEY, load, parseState, save } from './storage'
+import { KINDS, type Kind, kindAt, SPECIES_IDS, type Species, stageAt } from './session'
 import { TodoList } from './TodoList'
-import { loadTodos, parseTodos, saveTodos, TODOS_KEY } from './todos'
+import { useTimer } from './useTimer'
 
 const MINUTE = 60_000
 
@@ -52,56 +41,18 @@ function TreeScene({ species, stage }: { species: Species; stage: number }) {
 }
 
 export function App() {
-  const [loaded] = useState(() => load(Date.now()))
-  const [state, dispatch] = useReducer(reducer, loaded.state)
-  const [saveProblem, setSaveProblem] = useState<string | null>(null)
-  const [settings, setSettings] = useState(loadSettings)
-  const [settingsProblem, setSettingsProblem] = useState<string | null>(null)
-  const [todos, setTodos] = useState(loadTodos)
-  const [todosProblem, setTodosProblem] = useState<string | null>(null)
+  const { state, dispatch, settings, setSettings, todos, setTodos, problems } = useTimer()
   const [picked, setPicked] = useState<Species | null>(null)
   const [pickedKind, setPickedKind] = useState<Kind | null>(null)
   const [viewGarden, setViewGarden] = useState(false)
   const [panelOpen, setPanelOpen] = useState(true)
-  const [, redraw] = useReducer((n: number) => n + 1, 0)
   const { session, step } = state
   const endsAt = session?.endsAt
-  const { endSound } = settings
 
-  useEffect(() => setSaveProblem(save(state)), [state])
   // Every session opens on the garden (started here, resumed or from another tab), so a break can water it.
   useEffect(() => {
     if (endsAt !== undefined) setViewGarden(true)
   }, [endsAt])
-  useEffect(() => setSettingsProblem(saveSettings(settings)), [settings])
-  useEffect(() => setTodosProblem(saveTodos(todos)), [todos])
-
-  useEffect(() => {
-    // Writing an identical value fires no event, so saving this state back cannot make tabs loop.
-    const onStorage = (ev: StorageEvent) => {
-      if (ev.newValue === null) return
-      if (ev.key === SETTINGS_KEY) setSettings(parseSettings(ev.newValue))
-      if (ev.key === TODOS_KEY) setTodos(parseTodos(ev.newValue))
-      const next = ev.key === KEY ? parseState(ev.newValue) : null
-      if (next) dispatch({ type: 'replace', state: next })
-    }
-    window.addEventListener('storage', onStorage)
-    return () => window.removeEventListener('storage', onStorage)
-  }, [])
-
-  useEffect(() => {
-    if (endsAt === undefined) return
-    const worker = new Worker(new URL('./ticker.worker.ts', import.meta.url), { type: 'module' })
-    worker.onmessage = () => {
-      const now = Date.now()
-      redraw()
-      if (now < endsAt) return
-      worker.onmessage = null // Ticks queued behind a blocking dialog must not alert again.
-      dispatch({ type: 'finish', now })
-      alertSessionEnd(nextKind(step), endSound)
-    }
-    return () => worker.terminate()
-  }, [endsAt, step, endSound])
 
   const species = picked ?? state.lastSpecies
   const kind = session ? kindAt(step) : (pickedKind ?? kindAt(step))
@@ -134,16 +85,12 @@ export function App() {
     if (sure) dispatch({ type: 'abandon', now: Date.now() })
   }
 
-  const problems = new Set(
-    [loaded.problem, saveProblem, settingsProblem, todosProblem].filter((p) => p !== null),
-  )
-
   return (
     <main className="app" data-scheme={settings.scheme} data-panel={panelOpen ? 'open' : 'closed'}>
       <Sprites />
       <aside id="panel" className="sidebar" hidden={!panelOpen}>
         <h1>Koidoro</h1>
-        {[...problems].map((problem) => (
+        {problems.map((problem) => (
           <p key={problem} className="notice" role="alert">
             {problem}
           </p>
