@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BrushBar } from './BrushBar'
+import { pastel } from './palette'
 
 const props = {
   count: 23,
@@ -60,5 +61,12 @@ describe('brush bar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
     expect(onUndo).toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Redo' })).toBeDisabled()
+  })
+
+  it('shows each swatch in the garden palette', () => {
+    render(<BrushBar {...props} />)
+    const swatch = screen.getByRole('button', { name: /^Soil/ }).querySelector('.brush-swatch')
+    expect(swatch).toHaveStyle({ background: `#${pastel('#c4a57c').getHexString()}` })
+    expect(swatch).not.toHaveStyle({ background: '#c4a57c' })
   })
 })

@@ -1,4 +1,5 @@
 import { BRUSHES, type Brush, type BrushKind } from './brushes'
+import { pastel } from './palette'
 import { isUnlocked } from './unlocks'
 
 const GROUPS: [BrushKind, string][] = [
@@ -58,7 +59,7 @@ export function BrushBar(props: Props) {
                     <span
                       className="brush-swatch"
                       data-kind={b.kind}
-                      style={{ background: b.color }}
+                      style={{ background: `#${pastel(b.color).getHexString()}` }}
                       aria-hidden="true"
                     />
                     <span aria-hidden="true">{locked ? `at ${b.at}` : b.name}</span>
