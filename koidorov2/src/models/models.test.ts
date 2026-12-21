@@ -1,6 +1,6 @@
 import { Box3, type BufferGeometry, Color, SRGBColorSpace, Vector3 } from 'three'
 import { BRUSHES } from '../brushes'
-import { fieldSpray, Sink } from './detailed'
+import { fieldSpray, Sink, TREE_STYLES } from './detailed'
 import { ATLAS, RECTS, type Shape, uv } from './leaves'
 import { FOOTPRINT, MODEL_IDS, model, tint, treeModel, variants } from './models'
 
@@ -61,11 +61,15 @@ describe('models', () => {
     new Color(1, 1, 1),
   )
 
-  function lightnesses(g: BufferGeometry) {
+  // Broadleaf leaf and blossom cards take raw jx3d colours from level 2, so `cards: false` skips them.
+  function lightnesses(g: BufferGeometry, cards = true) {
     const col = g.getAttribute('color')
+    const uvs = g.getAttribute('uv')
+    const w = uv('white')
     const seen = new Set<string>()
     const out: number[] = []
     for (let i = 0; i < col.count; i++) {
+      if (!cards && (uvs.getX(i) !== w.u0 || uvs.getY(i) !== w.v0)) continue
       const key = `${col.getX(i)},${col.getY(i)},${col.getZ(i)}`
       if (seen.has(key)) continue
       seen.add(key)
@@ -80,15 +84,17 @@ describe('models', () => {
     LEVELS.flatMap((d) => [0, 1, 2, 3].map((stage) => [s, stage, d] as const)),
   )
 
+  const broadleaf = (id: string) => id in TREE_STYLES
+
   it.each(everyModel)('%s at level %i (shape %i) is coloured in the pastel band', (id, d, v) => {
-    for (const l of lightnesses(model(id, d, v))) {
+    for (const l of lightnesses(model(id, d, v), d === 1 || !broadleaf(id))) {
       expect(l).toBeGreaterThanOrEqual(0.45)
       expect(l).toBeLessThanOrEqual(0.9)
     }
   })
 
   it.each(everyTreeStage)('timer %s at stage %i, level %i is in the pastel band', (s, stage, d) => {
-    for (const l of lightnesses(treeModel(s, stage, d))) {
+    for (const l of lightnesses(treeModel(s, stage, d), d === 1 || stage < 2 || !broadleaf(s))) {
       expect(l).toBeGreaterThanOrEqual(0.45)
       expect(l).toBeLessThanOrEqual(0.9)
     }
@@ -170,11 +176,11 @@ describe('models', () => {
 
   it.each([
     ['phuong', ['frond', 'blossom']],
-    ['mai', ['leaf', 'blossom']],
-    ['dao', ['leaf', 'blossom']],
+    ['mai', ['spray', 'blossom']],
+    ['dao', ['spray', 'blossom']],
     ['tre', ['narrow']],
-    ['banglang', ['leaf', 'blossom']],
-    ['da', ['leaf']],
+    ['banglang', ['spray', 'blossom']],
+    ['da', ['spray']],
     ['thong', ['narrow']],
     ['dua', ['narrow']],
   ])('%s at level 5 shows %j', (id, shapes) => {
@@ -505,5 +511,130 @@ describe('leaf cards', () => {
       expect(y).toBeGreaterThanOrEqual(r.y - 1e-3)
       expect(y).toBeLessThanOrEqual(r.y + r.h + 1e-3)
     }
+  })
+})
+
+describe('broadleaf trees', () => {
+  const BROADLEAF = Object.keys(TREE_STYLES) as (keyof typeof TREE_STYLES)[]
+  const w = uv('white')
+  const hsl = (c: Color) => c.getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace)
+
+  type Card = {
+    shape: Shape | undefined
+    base: Vector3
+    foot: Color
+    tip: Color
+    flutter: number[]
+  }
+  // Walks a tree's vertices: solids come in triangles on the white patch, cards in runs of six
+  // (bottom-left, bottom-right, top-right, bottom-left, top-right, top-left).
+  function parts(g: BufferGeometry) {
+    const [pos, col, uvs, flt] = ['position', 'color', 'uv', 'flutter'].map((a) =>
+      g.getAttribute(a),
+    )
+    const bark: Vector3[] = []
+    const cards: Card[] = []
+    const colour = (i: number) => new Color(col.getX(i), col.getY(i), col.getZ(i))
+    for (let i = 0; i < pos.count; ) {
+      if (uvs.getX(i) === w.u0 && uvs.getY(i) === w.v0) {
+        for (let k = i; k < i + 3; k++) bark.push(new Vector3().fromBufferAttribute(pos, k))
+        i += 3
+        continue
+      }
+      const [u, v] = [(uvs.getX(i) + uvs.getX(i + 2)) / 2, (uvs.getY(i) + uvs.getY(i + 2)) / 2]
+      const [x, y] = [u * ATLAS.width, (1 - v) * ATLAS.height]
+      const shape = (Object.keys(RECTS) as Shape[]).find((s) => {
+        const r = RECTS[s]
+        return x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h
+      })
+      cards.push({
+        shape,
+        base: new Vector3()
+          .fromBufferAttribute(pos, i)
+          .add(new Vector3().fromBufferAttribute(pos, i + 1))
+          .multiplyScalar(0.5),
+        foot: colour(i),
+        tip: colour(i + 2),
+        flutter: [0, 1, 2, 3, 4, 5].map((k) => flt.getX(i + k)),
+      })
+      i += 6
+    }
+    return { bark, cards }
+  }
+  const leaves = (cards: Card[]) => cards.filter((c) => c.shape !== 'blossom')
+
+  it('gives a Phượng at level 4 deep green leaves', () => {
+    const ls = leaves(parts(model('phuong', 4)).cards).flatMap((c) => [hsl(c.foot), hsl(c.tip)])
+    expect(ls.some((c) => c.l < 0.45)).toBe(true)
+    for (const c of ls) {
+      expect(c.h * 360).toBeGreaterThan(50)
+      expect(c.h * 360).toBeLessThan(150)
+    }
+  })
+
+  it.each([
+    ['phuong', 5, 30], // red-orange
+    ['mai', 40, 60], // gold
+    ['dao', -30, 10], // pink, either side of red
+    ['banglang', 255, 290], // purple
+  ] as const)('keeps %s blossoms in their hue at level 5', (id, lo, hi) => {
+    const blooms = parts(model(id, 5)).cards.filter((c) => c.shape === 'blossom')
+    expect(blooms.length).toBeGreaterThan(0)
+    for (const c of blooms) {
+      const h = hsl(c.tip).h * 360
+      const hue = h > 180 && lo < 0 ? h - 360 : h
+      expect(hue).toBeGreaterThanOrEqual(lo)
+      expect(hue).toBeLessThanOrEqual(hi)
+    }
+  })
+
+  const levels = (from: number) =>
+    BROADLEAF.flatMap((id) => [2, 3, 4, 5].filter((d) => d >= from).map((d) => [id, d] as const))
+
+  it.each(levels(2))('flares %s roots along the ground at level %i', (id, d) => {
+    const R = TREE_STYLES[id].trunkRadius
+    const bearings = parts(model(id, d))
+      .bark.filter((p) => p.y < 0.06 && Math.hypot(p.x, p.z) > 1.5 * R)
+      .map((p) => Math.atan2(p.z, p.x))
+      .sort((a, b) => a - b)
+    // Count groups of bearings at least 45° apart, wrapping round the circle.
+    const gaps = bearings.map((b, i) =>
+      i ? b - bearings[i - 1] : b + Math.PI * 2 - bearings[bearings.length - 1],
+    )
+    expect(gaps.filter((g) => g >= Math.PI / 4).length).toBeGreaterThanOrEqual(4)
+  })
+
+  it.each(levels(3))('hangs every %s leaf spray from a twig or branch at level %i', (id, d) => {
+    const { bark, cards } = parts(model(id, d))
+    const STEP = 0.08
+    const key = (p: Vector3) => [p.x, p.y, p.z].map((c) => Math.floor(c / STEP))
+    const grid = new Map<string, Vector3[]>()
+    for (const p of bark) {
+      const k = key(p).join()
+      grid.set(k, [...(grid.get(k) ?? []), p])
+    }
+    const near = (p: Vector3) => {
+      const [x, y, z] = key(p)
+      for (let i = -1; i <= 1; i++)
+        for (let j = -1; j <= 1; j++)
+          for (let k = -1; k <= 1; k++)
+            if (grid.get([x + i, y + j, z + k].join())?.some((b) => b.distanceTo(p) <= STEP))
+              return true
+      return false
+    }
+    const sprays = leaves(cards)
+    expect(sprays.length).toBeGreaterThan(0)
+    for (const c of sprays) {
+      expect(near(c.base)).toBe(true)
+      expect(hsl(c.foot).l).toBeLessThan(hsl(c.tip).l)
+    }
+  })
+
+  it('flutters a Phượng crown tip by tip, bases still', () => {
+    const sprays = leaves(parts(model('phuong', 4)).cards)
+    const tops = new Set(sprays.flatMap((c) => [c.flutter[2], c.flutter[4], c.flutter[5]]))
+    expect(tops.size).toBeGreaterThan(1)
+    for (const c of sprays)
+      for (const f of [c.flutter[0], c.flutter[1], c.flutter[3]]) expect(f).toBe(0)
   })
 })
