@@ -4,7 +4,7 @@ import type { State, Tree } from '@/pomo/session'
 import { KEY } from '@/pomo/storage'
 import { App } from './App'
 import type { Point } from './garden'
-import { blankGarden } from './garden'
+import { blankGarden, MAX_ITEMS } from './garden'
 import { GARDEN_KEY, loadGarden, saveGarden } from './garden-store'
 
 const T0 = 1_000_000_000
@@ -185,7 +185,7 @@ describe('edit and view', () => {
 
   it('says when the garden is full', async () => {
     const garden = blankGarden()
-    const items = Array.from({ length: 6000 }, (_, id) => ({
+    const items = Array.from({ length: MAX_ITEMS }, (_, id) => ({
       id,
       brush: 'feather',
       x: 0,

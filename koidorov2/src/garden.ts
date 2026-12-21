@@ -4,7 +4,7 @@ import type { Rand } from './random'
 export const GRID = 64 // cells per side
 export const CELL = 0.5 // metres
 export const HALF = (GRID * CELL) / 2 // the garden spans -HALF..HALF on x and z
-export const MAX_ITEMS = 6000 // shortcut: placeholder until the full-garden check (task 5.5)
+export const MAX_ITEMS = 12_000 // a third of where an M4 drops below 60 fps; see design.md
 
 export type Item = {
   id: number

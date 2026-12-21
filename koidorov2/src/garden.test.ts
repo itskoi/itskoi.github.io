@@ -155,6 +155,10 @@ describe('select', () => {
 })
 
 describe('item cap', () => {
+  it('is 12,000, set by the full-garden check', () => {
+    expect(MAX_ITEMS).toBe(12_000)
+  })
+
   it('places what fits and says the garden is full', () => {
     let g = blankGarden()
     g = { ...g, items: Array.from({ length: MAX_ITEMS - 3 }, (_, id) => ({ ...stub, id })) }

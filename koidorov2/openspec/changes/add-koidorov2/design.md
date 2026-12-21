@@ -43,6 +43,10 @@ v1 lives in `../src/pomo/`, mounted by `../pomo/index.html` as a second Vite ent
 - [Two tabs or both apps writing `koidoro.state`] → same as v1 across tabs today; storage events keep them in step.
 - [Stylized plants may not look good enough] → review on screen after the models land, before tuning.
 
+## Measurement (task 5.5)
+
+A seeded garden of mixed plants with a tree or decoration every 40 items, 1400×900 page, 2× pixels, Chromium on an Apple M4 (Metal): 60 fps at 2,000–20,000 items, 50 fps at 40,000, and at 80,000 the save no longer fits in localStorage (about 40 bytes an item). Chromium's software renderer (no GPU) manages 13 fps at 2,000, so a machine without a GPU will struggle at any size. The cap is 12,000: a third of where the M4 slows, leaving room for weaker integrated GPUs, and about 500 KB saved.
+
 ## Migration Plan
 
 None. v2 is a new page with its own garden key. Rollback is removing the Vite entry.
