@@ -34,7 +34,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 - [x] 6.1 Run `bun run check`, `bun run lint`, `bun run test` and `bun run test:e2e tests/e2e/koidorov2.spec.ts`. Verify all pass
 - [x] 6.2 With a throwaway Playwright script (not committed), read the fps in Chromium on the M4 (1400×900, 2× pixels) for the demo garden at each level and for the full garden (12,000 items, every cell Grass) at level 1. If the demo garden is under 60 fps at `DEFAULT_DETAIL` or under 30 fps at level 5, lower `SPRAYS_PER_CELL` (or `DEFAULT_DETAIL`) and re-read. Record the numbers under a Measurement heading in `design.md`. Verify that `detail.test.ts` still asserts the chosen default (garden-detail: Smooth at the default level)
-- [ ] 6.3 Show the user a level-5 screenshot of a demo garden (a lawn with Phượng, Mai, Đào and Đa) beside jx3d's grass and trees. Tune counts, gains and flutter amounts (constants only) until approved. Verify by **the user's approval**, recorded as a `chore(koidorov2): grass and trees approved` commit (Grass and trees match jx3d)
+- [x] 6.3 Show the user a level-5 screenshot of a demo garden (a lawn with Phượng, Mai, Đào and Đa) beside jx3d's grass and trees. Tune counts, gains and flutter amounts (constants only) until approved. Verify by **the user's approval**, recorded as a `chore(koidorov2): grass and trees approved` commit (Grass and trees match jx3d)
 
 ## Workflow follow-up
 
