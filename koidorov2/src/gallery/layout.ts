@@ -21,7 +21,22 @@ export function galleryLayout(brushes: readonly Brush[] = BRUSHES): {
   garden: Garden
   labels: Label[]
 } {
-  const rows = ROWS.map((kind) => brushes.filter((b) => b.kind === kind)).filter((r) => r.length)
+  // A kind too wide for the garden carries on in another row of its own.
+  const rows: Brush[][] = []
+  for (const kind of ROWS) {
+    let row: Brush[] = []
+    let width = 0
+    for (const b of brushes.filter((b) => b.kind === kind)) {
+      const w = footprint(b).radius * 2 + (row.length ? GAP : 0)
+      if (row.length && width + w > 2 * HALF - 2 * GAP) {
+        rows.push(row)
+        ;[row, width] = [[], 0]
+      }
+      width += row.length ? w : footprint(b).radius * 2
+      row.push(b)
+    }
+    if (row.length) rows.push(row)
+  }
   const reach = (row: readonly Brush[]) => Math.max(...row.map((b) => footprint(b).radius))
   const placed: { b: Brush; x: number; z: number }[] = []
   let z = 0

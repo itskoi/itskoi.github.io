@@ -110,6 +110,19 @@ describe('picking a tree', () => {
     await user.click(screen.getByRole('button', { name: 'Start Work' }))
     expect((JSON.parse(localStorage.getItem(KEY) as string) as State).session?.species).toBe('mai')
   })
+
+  it('offers Thông at 36 sessions, but not the trees after it, and grows it', async () => {
+    withSessions(36)
+    const { user } = setup()
+    const names = within(picker())
+      .getAllByRole('button')
+      .map((b) => b.textContent)
+    expect(names).toContain('Thông')
+    for (const later of ['Bằng lăng', 'Dừa', 'Đa']) expect(names).not.toContain(later)
+    await user.click(within(picker()).getByRole('button', { name: 'Thông' }))
+    await user.click(screen.getByRole('button', { name: 'Start Work' }))
+    expect(screen.getByTestId('growing')).toHaveTextContent('thong 0')
+  })
 })
 
 describe('growing tree', () => {
@@ -131,7 +144,7 @@ describe('progress', () => {
   })
 
   it('says when everything is unlocked', () => {
-    withSessions(30)
+    withSessions(52)
     setup()
     expect(screen.getByText(/Every brush is unlocked/)).toBeInTheDocument()
   })

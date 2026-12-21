@@ -17,7 +17,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Species } from '@/pomo/session'
 import { pastel } from '../palette'
 import { mulberry32 } from '../random'
-import { at, bamboo as bambooClump, PLANTS, Sink, TREE_STYLES, tree } from './detailed'
+import { at, bamboo as bambooClump, PLANTS, palm, pine, Sink, TREE_STYLES, tree } from './detailed'
 
 type Part = { geometry: BufferGeometry; color: string }
 type Place = {
@@ -174,12 +174,53 @@ const crown = (o: {
 }
 
 const TREES: Record<
-  'phuong' | 'mai' | 'dao',
+  'phuong' | 'mai' | 'dao' | 'banglang' | 'da',
   { top: string; under: string; bark: string; w: number; h: number; trunk: number }
 > = {
   phuong: { top: '#d9533b', under: '#5f8a3e', bark: '#7a5636', w: 1.9, h: 0.9, trunk: 2.3 },
   mai: { top: '#f0c040', under: '#c4921f', bark: '#5b3e26', w: 1.2, h: 1.0, trunk: 1.4 },
   dao: { top: '#f2a7bb', under: '#c9718b', bark: '#5b3e26', w: 1.3, h: 1.05, trunk: 1.5 },
+  banglang: { top: '#b68fd8', under: '#6f9a45', bark: '#5b3e26', w: 1.4, h: 1.0, trunk: 1.6 },
+  da: { top: '#5f8a3e', under: '#4f7a35', bark: '#6b5a48', w: 2.6, h: 1.0, trunk: 2.0 },
+}
+
+// Low-poly Thông: three stacked cones on a short trunk.
+const pineDraft = (): Part[] => [
+  trunk(1.2, 0.14, '#55443a'),
+  placed(new ConeGeometry(1.2, 1.8, 6), '#4a7544', { y: 1.6 }),
+  placed(new ConeGeometry(0.95, 1.6, 6), '#52804a', { y: 2.6 }),
+  placed(new ConeGeometry(0.65, 1.4, 6), '#5c8a52', { y: 3.6 }),
+]
+
+// Low-poly Dừa: a leaning trunk with flat fronds fanned out from its top.
+function palmDraft(): Part[] {
+  const lean = 0.15
+  const top = new Vector3(-Math.sin(lean) * 4, Math.cos(lean) * 4, 0)
+  const parts = [
+    placed(new CylinderGeometry(0.1, 0.14, 4, 6), '#8a7a62', {
+      x: top.x / 2,
+      y: top.y / 2 + 0.03,
+      rz: lean,
+    }),
+  ]
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2
+    const rz = 1.9
+    const dir = new Vector3(-Math.sin(rz) * Math.cos(a), Math.cos(rz), Math.sin(rz) * Math.sin(a))
+    const at = top.clone().addScaledVector(dir, 0.9)
+    parts.push(
+      placed(new ConeGeometry(0.25, 1.8, 4), '#7fae5e', {
+        x: at.x,
+        y: at.y,
+        z: at.z,
+        ry: a,
+        rz,
+        sx: 1,
+        sz: 0.25,
+      }),
+    )
+  }
+  return parts
 }
 
 function bamboo(seed: number) {
@@ -212,7 +253,10 @@ function bamboo(seed: number) {
 
 function matureTree(species: Species): Part[] {
   if (species === 'tre') return bamboo(4)
-  const t = TREES[species as keyof typeof TREES]
+  if (species === 'thong') return pineDraft()
+  if (species === 'dua') return palmDraft()
+  // A v1 species with no v2 model yet grows as a Phượng rather than failing.
+  const t = TREES[species as keyof typeof TREES] ?? TREES.phuong
   return [
     trunk(t.trunk, 0.14, t.bark),
     ...crown({ y: t.trunk + t.h * 0.4, w: t.w, h: t.h, top: t.top, under: t.under, seed: 9 }),
@@ -231,7 +275,10 @@ export function treeModel(species: Species, stage: number, detail = 1): BufferGe
       placed(new IcosahedronGeometry(0.09, 0), '#7fa362', { x: 0.07, y: 0.42, sy: 0.5 }),
       placed(new IcosahedronGeometry(0.08, 0), '#7fa362', { x: -0.06, y: 0.36, sy: 0.5 }),
     ])
-  const g = detail === 1 ? build(matureTree(species)) : model(species, detail)
+  const g =
+    detail === 1
+      ? build(matureTree(species))
+      : model(MODEL_IDS.includes(species) ? species : 'phuong', detail)
   if (stage === 2) g.scale(0.5, 0.5, 0.5)
   return g
 }
@@ -283,6 +330,10 @@ const BUILDERS: Record<string, (detail: number) => Part[]> = {
   mai: () => matureTree('mai'),
   dao: () => matureTree('dao'),
   tre: () => matureTree('tre'),
+  banglang: () => matureTree('banglang'),
+  da: () => matureTree('da'),
+  thong: () => matureTree('thong'),
+  dua: () => matureTree('dua'),
   rocks: (d) => [
     placed(new DodecahedronGeometry(0.4, at(d, [0, 0, 1, 1, 2])), '#a9aa9f', { y: 0.27, sy: 0.65 }),
     placed(new DodecahedronGeometry(0.26, at(d, [0, 0, 1, 1, 2])), '#8b8c82', {
@@ -373,15 +424,21 @@ export const FOOTPRINT: Record<string, { radius: number; height: number }> = {
   mai: { radius: 2.3, height: 4.2 },
   dao: { radius: 2.3, height: 4.2 },
   tre: { radius: 1.5, height: 5 },
+  banglang: { radius: 2.5, height: 4.5 },
+  da: { radius: 3.5, height: 5.2 },
+  thong: { radius: 1.7, height: 5.5 },
+  dua: { radius: 2.8, height: 5.6 },
   rocks: { radius: 0.8, height: 0.6 },
   lantern: { radius: 0.4, height: 1.4 },
   bench: { radius: 0.8, height: 0.95 },
   corgi: { radius: 0.6, height: 0.6 },
 }
 
+const TREE_IDS = ['phuong', 'mai', 'dao', 'tre', 'banglang', 'da', 'thong', 'dua']
+
 // Trees past level 1 come in a few shapes, picked per item by its seed.
 export const variants = (id: string, detail: number) =>
-  detail > 1 && ['phuong', 'mai', 'dao', 'tre'].includes(id) ? 4 : 1
+  detail > 1 && TREE_IDS.includes(id) ? 4 : 1
 export const variantOf = (id: string, seed: number, detail: number) => seed % variants(id, detail)
 
 // Level 1 is the original low-poly model; above it, models carry texture coordinates into
@@ -390,6 +447,8 @@ export function model(id: string, detail = 1, variant = 0): BufferGeometry {
   if (detail === 1) return build(BUILDERS[id](1))
   if (id in TREE_STYLES) return tree(TREE_STYLES[id as keyof typeof TREE_STYLES], detail, variant)
   if (id === 'tre') return bambooClump(detail, variant)
+  if (id === 'thong') return pine(detail, variant)
+  if (id === 'dua') return palm(detail, variant)
   if (id in PLANTS) return PLANTS[id](detail)
   const sink = new Sink()
   for (const part of BUILDERS[id](detail)) sink.solid(part.geometry, part.color)

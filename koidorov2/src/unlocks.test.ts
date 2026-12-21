@@ -36,6 +36,10 @@ describe('milestones', () => {
       Bench: 25,
       'Fountain grass': 27,
       Tre: 30,
+      Thông: 36,
+      'Bằng lăng': 42,
+      Dừa: 48,
+      Đa: 52,
     })
   })
 
@@ -73,7 +77,7 @@ describe('progress', () => {
   })
 
   it('has none once everything is unlocked', () => {
-    expect(nextUnlock(30)).toBeNull()
+    expect(nextUnlock(52)).toBeNull()
   })
 
   it('lists what a session crossed', () => {

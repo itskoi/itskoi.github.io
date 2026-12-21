@@ -24,7 +24,7 @@ describe('brush bar', () => {
     for (const name of ['Ground', 'Plants', 'Trees', 'Decorations', 'Animals', 'Tools'])
       expect(screen.getByRole('group', { name })).toBeInTheDocument()
     const trees = screen.getByRole('group', { name: 'Trees' })
-    expect(within(trees).getAllByRole('button')).toHaveLength(4)
+    expect(within(trees).getAllByRole('button')).toHaveLength(8)
   })
 
   it('disables locked brushes and says when they unlock', async () => {

@@ -37,6 +37,17 @@ export const BRUSHES: readonly Brush[] = [
   { id: 'bench', name: 'Bench', kind: 'decoration', at: 25, color: '#9a7048' },
   { id: 'fountain', name: 'Fountain grass', kind: 'plant', at: 27, color: '#b9a27a' },
   { id: 'tre', name: 'Tre', kind: 'tree', species: 'tre', at: 30, color: '#7fa04e' },
+  { id: 'thong', name: 'Thông', kind: 'tree', species: 'thong', at: 36, color: '#4a7544' },
+  {
+    id: 'banglang',
+    name: 'Bằng lăng',
+    kind: 'tree',
+    species: 'banglang',
+    at: 42,
+    color: '#a874d6',
+  },
+  { id: 'dua', name: 'Dừa', kind: 'tree', species: 'dua', at: 48, color: '#7fae5e' },
+  { id: 'da', name: 'Đa', kind: 'tree', species: 'da', at: 52, color: '#4f7a35' },
 ]
 
 const BY_ID = new Map(BRUSHES.map((b) => [b.id, b]))

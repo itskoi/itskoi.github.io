@@ -130,7 +130,7 @@ describe('models', () => {
     expect(cards('allium', 4)).toBeGreaterThan(cards('allium', 2))
   })
 
-  const SPECIES = ['phuong', 'mai', 'dao', 'tre']
+  const SPECIES = ['phuong', 'mai', 'dao', 'tre', 'banglang', 'da', 'thong', 'dua']
 
   function shapesUsed(id: string, d: number) {
     const uvs = model(id, d).getAttribute('uv')
@@ -164,6 +164,10 @@ describe('models', () => {
     ['mai', ['leaf', 'blossom']],
     ['dao', ['leaf', 'blossom']],
     ['tre', ['narrow']],
+    ['banglang', ['leaf', 'blossom']],
+    ['da', ['leaf']],
+    ['thong', ['narrow']],
+    ['dua', ['narrow']],
   ])('%s at level 5 shows %j', (id, shapes) => {
     const used = shapesUsed(id, 5)
     for (const s of shapes) expect(used.has(s as Shape)).toBe(true)
@@ -211,7 +215,7 @@ describe('models', () => {
   function solidVertices(g: BufferGeometry) {
     const [pos, nor, col, uvs] = ['position', 'normal', 'color', 'uv'].map((a) => g.getAttribute(a))
     const w = uv('white')
-    const out: { y: number; l: number; n: Vector3 }[] = []
+    const out: { y: number; l: number; n: Vector3; p: Vector3 }[] = []
     for (let i = 0; i < pos.count; i++)
       if (uvs.getX(i) === w.u0 && uvs.getY(i) === w.v0)
         out.push({
@@ -221,6 +225,7 @@ describe('models', () => {
             SRGBColorSpace,
           ).l,
           n: new Vector3(nor.getX(i), nor.getY(i), nor.getZ(i)),
+          p: new Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)),
         })
     return out
   }
@@ -248,6 +253,70 @@ describe('models', () => {
     },
   )
 
+  const hslOf = (g: BufferGeometry, i: number) => {
+    const col = g.getAttribute('color')
+    return new Color(col.getX(i), col.getY(i), col.getZ(i)).getHSL(
+      { h: 0, s: 0, l: 0 },
+      SRGBColorSpace,
+    )
+  }
+
+  it('gives Bằng lăng purple blossoms', () => {
+    const g = model('banglang', 5)
+    let purple = 0
+    for (let i = 0; i < g.getAttribute('color').count; i++) {
+      const c = hslOf(g, i)
+      if (c.h * 360 > 255 && c.h * 360 < 300 && c.s > 0.2) purple++
+    }
+    expect(purple).toBeGreaterThan(100)
+  })
+
+  it('grows a v1 tree with no v2 model as a Phượng instead of failing', () => {
+    expect(() => treeModel('chuoi', 3, 1)).not.toThrow()
+    expect(() => treeModel('bang', 3, 4)).not.toThrow()
+  })
+
+  it('hangs Đa roots from its outer branches down toward the ground', () => {
+    const roots = solidVertices(model('da', 3)).filter(
+      (v) => v.y < 1 && Math.hypot(v.p.x, v.p.z) > 1.5,
+    )
+    expect(roots.length).toBeGreaterThan(0)
+  })
+
+  it('draws Thông as a narrow cone, widest low down', () => {
+    const pos = model('thong', 4).getAttribute('position')
+    const top = new Box3().setFromBufferAttribute(pos as never).max.y
+    const bands = Array.from({ length: 20 }, () => 0)
+    for (let i = 0; i < pos.count; i++) {
+      const b = Math.min(19, Math.floor((pos.getY(i) / top) * 20))
+      bands[b] = Math.max(bands[b], Math.hypot(pos.getX(i), pos.getZ(i)))
+    }
+    const widest = bands.indexOf(Math.max(...bands))
+    expect(widest).toBeLessThan(10)
+    expect(bands[17]).toBeLessThan(bands[widest] / 2)
+  })
+
+  it('curves the Dừa trunk and droops its fronds', () => {
+    // At level 2 the only solids are the trunk, so its centre can be followed up.
+    const trunk = solidVertices(model('dua', 2))
+    const top = Math.max(...trunk.map((v) => v.y))
+    const centre = (lo: number, hi: number) => {
+      const vs = trunk.filter((v) => v.y >= lo && v.y <= hi)
+      return vs.reduce((c, v) => c.add(v.p.clone().setY(0)), new Vector3()).divideScalar(vs.length)
+    }
+    const foot = centre(0, 0.3)
+    const head = centre(top - 0.3, top)
+    const middle = centre(top / 2 - 0.15, top / 2 + 0.15)
+    expect(head.distanceTo(foot)).toBeGreaterThan(0.3)
+    expect(middle.distanceTo(foot)).toBeLessThan(head.distanceTo(foot) / 2)
+    const pos = model('dua', 3).getAttribute('position')
+    const box = new Box3().setFromBufferAttribute(pos as never)
+    let low = 0
+    for (let i = 0; i < pos.count; i++)
+      if (pos.getY(i) < box.max.y - 0.5 && Math.hypot(pos.getX(i), pos.getZ(i)) > 1) low++
+    expect(low).toBeGreaterThan(0)
+  })
+
   it('keeps the low-poly draft at level 1', () => {
     const counts = Object.fromEntries([
       ...MODEL_IDS.map((id) => [id, model(id).getAttribute('position').count]),
@@ -261,14 +330,29 @@ describe('models', () => {
     expect(counts).toMatchInlineSnapshot(`
       {
         "allium": 300,
+        "banglang": 372,
+        "banglang@0": 168,
+        "banglang@1": 168,
+        "banglang@2": 372,
+        "banglang@3": 372,
         "bench": 216,
         "cone": 168,
         "corgi": 396,
+        "da": 372,
+        "da@0": 168,
+        "da@1": 168,
+        "da@2": 372,
+        "da@3": 372,
         "dao": 372,
         "dao@0": 168,
         "dao@1": 168,
         "dao@2": 372,
         "dao@3": 372,
+        "dua": 216,
+        "dua@0": 168,
+        "dua@1": 168,
+        "dua@2": 216,
+        "dua@3": 216,
         "feather": 504,
         "fescue": 96,
         "fountain": 504,
@@ -284,6 +368,11 @@ describe('models', () => {
         "phuong@2": 372,
         "phuong@3": 372,
         "rocks": 324,
+        "thong": 180,
+        "thong@0": 168,
+        "thong@1": 168,
+        "thong@2": 180,
+        "thong@3": 180,
         "tre": 630,
         "tre@0": 168,
         "tre@1": 168,

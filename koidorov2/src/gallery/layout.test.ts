@@ -41,19 +41,26 @@ describe('gallery layout', () => {
     expect(more.labels.map((l) => l.name)).toContain('Fake tree')
   })
 
-  it('groups rows by kind from front to back, in brush order within a row', () => {
-    const rows = ORDER.map((kind) => labels.filter((l) => brush(l.id).kind === kind))
-    for (const row of rows) {
-      expect(new Set(row.map((l) => l.z)).size).toBe(1)
-      const xs = row.map((l) => l.x)
-      expect(xs).toEqual([...xs].sort((a, b) => a - b))
-      expect(row.map((l) => l.id)).toEqual(
-        SHOWN.filter((b) => b.kind === brush(row[0].id).kind).map((b) => b.id),
+  it('groups rows by kind from front to back, in brush order reading row by row', () => {
+    const groups = ORDER.map((kind) => labels.filter((l) => brush(l.id).kind === kind))
+    for (const group of groups) {
+      // The camera looks from +z: read the front row first, then each row left to right.
+      const read = [...group].sort((a, b) => b.z - a.z || a.x - b.x)
+      expect(read.map((l) => l.id)).toEqual(
+        SHOWN.filter((b) => b.kind === brush(group[0].id).kind).map((b) => b.id),
       )
     }
-    // The camera looks from +z, so the front row has the largest z.
-    const zs = rows.map((r) => r[0].z)
-    expect(zs).toEqual([...zs].sort((a, b) => b - a))
+    for (let k = 1; k < groups.length; k++)
+      expect(Math.min(...groups[k - 1].map((l) => l.z))).toBeGreaterThan(
+        Math.max(...groups[k].map((l) => l.z)),
+      )
+  })
+
+  it('wraps the eight trees into more than one row, all inside the garden', () => {
+    const trees = labels.filter((l) => brush(l.id).kind === 'tree')
+    expect(trees).toHaveLength(8)
+    expect(new Set(trees.map((l) => l.z)).size).toBeGreaterThan(1)
+    for (const t of trees) expect(Math.abs(t.x) + radius(t.id)).toBeLessThan(HALF)
   })
 
   it('never overlaps two footprints, and keeps everything inside the garden', () => {

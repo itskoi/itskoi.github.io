@@ -5,6 +5,7 @@ import {
   CylinderGeometry,
   Float32BufferAttribute,
   BufferGeometry as Geometry,
+  IcosahedronGeometry,
   Quaternion,
   Vector3,
 } from 'three'
@@ -210,9 +211,10 @@ type TreeStyle = {
   bloom: Shape
   bloomColors: string[]
   bloomShare: Levels<number>
+  roots?: Levels<number> // aerial roots hanging from the outer branches
 }
 
-export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao', TreeStyle> = {
+export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao' | 'banglang' | 'da', TreeStyle> = {
   phuong: {
     reach: 2.0,
     trunk: 1.6,
@@ -255,6 +257,35 @@ export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao', TreeStyle> = {
     bloomColors: ['#f2a7bb', '#ee93ab', '#f7bfcd'],
     bloomShare: [0, 0.45, 0.5, 0.55, 0.55],
   },
+  banglang: {
+    reach: 1.5,
+    trunk: 1.5,
+    trunkRadius: 0.12,
+    spread: 0.8,
+    lift: 0.35,
+    ratio: 0.7,
+    bark: '#5a4636',
+    leaf: 'leaf',
+    leafColors: ['#5f8a3a', '#6f9a42', '#4f7a32'],
+    bloom: 'blossom',
+    bloomColors: ['#a874d6', '#9560c8', '#bd8fe2'],
+    bloomShare: [0, 0.4, 0.45, 0.5, 0.5],
+  },
+  da: {
+    reach: 2.2,
+    trunk: 1.5,
+    trunkRadius: 0.26,
+    spread: 1.0,
+    lift: 0.15,
+    ratio: 0.72,
+    bark: '#5e4e40',
+    leaf: 'leaf',
+    leafColors: ['#3f6a2c', '#4f7a35', '#456f30', '#5a8640'],
+    bloom: 'leaf',
+    bloomColors: ['#4f7a35'],
+    bloomShare: [0, 0, 0, 0, 0],
+    roots: [0, 4, 8, 12, 16],
+  },
 }
 
 export const TREE_LEAVES: Levels<number> = [0, 400, 1200, 2500, 3000]
@@ -271,6 +302,7 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
   const depth = at(detail, SPLITS)
   const sides = at(detail, LIMB_SIDES)
   const tips: { from: Vector3; to: Vector3 }[] = []
+  const forks: Vector3[] = []
   // The first split's length, so the crown reaches the same size at every depth.
   const first = (style.reach * (1 - style.ratio)) / (1 - style.ratio ** depth)
 
@@ -281,6 +313,7 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
       tips.push({ from, to })
       return
     }
+    if (d < depth) forks.push(to)
     const n = d === depth ? 3 : rand() < 0.4 ? 3 : 2
     const p1 = new Vector3().crossVectors(dir, Math.abs(dir.y) < 0.9 ? UP : new Vector3(1, 0, 0))
     p1.normalize()
@@ -302,6 +335,16 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
   const lean = new Vector3((rand() - 0.5) * 0.12, 1, (rand() - 0.5) * 0.12).normalize()
   // Started a touch above the ground so the leaning trunk's rim never dips below it.
   grow(new Vector3(0, style.trunkRadius * 0.2, 0), lean, style.trunk, style.trunkRadius, depth)
+
+  // Aerial roots drop from the outermost forks, so they hang clear of the trunk.
+  const roots = style.roots ? at(detail, style.roots) : 0
+  const outward = forks.sort((a, b) => Math.hypot(b.x, b.z) - Math.hypot(a.x, a.z))
+  for (let i = 0; i < roots && outward.length > 0; i++) {
+    const top = outward[i % outward.length]
+    const jitter = new Vector3((rand() - 0.5) * 0.3, 0, (rand() - 0.5) * 0.3)
+    const start = top.clone().add(jitter)
+    limb(sink, start, start.clone().setY(0.2), 0.022, 0.016, sides, bark)
+  }
 
   const centre = tips.reduce((c, t) => c.add(t.to), new Vector3()).divideScalar(tips.length)
   centre.y -= 0.35
@@ -402,6 +445,182 @@ export function bamboo(detail: number, variant: number): BufferGeometry {
       sink.card({ at: p, up, side, width: s * 0.7, height: s, shape: 'narrow', color, normal: out })
     }
   }
+  return sink.geometry()
+}
+
+// Thông: a tapering trunk with tiers of down-angled branches that shorten toward the top,
+// each covered in narrow needle cards.
+export function pine(detail: number, variant: number): BufferGeometry {
+  const rand = mulberry32(3000 + variant * 53 + detail)
+  const sink = new Sink()
+  const sides = at(detail, LIMB_SIDES)
+  const bark = new Color('#55443a')
+  const height = 4.4 + rand() * 0.5
+  const lean = new Vector3((rand() - 0.5) * 0.1, 0, (rand() - 0.5) * 0.1)
+  const axis = (y: number) => new Vector3(lean.x * y, y, lean.z * y)
+  const pieces = 6
+  for (let k = 0; k < pieces; k++) {
+    const [y0, y1] = [(height * k) / pieces, (height * (k + 1)) / pieces]
+    const r = (y: number) => 0.15 * (1 - (y / height) * 0.85)
+    limb(sink, axis(y0 + 0.02), axis(y1), r(y0), r(y1), sides, bark, detail >= GROOVES_FROM)
+  }
+  const tiers = at(detail, [0, 5, 7, 9, 11])
+  const perTier = at(detail, [0, 5, 6, 7, 8])
+  const needles = at(detail, [0, 5, 7, 9, 11])
+  const greens = ['#3f6a3a', '#4a7544', '#365f33', '#52804a']
+  const lowest = 0.9
+  for (let t = 0; t < tiers; t++) {
+    const y = lowest + ((height - 0.5 - lowest) * t) / tiers
+    const up = (y - lowest) / (height - lowest)
+    const length = 0.15 + 1.0 * (1 - up) ** 0.9
+    const az0 = rand() * Math.PI * 2
+    for (let b = 0; b < perTier; b++) {
+      const az = az0 + (b / perTier) * Math.PI * 2 + (rand() - 0.5) * 0.4
+      const dir = new Vector3(Math.cos(az), -0.25 - rand() * 0.1, Math.sin(az)).normalize()
+      const from = axis(y)
+      const to = from.clone().addScaledVector(dir, length * (0.85 + rand() * 0.3))
+      limb(sink, from, to, 0.03, 0.012, sides, bark)
+      const out = new Vector3(Math.cos(az), 0.35, Math.sin(az)).normalize()
+      for (let n = 0; n < needles; n++) {
+        const p = from.clone().lerp(to, 0.25 + (0.75 * (n + rand())) / needles)
+        const cardUp = dir
+          .clone()
+          .addScaledVector(randomUnit(rand), 0.5)
+          .add(new Vector3(0, 0.25, 0))
+          .normalize()
+        const side = new Vector3().crossVectors(cardUp, randomUnit(rand)).normalize()
+        const s = 0.32 * (0.8 + rand() * 0.4) * (0.7 + 0.3 * (1 - up))
+        const lit = 0.75 + 0.35 * up
+        const color = shade(greens[Math.floor(rand() * greens.length)], lit * (0.9 + rand() * 0.2))
+        sink.card({
+          at: p,
+          up: cardUp,
+          side,
+          width: s * 0.6,
+          height: s,
+          shape: 'narrow',
+          color,
+          normal: out,
+        })
+      }
+    }
+  }
+  // The leader: a tuft of needles standing up from the very top.
+  for (let n = 0; n < needles; n++) {
+    const cardUp = UP.clone().addScaledVector(randomUnit(rand), 0.4).normalize()
+    const side = new Vector3().crossVectors(cardUp, randomUnit(rand)).normalize()
+    sink.card({
+      at: axis(height - 0.5),
+      up: cardUp,
+      side,
+      width: 0.18,
+      height: 0.4,
+      shape: 'narrow',
+      color: shade(greens[n % greens.length], 1.05),
+      normal: cardUp,
+    })
+  }
+  return sink.geometry()
+}
+
+// Dừa: a curved, ringed trunk under a crown of long fronds that arch out and droop.
+export function palm(detail: number, variant: number): BufferGeometry {
+  const rand = mulberry32(4000 + variant * 71 + detail)
+  const sink = new Sink()
+  const sides = at(detail, LIMB_SIDES)
+  const trunk = new Color('#8a7a62')
+  const az = rand() * Math.PI * 2
+  const lean = new Vector3(Math.cos(az), 0, Math.sin(az))
+  const height = 4.1 + rand() * 0.4
+  const offset = 0.45 + rand() * 0.25
+  // A quadratic curve: straight up at the foot, leaning out toward the top.
+  const at01 = (t: number) => new Vector3().addScaledVector(lean, offset * t * t).setY(height * t)
+  const segments = at(detail, [0, 8, 10, 12, 14])
+  for (let k = 0; k < segments; k++) {
+    const [t0, t1] = [k / segments, (k + 1) / segments]
+    const r = (t: number) => 0.15 - t * 0.05
+    const from = at01(t0).setY(Math.max(0.02, height * t0))
+    limb(sink, from, at01(t1), r(t0), r(t1), sides, trunk)
+    if (detail >= 3 && k > 0)
+      sink.solid(
+        new CylinderGeometry(r(t0) * 1.12, r(t0) * 1.12, 0.03, sides).translate(
+          from.x,
+          from.y,
+          from.z,
+        ),
+        shade('#6f6250', 1),
+      )
+  }
+  const top = at01(1)
+  const fronds = at(detail, [0, 8, 10, 12, 14])
+  const leaflets = at(detail, [0, 0, 10, 14, 18])
+  const length = 1.55
+  const greens = ['#6f9e4e', '#7fae5e', '#5f8e44']
+  for (let f = 0; f < fronds; f++) {
+    const a = (f / fronds) * Math.PI * 2 + (rand() - 0.5) * 0.3
+    const out = new Vector3(Math.cos(a), 0, Math.sin(a))
+    const side = new Vector3(-out.z, 0, out.x)
+    const len = length * (0.85 + rand() * 0.25)
+    const color = shade(greens[f % greens.length], 0.9 + rand() * 0.2)
+    // The spine rises a little, then droops well below the crown.
+    const spine = (t: number) =>
+      top
+        .clone()
+        .addScaledVector(out, len * t)
+        .add(new Vector3(0, len * (0.35 * t - 0.9 * t * t), 0))
+    if (leaflets === 0) {
+      sink.card({
+        at: top,
+        up: spine(1).sub(top).normalize(),
+        side,
+        width: 0.6,
+        height: len,
+        shape: 'frond',
+        color,
+        normal: UP.clone().addScaledVector(out, 0.4).normalize(),
+      })
+      continue
+    }
+    for (let k = 0; k < 4; k++)
+      limb(sink, spine(k / 4), spine((k + 1) / 4), 0.022, 0.012, sides, color)
+    for (let n = 0; n < leaflets; n++) {
+      const t = 0.12 + (0.85 * (n + 0.5)) / leaflets
+      const p = spine(t)
+      const tangent = spine(Math.min(1, t + 0.05))
+        .sub(p)
+        .normalize()
+      for (const s of [-1, 1]) {
+        const up = side
+          .clone()
+          .multiplyScalar(s)
+          .addScaledVector(tangent, 0.5)
+          .add(new Vector3(0, -0.35, 0))
+          .normalize()
+        sink.card({
+          at: p,
+          up,
+          side: tangent,
+          width: 0.1,
+          height: 0.5 * (1 - 0.45 * t),
+          shape: 'narrow',
+          color,
+          normal: UP.clone().addScaledVector(out, 0.3).normalize(),
+        })
+      }
+    }
+  }
+  if (detail >= 3)
+    for (let c = 0; c < 4; c++) {
+      const a = (c / 4) * Math.PI * 2 + rand()
+      sink.solid(
+        new IcosahedronGeometry(0.1, 1).translate(
+          top.x + Math.cos(a) * 0.14,
+          top.y - 0.16,
+          top.z + Math.sin(a) * 0.14,
+        ),
+        '#9a7f50',
+      )
+    }
   return sink.geometry()
 }
 
