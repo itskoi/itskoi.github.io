@@ -144,6 +144,9 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   const renderer = new WebGLRenderer({ canvas, antialias: true })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   renderer.shadowMap.type = PCFSoftShadowMap
+  // The sun and everything that casts stand still, so the shadow map is drawn only when the garden
+  // or the level changes; leaves swaying in it is not worth a second full pass every frame.
+  renderer.shadowMap.autoUpdate = false
   const scene = new Scene()
   scene.background = new Color('#dfe9e4')
   scene.fog = new Fog('#dfe9e4', 45, 90)
@@ -317,7 +320,9 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     const groups = new Map<string, Item[]>()
     for (const i of items) {
       const k = key(i.brush, variantOf(i.brush, i.seed, detail))
-      groups.set(k, [...(groups.get(k) ?? []), i])
+      const list = groups.get(k)
+      if (list) list.push(i)
+      else groups.set(k, [i])
     }
     for (const [k, geometry] of geometries) {
       const id = k.slice(0, k.indexOf(':'))
@@ -333,7 +338,8 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
         if (!material) continue
         mesh = new InstancedMesh(geometry, material.look, capacity)
         if (material.depth) mesh.customDepthMaterial = material.depth
-        mesh.castShadow = true
+        // Plants are too low to throw a shadow worth drawing; animals walk, and the map is not redrawn as they do.
+        mesh.castShadow = brush(id).kind === 'tree' || brush(id).kind === 'decoration'
         mesh.receiveShadow = true
         mesh.frustumCulled = false
         meshes.set(k, mesh)
@@ -360,7 +366,10 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     const itemsChanged = prev?.garden.items !== next.garden.items
     if (relevel || prev?.garden.ground !== next.garden.ground || (itemsChanged && detail >= 3))
       paintGround(next)
-    if (relevel || itemsChanged) setItems(next.garden.items)
+    if (relevel || itemsChanged) {
+      setItems(next.garden.items)
+      renderer.shadowMap.needsUpdate = true
+    }
     if (relevel || prev?.garden.ground !== next.garden.ground) paintField(next)
     const edit = next.mode === 'edit'
     const paints = painting(next)
