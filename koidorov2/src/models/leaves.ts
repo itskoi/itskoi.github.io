@@ -3,7 +3,16 @@ import { mulberry32, type Rand } from '../random'
 
 // Every cut-out shape the garden uses, drawn white once at startup into one texture:
 // colour comes from vertex and instance colours, so one texture serves every species.
-export const SHAPES = ['leaf', 'frond', 'blossom', 'floret', 'plume', 'narrow', 'white'] as const
+export const SHAPES = [
+  'leaf',
+  'frond',
+  'blossom',
+  'floret',
+  'plume',
+  'narrow',
+  'white',
+  'petal',
+] as const
 export type Shape = (typeof SHAPES)[number]
 export type Rect = { x: number; y: number; w: number; h: number }
 
@@ -14,6 +23,9 @@ const PAD = 6
 export const RECTS = Object.fromEntries(
   SHAPES.map((s, i) => [s, { x: (i % 4) * CELL, y: Math.floor(i / 4) * CELL, w: CELL, h: CELL }]),
 ) as Record<Shape, Rect>
+
+// Shapes drawn around their middle rather than standing on their base.
+export const CENTRED: readonly Shape[] = ['blossom', 'floret']
 
 // Texture coordinates of a shape; the canvas is flipped on upload, so v counts from the bottom.
 export function uv(shape: Shape) {
@@ -145,6 +157,12 @@ function narrow(ctx: Ctx, r: Rect, rand: Rand) {
   }
 }
 
+// One broad petal, for flowers built petal by petal (coneflower).
+function petal(ctx: Ctx, r: Rect) {
+  ctx.fillStyle = '#ffffff'
+  at(ctx, r.x + r.w / 2, r.y + r.h - PAD, 0, () => blade(ctx, r.h - PAD * 2, r.w * 0.3))
+}
+
 export function drawLeaves(ctx: Ctx) {
   const rand = mulberry32(7)
   leaf(ctx, RECTS.leaf, rand)
@@ -153,6 +171,7 @@ export function drawLeaves(ctx: Ctx) {
   floret(ctx, RECTS.floret, rand)
   plume(ctx, RECTS.plume, rand)
   narrow(ctx, RECTS.narrow, rand)
+  petal(ctx, RECTS.petal)
   const w = RECTS.white
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(w.x, w.y, w.w, w.h)

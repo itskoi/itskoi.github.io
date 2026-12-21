@@ -1,4 +1,5 @@
 import {
+  ACESFilmicToneMapping,
   BoxGeometry,
   BufferGeometry,
   Color,
@@ -10,21 +11,27 @@ import {
   InstancedMesh,
   Line,
   LinearFilter,
+  LinearMipmapLinearFilter,
   LineBasicMaterial,
   type Material,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  MeshDepthMaterial,
   MeshLambertMaterial,
   MOUSE,
+  NoToneMapping,
+  PCFSoftShadowMap,
   PerspectiveCamera,
   Plane,
   PlaneGeometry,
   Quaternion,
   Raycaster,
+  RGBADepthPacking,
   RingGeometry,
   Scene,
   SRGBColorSpace,
+  type Texture,
   TOUCH,
   Vector2,
   Vector3,
@@ -33,7 +40,9 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { type Brush, brush } from '../brushes'
 import { type Garden, GRID, HALF, type Item, type Point } from '../garden'
-import { FOOTPRINT, MODEL_IDS, model, tint } from '../models/models'
+import { leafTexture } from '../models/leaves'
+import { FOOTPRINT, MODEL_IDS, model, tint, variantOf, variants } from '../models/models'
+import { groundPixels } from './ground'
 import { SWAY_AMOUNT, SWAY_SPEED, wander } from './motion'
 
 export type SceneState = {
@@ -42,9 +51,11 @@ export type SceneState = {
   brush: Brush
   brushSize: number
   selected: number | null
+  detail: number
 }
 
-const GROUND_COLORS = ['#c4a57c', '#9cbf7a', '#e6dcc2', '#6fa3b3'].map((c) => new Color(c))
+const TONE_FROM = 2
+const SHADOWS_FROM = 4
 const ACCENT = '#bf3b2b'
 const MIN_STEP = 0.05 // metres between recorded stroke points
 
@@ -52,7 +63,14 @@ const UP = new Vector3(0, 1, 0)
 const scratch = { m: new Matrix4(), q: new Quaternion(), p: new Vector3(), s: new Vector3() }
 
 // Adds the breeze to a material: taller vertices move more, each instance on its own phase.
-function withSway(material: MeshLambertMaterial, amount: number, time: { value: number }) {
+// Cut-out materials also keep their authored normals on both faces, so a crown of cards
+// lights as one volume instead of flipping dark on every card seen from behind.
+function withSway<M extends Material>(
+  material: M,
+  amount: number,
+  time: { value: number },
+  cutOut = false,
+) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = time
     shader.vertexShader = `uniform float uTime;\n${shader.vertexShader}`.replace(
@@ -66,42 +84,78 @@ function withSway(material: MeshLambertMaterial, amount: number, time: { value: 
         transformed.z += cos(uTime * ${(SWAY_SPEED * 0.8).toFixed(2)} + phase) * bend * 0.6;
       #endif`,
     )
+    if (cutOut)
+      shader.fragmentShader = shader.fragmentShader.replace('normal *= faceDirection;', '')
   }
   return material
 }
 
-function groundTexture(ground: Uint8Array, texture?: DataTexture) {
-  const data = texture ? (texture.image.data as Uint8Array) : new Uint8Array(GRID * GRID * 4)
-  for (let iz = 0; iz < GRID; iz++) {
-    for (let ix = 0; ix < GRID; ix++) {
-      const c = GROUND_COLORS[ground[iz * GRID + ix]]
-      const grain = 0.96 + (((ix * 73856093) ^ (iz * 19349663)) % 9) / 100 // a little variety per cell
-      const o = ((GRID - 1 - iz) * GRID + ix) * 4
-      data[o] = Math.min(255, c.r * 255 * grain)
-      data[o + 1] = Math.min(255, c.g * 255 * grain)
-      data[o + 2] = Math.min(255, c.b * 255 * grain)
-      data[o + 3] = 255
-    }
-  }
-  const t = texture ?? new DataTexture(data, GRID, GRID)
+function groundTexture(pixels: { size: number; data: Uint8Array }) {
+  const t = new DataTexture(pixels.data, pixels.size, pixels.size)
   t.magFilter = LinearFilter
   t.colorSpace = SRGBColorSpace
+  if (pixels.size > GRID) {
+    t.generateMipmaps = true
+    t.minFilter = LinearMipmapLinearFilter
+    t.anisotropy = 8
+  }
   t.needsUpdate = true
   return t
+}
+
+const SWAY: Record<string, number> = { plant: SWAY_AMOUNT * 1.4, tree: SWAY_AMOUNT * 0.12 }
+
+function makeMaterials(detail: number, time: { value: number }, leaves: Texture) {
+  return new Map<string, { look: Material; depth: Material | null }>(
+    MODEL_IDS.map((id) => {
+      const kind = brush(id).kind
+      const sway = SWAY[kind] ?? 0
+      if (detail === 1) {
+        const m = new MeshLambertMaterial({
+          vertexColors: true,
+          side: kind === 'plant' ? DoubleSide : undefined,
+        })
+        return [id, { look: sway ? withSway(m, sway, time) : m, depth: null }]
+      }
+      const look = new MeshLambertMaterial({
+        vertexColors: true,
+        map: leaves,
+        alphaTest: 0.35,
+        alphaToCoverage: true,
+        side: DoubleSide,
+      })
+      const depth = new MeshDepthMaterial({
+        depthPacking: RGBADepthPacking,
+        map: leaves,
+        alphaTest: 0.35,
+      })
+      return [id, { look: withSway(look, sway, time, true), depth: withSway(depth, sway, time) }]
+    }),
+  )
 }
 
 export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: Point[]) => void) {
   const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
   const renderer = new WebGLRenderer({ canvas, antialias: true })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  renderer.shadowMap.type = PCFSoftShadowMap
   const scene = new Scene()
   scene.background = new Color('#dfe9e4')
   scene.fog = new Fog('#dfe9e4', 45, 90)
   const camera = new PerspectiveCamera(40, 1, 0.1, 200)
   camera.position.set(20, 18, 20)
-  scene.add(new HemisphereLight('#f4f1e6', '#7d8f6a', 1.6))
+  const hemi = new HemisphereLight('#f4f1e6', '#7d8f6a', 1.6)
+  scene.add(hemi)
   const sun = new DirectionalLight('#fff3dc', 1.6)
   sun.position.set(12, 20, 6)
+  sun.shadow.camera.left = -HALF * 1.45
+  sun.shadow.camera.right = HALF * 1.45
+  sun.shadow.camera.top = HALF * 1.45
+  sun.shadow.camera.bottom = -HALF * 1.45
+  sun.shadow.camera.near = 1
+  sun.shadow.camera.far = 80
+  sun.shadow.bias = -0.0004
+  sun.shadow.normalBias = 0.03
   scene.add(sun)
 
   const controls = new OrbitControls(camera, canvas)
@@ -113,9 +167,12 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
 
   const ground = new Mesh(
     new PlaneGeometry(HALF * 2, HALF * 2),
-    new MeshLambertMaterial({ map: groundTexture(new Uint8Array(GRID * GRID)) }),
+    new MeshLambertMaterial({
+      map: groundTexture(groundPixels(new Uint8Array(GRID * GRID), [], 1)),
+    }),
   )
   ground.rotation.x = -Math.PI / 2
+  ground.receiveShadow = true
   scene.add(ground)
   const slab = new Mesh(
     new BoxGeometry(HALF * 2, 1, HALF * 2),
@@ -125,20 +182,56 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   scene.add(slab)
 
   const time = { value: 0 }
+  const leaves = leafTexture()
   const meshes = new Map<string, InstancedMesh>()
-  const geometries = new Map(MODEL_IDS.map((id) => [id, model(id)]))
-  const materials = new Map<string, Material>(
-    MODEL_IDS.map((id) => {
-      const kind = brush(id).kind
-      const m = new MeshLambertMaterial({
-        vertexColors: true,
-        side: kind === 'plant' ? DoubleSide : undefined,
-      })
-      if (kind === 'plant') return [id, withSway(m, SWAY_AMOUNT * 1.4, time)]
-      if (kind === 'tree') return [id, withSway(m, SWAY_AMOUNT * 0.12, time)]
-      return [id, m]
-    }),
-  )
+  let detail = 1
+  let geometries = new Map<string, BufferGeometry>()
+  let materials = makeMaterials(1, time, leaves)
+  const key = (id: string, variant: number) => `${id}:${variant}`
+
+  // Everything a level decides: models, materials, light and shadows. The old ones are freed.
+  function setDetail(level: number) {
+    detail = level
+    for (const g of geometries.values()) g.dispose()
+    for (const m of materials.values()) {
+      m.look.dispose()
+      m.depth?.dispose()
+    }
+    for (const mesh of meshes.values()) {
+      scene.remove(mesh)
+      mesh.dispose()
+    }
+    meshes.clear()
+    geometries = new Map(
+      MODEL_IDS.flatMap((id) =>
+        Array.from(
+          { length: variants(id, level) },
+          (_, v) => [key(id, v), model(id, level, v)] as const,
+        ),
+      ),
+    )
+    materials = makeMaterials(level, time, leaves)
+    const toned = level >= TONE_FROM
+    renderer.toneMapping = toned ? ACESFilmicToneMapping : NoToneMapping
+    renderer.toneMappingExposure = toned ? 0.95 : 1
+    hemi.intensity = toned ? 1.2 : 1.6
+    hemi.groundColor.set(toned ? '#4a5a3a' : '#7d8f6a')
+    sun.intensity = toned ? 2.6 : 1.6
+    const shadows = level >= SHADOWS_FROM
+    renderer.shadowMap.enabled = shadows
+    sun.castShadow = shadows
+    sun.shadow.map?.dispose()
+    sun.shadow.map = null
+    sun.shadow.mapSize.setScalar(level >= 5 ? 4096 : 2048)
+    ground.material.needsUpdate = true
+  }
+
+  function paintGround(next: SceneState) {
+    const old = ground.material.map
+    ground.material.map = groundTexture(groundPixels(next.garden.ground, next.garden.items, detail))
+    ground.material.needsUpdate = true
+    old?.dispose()
+  }
 
   const ring = new Mesh(
     new RingGeometry(0.9, 1, 48),
@@ -169,29 +262,35 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
 
   function setItems(items: Item[]) {
     const groups = new Map<string, Item[]>()
-    for (const i of items) groups.set(i.brush, [...(groups.get(i.brush) ?? []), i])
-    for (const id of MODEL_IDS) {
-      const list = groups.get(id) ?? []
-      let mesh = meshes.get(id)
+    for (const i of items) {
+      const k = key(i.brush, variantOf(i.brush, i.seed, detail))
+      groups.set(k, [...(groups.get(k) ?? []), i])
+    }
+    for (const [k, geometry] of geometries) {
+      const id = k.slice(0, k.indexOf(':'))
+      const list = groups.get(k) ?? []
+      let mesh = meshes.get(k)
       if (!mesh || mesh.instanceMatrix.count < list.length) {
         if (mesh) {
           scene.remove(mesh)
           mesh.dispose()
         }
         const capacity = Math.max(16, 2 ** Math.ceil(Math.log2(list.length + 1)))
-        mesh = new InstancedMesh(
-          geometries.get(id) as BufferGeometry,
-          materials.get(id) as Material,
-          capacity,
-        )
+        const material = materials.get(id)
+        if (!material) continue
+        mesh = new InstancedMesh(geometry, material.look, capacity)
+        if (material.depth) mesh.customDepthMaterial = material.depth
+        mesh.castShadow = true
+        mesh.receiveShadow = true
         mesh.frustumCulled = false
-        meshes.set(id, mesh)
+        meshes.set(k, mesh)
         scene.add(mesh)
       }
-      const plant = brush(id).kind === 'plant'
+      const kind = brush(id).kind
+      const tinted = kind === 'plant' || (kind === 'tree' && detail > 1)
       list.forEach((i, n) => {
         place(mesh, n, i)
-        mesh.setColorAt(n, plant ? tint(i.seed) : new Color('#ffffff'))
+        mesh.setColorAt(n, tinted ? tint(i.seed) : new Color('#ffffff'))
       })
       mesh.count = list.length
       mesh.instanceMatrix.needsUpdate = true
@@ -203,9 +302,12 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   function update(next: SceneState) {
     const prev = state
     state = next
-    if (prev?.garden.ground !== next.garden.ground)
-      groundTexture(next.garden.ground, ground.material.map as DataTexture)
-    if (prev?.garden.items !== next.garden.items) setItems(next.garden.items)
+    const relevel = prev?.detail !== next.detail
+    if (relevel) setDetail(next.detail)
+    const itemsChanged = prev?.garden.items !== next.garden.items
+    if (relevel || prev?.garden.ground !== next.garden.ground || (itemsChanged && detail >= 3))
+      paintGround(next)
+    if (relevel || itemsChanged) setItems(next.garden.items)
     const edit = next.mode === 'edit'
     controls.mouseButtons = edit
       ? { LEFT: null, MIDDLE: MOUSE.DOLLY, RIGHT: MOUSE.ROTATE }
@@ -309,7 +411,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     if (animals.length > 0) {
       const byBrush = new Map<string, number>()
       for (const i of animals) {
-        const m = meshes.get(i.brush) as InstancedMesh
+        const m = meshes.get(key(i.brush, 0)) as InstancedMesh
         const n = byBrush.get(i.brush) ?? 0
         byBrush.set(i.brush, n + 1)
         const w = wander(i.seed, time.value, reduced)
@@ -333,8 +435,12 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
       canvas.removeEventListener('pointercancel', up)
       canvas.removeEventListener('contextmenu', noMenu)
       for (const g of geometries.values()) g.dispose()
-      for (const m of materials.values()) m.dispose()
+      for (const m of materials.values()) {
+        m.look.dispose()
+        m.depth?.dispose()
+      }
       for (const m of meshes.values()) m.dispose()
+      leaves.dispose()
       ground.material.map?.dispose()
       renderer.dispose()
     },

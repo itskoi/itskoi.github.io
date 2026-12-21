@@ -15,6 +15,7 @@ import {
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Species } from '@/pomo/session'
 import { mulberry32 } from '../random'
+import { bamboo as bambooClump, PLANTS, Sink, TREE_STYLES, tree } from './detailed'
 
 type Part = { geometry: BufferGeometry; color: string }
 type Place = {
@@ -216,7 +217,7 @@ function matureTree(species: Species): Part[] {
   ]
 }
 
-export function treeModel(species: Species, stage: number): BufferGeometry {
+export function treeModel(species: Species, stage: number, detail = 1): BufferGeometry {
   if (stage === 0)
     return build([
       placed(new DodecahedronGeometry(0.18, 0), '#8a6a48', { y: 0.05, sy: 0.4 }),
@@ -228,7 +229,7 @@ export function treeModel(species: Species, stage: number): BufferGeometry {
       placed(new IcosahedronGeometry(0.09, 0), '#7fa362', { x: 0.07, y: 0.42, sy: 0.5 }),
       placed(new IcosahedronGeometry(0.08, 0), '#7fa362', { x: -0.06, y: 0.36, sy: 0.5 }),
     ])
-  const g = build(matureTree(species))
+  const g = detail === 1 ? build(matureTree(species)) : model(species, detail)
   if (stage === 2) g.scale(0.5, 0.5, 0.5)
   return g
 }
@@ -341,7 +342,22 @@ export const FOOTPRINT: Record<string, { radius: number; height: number }> = {
   corgi: { radius: 0.6, height: 0.6 },
 }
 
-export const model = (id: string) => build(BUILDERS[id]())
+// Trees past level 1 come in a few shapes, picked per item by its seed.
+export const variants = (id: string, detail: number) =>
+  detail > 1 && ['phuong', 'mai', 'dao', 'tre'].includes(id) ? 4 : 1
+export const variantOf = (id: string, seed: number, detail: number) => seed % variants(id, detail)
+
+// Level 1 is the original low-poly model; above it, models carry texture coordinates into
+// the leaf texture and are drawn with the cut-out material.
+export function model(id: string, detail = 1, variant = 0): BufferGeometry {
+  if (detail === 1) return build(BUILDERS[id]())
+  if (id in TREE_STYLES) return tree(TREE_STYLES[id as keyof typeof TREE_STYLES], detail, variant)
+  if (id === 'tre') return bambooClump(detail, variant)
+  if (id in PLANTS) return PLANTS[id](detail)
+  const sink = new Sink()
+  for (const part of BUILDERS[id]()) sink.solid(part.geometry, part.color)
+  return sink.geometry()
+}
 
 // A per-instance colour multiplier, so a drift of the same plant never looks stamped.
 export function tint(seed: number): Color {

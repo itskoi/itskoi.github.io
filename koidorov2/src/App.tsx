@@ -19,6 +19,8 @@ const MINUTE = 60_000
 const treeName = (species: Species) =>
   BRUSHES.find((b) => b.kind === 'tree' && b.species === species)?.name ?? species
 const PICK_RADIUS = 1.2 // metres
+// shortcut: ?detail=N picks the level until the Detail slider lands (task 6.2).
+const DETAIL = Number(new URLSearchParams(window.location.search).get('detail')) || 1
 
 function clock(ms: number) {
   const seconds = Math.ceil(Math.max(0, ms) / 1000)
@@ -262,6 +264,7 @@ export function App() {
           brush={brush(brushId)}
           brushSize={strokeOptions(brush(brushId), size, spacing).size}
           selected={selected}
+          detail={DETAIL}
           onStroke={onStroke}
         />
         {full && (

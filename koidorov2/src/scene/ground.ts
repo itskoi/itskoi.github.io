@@ -1,0 +1,115 @@
+import { Color } from 'three'
+import { brush } from '../brushes'
+import { CELL, GRID, HALF, type Item } from '../garden'
+import { FOOTPRINT } from '../models/models'
+
+const COLORS = ['#c4a57c', '#9cbf7a', '#e6dcc2', '#6fa3b3'].map((c) => new Color(c))
+// Smooth ground sits under tone mapping and real shade, so it uses deeper, earthier tones.
+const RICH = ['#5e4330', '#6f8f4a', '#cdbb94', '#3f7a8a'].map((c) => new Color(c))
+export const SMOOTH_FROM = 3
+const SCALE = 8 // texture pixels a cell once borders are smooth
+const REACH = 1.5 // cells over which neighbouring grounds blend into a curve
+
+const SHADE: Record<string, number> = { tree: 0.45, plant: 0.3, decoration: 0.25, animal: 0.2 }
+const DARKEST = 0.45
+
+export type GroundPixels = { size: number; data: Uint8Array }
+
+// Rows run from the far edge (z = HALF) down, the way the ground plane shows the texture.
+function cellColours(ground: Uint8Array): GroundPixels {
+  const data = new Uint8Array(GRID * GRID * 4)
+  for (let iz = 0; iz < GRID; iz++) {
+    for (let ix = 0; ix < GRID; ix++) {
+      const c = COLORS[ground[iz * GRID + ix]]
+      const grain = 0.96 + (((ix * 73856093) ^ (iz * 19349663)) % 9) / 100 // a little variety per cell
+      const o = ((GRID - 1 - iz) * GRID + ix) * 4
+      data[o] = Math.min(255, c.r * 255 * grain)
+      data[o + 1] = Math.min(255, c.g * 255 * grain)
+      data[o + 2] = Math.min(255, c.b * 255 * grain)
+      data[o + 3] = 255
+    }
+  }
+  return { size: GRID, data }
+}
+
+const hash = (x: number, y: number) => ((((x * 374761393) ^ (y * 668265263)) >>> 0) % 1000) / 1000
+
+// Smooth value noise, for broad patches of lighter and darker ground.
+function mottle(x: number, y: number) {
+  const [ix, iy] = [Math.floor(x), Math.floor(y)]
+  const [fx, fy] = [x - ix, y - iy]
+  const [sx, sy] = [fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)]
+  const top = hash(ix, iy) * (1 - sx) + hash(ix + 1, iy) * sx
+  const bottom = hash(ix, iy + 1) * (1 - sx) + hash(ix + 1, iy + 1) * sx
+  return top * (1 - sy) + bottom * sy
+}
+
+// The ground texture. Below SMOOTH_FROM it is one pixel a cell, as before. From there each
+// pixel takes the ground that weighs most among its nearest cells, which rounds every
+// border into a curve, and darkens softly under items.
+export function groundPixels(
+  ground: Uint8Array,
+  items: readonly Item[],
+  detail: number,
+): GroundPixels {
+  if (detail < SMOOTH_FROM) return cellColours(ground)
+  const size = GRID * SCALE
+  const data = new Uint8Array(size * size * 4)
+  const light = new Float32Array(size * size).fill(1)
+  for (const i of items) {
+    const kind = brush(i.brush).kind
+    const strength = SHADE[kind] ?? 0
+    const r = (FOOTPRINT[i.brush]?.radius ?? 0.5) * i.scale * (kind === 'tree' ? 0.75 : 0.9)
+    const rp = (r / CELL) * SCALE
+    const cx = ((i.x + HALF) / CELL) * SCALE
+    const cy = size - ((i.z + HALF) / CELL) * SCALE
+    for (let py = Math.max(0, Math.floor(cy - rp)); py < Math.min(size, Math.ceil(cy + rp)); py++) {
+      for (
+        let px = Math.max(0, Math.floor(cx - rp));
+        px < Math.min(size, Math.ceil(cx + rp));
+        px++
+      ) {
+        const d = Math.hypot(px + 0.5 - cx, py + 0.5 - cy) / rp
+        if (d < 1) light[py * size + px] *= 1 - strength * (1 - d) ** 2
+      }
+    }
+  }
+  const weights = new Float32Array(RICH.length)
+  const mixed = new Color()
+  for (let py = 0; py < size; py++) {
+    const z = (size - py - 0.5) / SCALE // in cells, 0 at the near edge
+    for (let px = 0; px < size; px++) {
+      const x = (px + 0.5) / SCALE
+      weights.fill(0)
+      for (let iz = Math.floor(z - REACH); iz <= Math.floor(z + REACH); iz++) {
+        const wz = REACH - Math.abs(z - (iz + 0.5))
+        if (wz <= 0) continue
+        const cz = Math.min(GRID - 1, Math.max(0, iz))
+        for (let ix = Math.floor(x - REACH); ix <= Math.floor(x + REACH); ix++) {
+          const wx = REACH - Math.abs(x - (ix + 0.5))
+          if (wx <= 0) continue
+          weights[ground[cz * GRID + Math.min(GRID - 1, Math.max(0, ix))]] += wx * wz
+        }
+      }
+      let first = 0
+      let second = 1
+      if (weights[second] > weights[first]) [first, second] = [second, first]
+      for (let g = 2; g < weights.length; g++) {
+        if (weights[g] > weights[first]) [first, second] = [g, first]
+        else if (weights[g] > weights[second]) second = g
+      }
+      const total = weights.reduce((a, b) => a + b, 0)
+      // A narrow blend across the border keeps the curve from stair-stepping at 8 px a cell.
+      const t = Math.min(1, (weights[first] - weights[second]) / total / 0.12) * 0.5 + 0.5
+      mixed.copy(RICH[second]).lerp(RICH[first], t)
+      const patch = 0.84 + mottle(px / 24, py / 24) * 0.2 + mottle(px / 6, py / 6) * 0.08
+      const k = Math.max(DARKEST, light[py * size + px]) * patch * (0.95 + hash(px, py) * 0.08)
+      const o = (py * size + px) * 4
+      data[o] = Math.min(255, mixed.r * 255 * k)
+      data[o + 1] = Math.min(255, mixed.g * 255 * k)
+      data[o + 2] = Math.min(255, mixed.b * 255 * k)
+      data[o + 3] = 255
+    }
+  }
+  return { size, data }
+}

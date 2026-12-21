@@ -9,6 +9,7 @@ export type GardenViewProps = {
   brush: Brush
   brushSize: number
   selected: number | null
+  detail: number
   onStroke: (points: Point[]) => void
 }
 
@@ -28,10 +29,10 @@ export function GardenView({ onStroke, ...state }: GardenViewProps) {
     }
   }, [])
 
-  const { garden, mode, brush, brushSize, selected } = state
+  const { garden, mode, brush, brushSize, selected, detail } = state
   useEffect(() => {
-    scene.current?.update({ garden, mode, brush, brushSize, selected })
-  }, [garden, mode, brush, brushSize, selected])
+    scene.current?.update({ garden, mode, brush, brushSize, selected, detail })
+  }, [garden, mode, brush, brushSize, selected, detail])
 
   return (
     <div className="garden-view">
