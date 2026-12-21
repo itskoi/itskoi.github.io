@@ -33,7 +33,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
   (Gallery page, Labels: Turning the camera, Same drawing as the garden, Gallery detail, Gallery leaves saved data alone)
 - [x] 4.5 Add a "Gallery" link (`gallery/`) to the v2 page's stage bar. Verify in `App.test.tsx` that the link exists with that href, and in e2e that following it opens the gallery (Link from the garden)
-- [ ] 4.6 Verify `bun run build` emits `dist/koidorov2/gallery/index.html` and `bun run preview` serves it
+- [x] 4.6 Verify `bun run build` emits `dist/koidorov2/gallery/index.html` and `bun run preview` serves it
 
 ## 5. Integration and look review
 
