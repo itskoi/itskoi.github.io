@@ -31,11 +31,16 @@ The chosen detail level SHALL be saved on the device and restored on the next vi
 - **THEN** Detail shows the default level
 
 ### Requirement: Level 1 is the low-poly draft
-At level 1 every model SHALL be drawn exactly as before this change, Grass ground SHALL be flat colour with no blades, ground borders SHALL follow the square cells, and there SHALL be no shadows or ground shade.
+At level 1 every model SHALL keep the same shape and triangle count as before the garden-detail change, coloured with the garden-look palette, Grass ground SHALL be flat colour with no blades, ground borders SHALL follow the square cells, and there SHALL be no shadows or ground shade.
 
 #### Scenario: Lowest detail
 - **WHEN** Detail is 1
 - **THEN** each model has the same shape and triangle count as the pre-change model, and no grass blades, curved borders, shade or shadows are drawn
+
+#### Scenario: Back to level 1
+- **GIVEN** Detail is 1
+- **WHEN** the user moves Detail to 5 and back to 1
+- **THEN** the garden is drawn exactly as it was before the move
 
 ### Requirement: Models gain detail with the level
 Every model (plants, trees, decorations, animals, and the growing tree beside the timer) SHALL have at least as many triangles at each level as at the level below, and more at level 5 than at level 1. At every level a model SHALL stay coloured, upright and inside its footprint.
@@ -115,11 +120,11 @@ From level 4, the sun SHALL cast soft shadows from every item onto the ground, a
 - **THEN** a shadow appears on the ground beside the tree, away from the sun
 
 ### Requirement: Level 5 matches the reference
-At level 5, a fixed demo garden SHALL be approved by the user against the reference image (lush leafy trees, a phượng in orange bloom, layered beds, soft shadows, smooth paths) before this change is complete. This is checked by review, not by an automated test.
+At level 5, a fixed demo garden SHALL be approved by the user against the pastel look (lush leafy trees, a phượng in bloom, layered beds, soft shadows, smooth paths, soft colourful low-contrast tones) before this change is complete. This is checked by review, not by an automated test.
 
 #### Scenario: Look approval
 - **GIVEN** the demo garden shown at level 5
-- **WHEN** the user compares its screenshot with the reference image
+- **WHEN** the user compares its screenshot with the pastel look
 - **THEN** the user approves the look
 
 ### Requirement: Smooth at the default level
