@@ -19,8 +19,8 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 - [x] 3.3 Trees and decorations by click and spaced drag, animals by click; verify `garden.test.ts` (Tree, decoration and animal brushes)
 - [x] 3.4 Eraser; Select with move, turn, remove; verify `garden.test.ts` (Eraser, Select)
 - [x] 3.5 Item cap; verify `garden.test.ts` (Item cap) with a placeholder cap
-- [ ] 3.6 Undo and redo per step; verify `koidorov2/src/history.test.ts`
-- [ ] 3.7 Save, load and backup under `koidorov2.garden`, including `best` and New marks; verify `koidorov2/src/garden-store.test.ts` (Saved on the device, Unlocks never re-lock)
+- [x] 3.6 Undo and redo per step; verify `koidorov2/src/history.test.ts`
+- [x] 3.7 Save, load and backup under `koidorov2.garden`, including `best` and New marks; verify `koidorov2/src/garden-store.test.ts` (Saved on the device, Unlocks never re-lock)
 
 ## 4. Screen
 
