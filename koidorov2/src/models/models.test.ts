@@ -1,6 +1,6 @@
 import { Box3, type BufferGeometry, Color, SRGBColorSpace, Vector3 } from 'three'
 import { BRUSHES } from '../brushes'
-import { RECTS, type Shape, uv } from './leaves'
+import { ATLAS, RECTS, type Shape, uv } from './leaves'
 import { FOOTPRINT, MODEL_IDS, model, tint, treeModel, variants } from './models'
 
 const TREES = BRUSHES.flatMap((b) => (b.kind === 'tree' ? [b.species] : []))
@@ -139,7 +139,7 @@ describe('models', () => {
     for (let i = 0; i < uvs.count; i += 3) {
       const u = (uvs.getX(i) + uvs.getX(i + 1) + uvs.getX(i + 2)) / 3
       const v = (uvs.getY(i) + uvs.getY(i + 1) + uvs.getY(i + 2)) / 3
-      const [x, y] = [u * 1024, (1 - v) * 512]
+      const [x, y] = [u * ATLAS.width, (1 - v) * ATLAS.height]
       for (const [shape, r] of Object.entries(RECTS))
         if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) used.add(shape as Shape)
     }
@@ -269,7 +269,7 @@ describe('models', () => {
     for (let i = 0; i < uvs.count; i += 3) {
       const u = (uvs.getX(i) + uvs.getX(i + 1) + uvs.getX(i + 2)) / 3
       const v = (uvs.getY(i) + uvs.getY(i + 1) + uvs.getY(i + 2)) / 3
-      const [x, y] = [u * 1024, (1 - v) * 512]
+      const [x, y] = [u * ATLAS.width, (1 - v) * ATLAS.height]
       if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) n++
     }
     return n / 2

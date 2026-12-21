@@ -12,11 +12,13 @@ export const SHAPES = [
   'narrow',
   'white',
   'petal',
+  'tuft',
+  'spray',
 ] as const
 export type Shape = (typeof SHAPES)[number]
 export type Rect = { x: number; y: number; w: number; h: number }
 
-export const ATLAS = { width: 1024, height: 512 }
+export const ATLAS = { width: 1024, height: 768 }
 const CELL = 256
 const PAD = 6
 
@@ -163,6 +165,44 @@ function petal(ctx: Ctx, r: Rect) {
   at(ctx, r.x + r.w / 2, r.y + r.h - PAD, 0, () => blade(ctx, r.h - PAD * 2, r.w * 0.3))
 }
 
+// A grass tuft: eight curved blades of mixed length fanning from one root.
+function tuft(ctx: Ctx, r: Rect, rand: Rand) {
+  const [cx, by, h] = [r.x + r.w / 2, r.y + r.h - PAD, r.h - PAD * 2]
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 7 - 0.5) * 1.3 + (rand() - 0.5) * 0.15
+    const shade = 215 + Math.floor(rand() * 40)
+    ctx.fillStyle = `rgb(${shade},${shade},${shade})`
+    // Long blades in the middle would leave the cell when tilted, so the outer ones are shorter.
+    const l = h * (0.62 + rand() * 0.38) * (1 - Math.abs(a) * 0.6)
+    at(ctx, cx + (i / 7 - 0.5) * h * 0.1, by, a, () => blade(ctx, l, h * 0.055))
+  }
+}
+
+// A forked sprig of about fourteen leaves, so one card reads as a hanging spray.
+function spray(ctx: Ctx, r: Rect, rand: Rand) {
+  const [cx, by, h] = [r.x + r.w / 2, r.y + r.h - PAD, r.h - PAD * 2]
+  const fork = by - h * 0.38
+  ctx.strokeStyle = '#b8b8b8'
+  stem(ctx, cx, by, cx, fork, 4)
+  const leafy = (x: number, y: number, a: number, l: number) => {
+    const shade = 210 + Math.floor(rand() * 45)
+    ctx.fillStyle = `rgb(${shade},${shade},${shade})`
+    at(ctx, x, y, a, () => blade(ctx, l, l * 0.32))
+  }
+  leafy(cx, by - h * 0.16, -1.05, h * 0.18)
+  leafy(cx, by - h * 0.24, 1.05, h * 0.18)
+  for (const fa of [-0.45, 0.42]) {
+    const [ex, ey] = [cx + Math.sin(fa) * h * 0.45, fork - Math.cos(fa) * h * 0.45]
+    stem(ctx, cx, fork, ex, ey, 3)
+    for (let i = 0; i < 5; i++) {
+      const t = 0.12 + (i / 4) * 0.8
+      const side = i % 2 ? 1 : -1
+      leafy(cx + (ex - cx) * t, fork + (ey - fork) * t, fa + side * 0.95, h * 0.2 * (1 - t * 0.3))
+    }
+    leafy(ex, ey, fa, h * 0.16)
+  }
+}
+
 export function drawLeaves(ctx: Ctx) {
   const rand = mulberry32(7)
   leaf(ctx, RECTS.leaf, rand)
@@ -172,6 +212,8 @@ export function drawLeaves(ctx: Ctx) {
   plume(ctx, RECTS.plume, rand)
   narrow(ctx, RECTS.narrow, rand)
   petal(ctx, RECTS.petal)
+  tuft(ctx, RECTS.tuft, rand)
+  spray(ctx, RECTS.spray, rand)
   const w = RECTS.white
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(w.x, w.y, w.w, w.h)

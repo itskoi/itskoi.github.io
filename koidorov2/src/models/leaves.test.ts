@@ -3,6 +3,11 @@ import { ATLAS, drawLeaves, RECTS, SHAPES, uv } from './leaves'
 describe('leaf texture', () => {
   const rects = SHAPES.map((s) => RECTS[s])
 
+  it('has the grass tuft and the leaf spray', () => {
+    expect(SHAPES).toContain('tuft')
+    expect(SHAPES).toContain('spray')
+  })
+
   it('keeps every shape inside the texture', () => {
     for (const r of rects) {
       expect(r.x).toBeGreaterThanOrEqual(0)
