@@ -207,6 +207,47 @@ describe('models', () => {
     },
   )
 
+  // Solid (white-patch) vertices of a model: bark, for a tree.
+  function solidVertices(g: BufferGeometry) {
+    const [pos, nor, col, uvs] = ['position', 'normal', 'color', 'uv'].map((a) => g.getAttribute(a))
+    const w = uv('white')
+    const out: { y: number; l: number; n: Vector3 }[] = []
+    for (let i = 0; i < pos.count; i++)
+      if (uvs.getX(i) === w.u0 && uvs.getY(i) === w.v0)
+        out.push({
+          y: pos.getY(i),
+          l: new Color(col.getX(i), col.getY(i), col.getZ(i)).getHSL(
+            { h: 0, s: 0, l: 0 },
+            SRGBColorSpace,
+          ).l,
+          n: new Vector3(nor.getX(i), nor.getY(i), nor.getZ(i)),
+        })
+    return out
+  }
+
+  it('shades bark as round wood: darker low down, lighter higher up', () => {
+    const bark = solidVertices(model('phuong', 4))
+    const ls = bark.map((v) => v.l)
+    const [lo, hi] = [Math.min(...ls), Math.max(...ls)]
+    expect(hi - lo).toBeGreaterThan(0.04)
+    const mean = (vs: typeof bark) => vs.reduce((s, v) => s + v.y, 0) / vs.length
+    expect(mean(bark.filter((v) => v.l < lo + 0.01))).toBeLessThan(
+      mean(bark.filter((v) => v.l > hi - 0.01)),
+    )
+  })
+
+  it.each(SPECIES.filter((s) => s !== 'tre'))(
+    '%s bark turns smoothly round its girth at level 2',
+    (id) => {
+      const bark = solidVertices(model(id, 2))
+      let smooth = 0
+      for (let i = 0; i < bark.length; i += 3)
+        if (bark[i].n.angleTo(bark[i + 1].n) > 0.01 || bark[i].n.angleTo(bark[i + 2].n) > 0.01)
+          smooth++
+      expect(smooth / (bark.length / 3)).toBeGreaterThan(0.9)
+    },
+  )
+
   it('keeps the low-poly draft at level 1', () => {
     const counts = Object.fromEntries([
       ...MODEL_IDS.map((id) => [id, model(id).getAttribute('position').count]),

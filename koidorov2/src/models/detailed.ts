@@ -8,7 +8,7 @@ import {
   Quaternion,
   Vector3,
 } from 'three'
-import { pastel } from '../palette'
+import { deepen, pastel } from '../palette'
 import { mulberry32, type Rand } from '../random'
 import { CENTRED, type Shape, uv } from './leaves'
 
@@ -26,10 +26,9 @@ export class Sink {
   col: number[] = []
   uvs: number[] = []
 
-  private vertex(p: Vector3, n: Vector3, c: Color, u: number, v: number) {
+  private vertex(p: Vector3, n: Vector3, c: Color, u: number, v: number, soft = pastel(c)) {
     this.pos.push(p.x, p.y, p.z)
     this.nor.push(n.x, n.y, n.z)
-    const soft = pastel(c)
     this.col.push(soft.r, soft.g, soft.b)
     this.uvs.push(u, v)
   }
@@ -46,6 +45,25 @@ export class Sink {
     const b = new Vector3()
     for (let i = 0; i < p.count; i++)
       this.vertex(a.fromBufferAttribute(p, i), b.fromBufferAttribute(n, i), c, w.u0, w.v0)
+  }
+
+  // Round wood: keeps the geometry's own smooth normals and shades each vertex after the
+  // pastel lift, so the shading is not lifted away again.
+  bark(
+    geometry: BufferGeometry,
+    color: Color,
+    shadeAt: (p: Vector3, n: Vector3, i: number) => number,
+  ) {
+    const g = geometry.index ? geometry.toNonIndexed() : geometry
+    const p = g.getAttribute('position')
+    const n = g.getAttribute('normal')
+    const soft = pastel(color)
+    const w = uv('white')
+    for (let i = 0; i < p.count; i++) {
+      const a = new Vector3().fromBufferAttribute(p, i)
+      const b = new Vector3().fromBufferAttribute(n, i)
+      this.vertex(a, b, color, w.u0, w.v0, deepen(soft, shadeAt(a, b, i)))
+    }
   }
 
   // A flat card showing one shape. `up` runs from the shape's base to its top; every corner
@@ -115,7 +133,10 @@ const randomUnit = (rand: Rand) => {
 
 const shade = (hex: string, l: number) => new Color(hex).multiplyScalar(l)
 
-// A tapered cylinder from `from` to `to`.
+const GROOVE_RELIEF_FROM = 0.06 // metres of radius; thinner limbs get groove colour only
+
+// A tapered cylinder from `from` to `to`, shaded as round wood: darker toward the ground and
+// on its underside, and with lengthwise grooves when `grooves` is set.
 function limb(
   sink: Sink,
   from: Vector3,
@@ -124,14 +145,30 @@ function limb(
   r1: number,
   sides: number,
   bark: Color,
+  grooves = false,
 ) {
   const dir = to.clone().sub(from)
   const len = dir.length()
   const g = new CylinderGeometry(r1, r0, len * 1.04, sides, 1, true)
+  // Every other column of the ring is a groove; the seam column matches column 0, as sides is even.
+  const pos = g.getAttribute('position')
+  const groove = new Float32Array(pos.count)
+  for (let i = 0; i < pos.count; i++) {
+    groove[i] = grooves && (i % (sides + 1)) % 2 === 1 ? 1 : 0
+    if (groove[i] && r0 >= GROOVE_RELIEF_FROM)
+      pos.setXYZ(i, pos.getX(i) * 0.93, pos.getY(i), pos.getZ(i) * 0.93)
+  }
   g.translate(0, (len * 1.04) / 2, 0) // the 4% overrun goes into the next limb, never below this one
   g.applyQuaternion(new Quaternion().setFromUnitVectors(UP, dir.normalize()))
   g.translate(from.x, from.y, from.z)
-  sink.solid(g, bark)
+  const flat = g.toNonIndexed()
+  const index = g.index?.array ?? []
+  sink.bark(flat, bark, (p, n, i) => {
+    const t = Math.min(1, Math.max(0, p.y / 1.2))
+    const ground = 0.3 + 0.7 * t * t * (3 - 2 * t)
+    const under = 1 + 0.6 * Math.min(0, n.y)
+    return ground * under * (groove[index[i]] ? 0.6 : 1)
+  })
 }
 
 // A blade leaning along `dir`: its spine bends near the tip, in `segments` pieces.
@@ -222,7 +259,8 @@ export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao', TreeStyle> = {
 
 export const TREE_LEAVES: Levels<number> = [0, 400, 1200, 2500, 3000]
 const SPLITS: Levels<number> = [0, 2, 3, 4, 4]
-const LIMB_SIDES: Levels<number> = [6, 6, 8, 8, 10]
+const LIMB_SIDES: Levels<number> = [6, 8, 10, 12, 14]
+const GROOVES_FROM = 3
 const CARD_SIZE: Levels<number> = [0, 0.85, 0.7, 0.6, 0.55]
 
 // A branching tree from a seed: trunk, splits, and a cluster of leaf cards at each tip.
@@ -238,7 +276,7 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
 
   function grow(from: Vector3, dir: Vector3, len: number, radius: number, d: number) {
     const to = from.clone().addScaledVector(dir, len)
-    limb(sink, from, to, radius, radius * 0.68, sides, bark)
+    limb(sink, from, to, radius, radius * 0.68, sides, bark, detail >= GROOVES_FROM)
     if (d === 0) {
       tips.push({ from, to })
       return

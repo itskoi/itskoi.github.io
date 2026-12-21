@@ -12,6 +12,18 @@ export const SHADOW_INTENSITY = 1
 
 const hsl = { h: 0, s: 0, l: 0 }
 
+// Shade never goes below this lightness, so even the darkest per-item tint (×0.92) keeps it
+// inside the pastel band's 45%.
+export const SHADE_FLOOR = 0.5
+
+// Moves a colour's lightness toward SHADE_FLOOR: k = 1 keeps it, k = 0 lands on the floor.
+export function deepen(color: Color, k: number): Color {
+  color.getHSL(hsl, SRGBColorSpace)
+  if (k >= 1 || hsl.l <= SHADE_FLOOR) return color.clone()
+  const l = SHADE_FLOOR + (hsl.l - SHADE_FLOOR) * Math.max(0, Math.min(1, k))
+  return new Color().setHSL(hsl.h, hsl.s, l, SRGBColorSpace)
+}
+
 // Keeps the hue, lifts saturation a little and maps lightness into 52–88%, in sRGB.
 export function pastel(color: string | Color): Color {
   const c = new Color(color)

@@ -16,8 +16,8 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 3. Round bark
 
-- [ ] 3.1 Add `deepen(color, k)` to `palette.ts`: it lowers HSL lightness by `k` with a floor of 45% and keeps hue and saturation. Verify in `palette.test.ts`: `deepen(pastel('#4a3a30'), 0.5)` has lightness exactly 0.45 and the same hue; `k = 1` returns the colour unchanged
-- [ ] 3.2 Add `Sink.bark()` (smooth normals, per-vertex `shadeAt`, colour applied after pastel) and use it in `limb()`. Apply base occlusion and underside shading, and from level 3 add the groove colour and, on limbs of radius ≥ 6 cm, the groove relief. Raise `LIMB_SIDES` to `[6, 8, 10, 12, 14]`. Verify in `koidorov2/src/models/models.test.ts`:
+- [x] 3.1 Add `deepen(color, k)` to `palette.ts`: it moves HSL lightness toward a 50% shade floor (`k = 1` keeps the colour, `k = 0` lands on the floor) and keeps hue and saturation. The floor is 50%, not 45%, so the darkest per-item tint (×0.92) still stays at 45% or more. Verify in `palette.test.ts`: `deepen(pastel('#4a3a30'), 0)` has lightness 0.5 and the same hue, and stays at 45% or more after ×0.92; `k = 1` returns the colour unchanged
+- [x] 3.2 Add `Sink.bark()` (smooth normals, per-vertex `shadeAt`, colour applied after pastel) and use it in `limb()`. Apply base occlusion and underside shading, and from level 3 add the groove colour and, on limbs of radius ≥ 6 cm, the groove relief. Raise `LIMB_SIDES` to `[6, 8, 10, 12, 14]`. Verify in `koidorov2/src/models/models.test.ts`:
   - a Phượng's trunk vertices at level 4 have more than one colour, and the darkest sit lower than the lightest;
   - one limb ring at level 2 has normals that differ by less than 70° between neighbours (smooth, not one per face);
   - every vertex colour of every model at levels 1–5 is still in 45–90% lightness;

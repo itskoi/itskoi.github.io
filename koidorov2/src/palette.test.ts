@@ -3,7 +3,7 @@ import brushes from './brushes.ts?raw'
 import detailed from './models/detailed.ts?raw'
 import leaves from './models/leaves.ts?raw'
 import models from './models/models.ts?raw'
-import { HEMI_INTENSITY, pastel, SUN_INTENSITY } from './palette'
+import { deepen, HEMI_INTENSITY, pastel, SHADE_FLOOR, SUN_INTENSITY } from './palette'
 import ground from './scene/ground.ts?raw'
 
 const HEXES = [
@@ -51,5 +51,20 @@ describe('light', () => {
     expect(HEMI_INTENSITY).toBeLessThanOrEqual(SUN_INTENSITY)
     expect(onGround(HEMI_INTENSITY, SUN_INTENSITY)).toBeLessThan(onGround(1.6, 1.4))
     expect(onGround(HEMI_INTENSITY, SUN_INTENSITY)).toBeGreaterThan(onGround(1.6, 1.4) * 0.7)
+  })
+})
+
+describe('deepen', () => {
+  const bark = pastel('#4a3a30')
+
+  it('lands on the shade floor at 0 and keeps the colour at 1', () => {
+    expect(hsl(deepen(bark, 0)).l).toBeCloseTo(SHADE_FLOOR, 4)
+    expect(deepen(bark, 1).getHex()).toBe(bark.getHex())
+  })
+
+  it('keeps the hue and stays above the band even after the darkest tint', () => {
+    const dark = deepen(bark, 0)
+    expect(hueGap(hsl(dark).h, hsl(bark).h)).toBeLessThan(1)
+    expect(hsl(dark.clone().multiplyScalar(0.92)).l).toBeGreaterThanOrEqual(0.45)
   })
 })
