@@ -429,23 +429,15 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
     limb(sink, start, start.clone().setY(0.2), 0.022, 0.016, sides, bark)
   }
 
-  // Flared roots: tapering out from the trunk's foot to lie along the ground.
+  // jx3d's roots: splaying from inside the trunk down to the ground around it.
   const R = style.trunkRadius
   const roots0 = rand() * Math.PI * 2
   const flare = at(detail, ROOTS)
   for (let k = 0; k < flare; k++) {
     const az = roots0 + (k / flare) * Math.PI * 2 + (rand() - 0.5) * 0.3
     const out = new Vector3(Math.cos(az), 0, Math.sin(az))
-    const end = R * 0.18
-    const from = out
-      .clone()
-      .multiplyScalar(R * 0.3)
-      .setY(R * 0.8)
-    const to = out
-      .clone()
-      .multiplyScalar(R * (2.5 + rand()))
-      .setY(end * 1.2) // its rim just clears the ground
-    limb(sink, from, to, R * 0.5, end, sides, bark)
+    const to = out.multiplyScalar(R * pick(rand, [1.9, 3.6])).setY(0.05) // overrun and rim clear the ground
+    limb(sink, new Vector3(0, 2.5 * R, 0), to, 0.76 * R, 0.022, sides, bark)
   }
 
   const centre = tips.reduce((c, t) => c.add(t.to), new Vector3()).divideScalar(tips.length)
