@@ -1,6 +1,7 @@
 import { Box3, type BufferGeometry, Color, SRGBColorSpace, Vector3 } from 'three'
 import { BRUSHES } from '../brushes'
-import { fieldSpray, Sink, TREE_STYLES } from './detailed'
+import { mulberry32 } from '../random'
+import { branches, fieldSpray, Sink, TREE_STYLES, trunkSpine } from './detailed'
 import { ATLAS, RECTS, type Shape, uv } from './leaves'
 import { FOOTPRINT, MODEL_IDS, model, tint, treeModel, variants } from './models'
 
@@ -602,6 +603,109 @@ describe('broadleaf trees', () => {
       i ? b - bearings[i - 1] : b + Math.PI * 2 - bearings[bearings.length - 1],
     )
     expect(gaps.filter((g) => g >= Math.PI / 4).length).toBeGreaterThanOrEqual(4)
+  })
+
+  // tree() seeds its random this way and reads the spine first, then the branches.
+  const grown = (id: keyof typeof TREE_STYLES, d: number, v = 0) => {
+    const rand = mulberry32(1000 + v * 97 + d)
+    const spine = trunkSpine(TREE_STYLES[id], d, rand)
+    return { spine, branches: branches(TREE_STYLES[id], spine, rand) }
+  }
+  // Each spine point's offset from the straight line between the trunk's ends.
+  const offsets = (points: Vector3[]) => {
+    const [a, b] = [points[0], points[points.length - 1]]
+    const line = b.clone().sub(a).normalize()
+    return points.map((p) => {
+      const q = p.clone().sub(a)
+      return q.sub(line.clone().multiplyScalar(q.dot(line)))
+    })
+  }
+
+  it.each(levels(2))('tapers the %s trunk from a thick base at level %i', (id, d) => {
+    for (const v of [0, 1, 2, 3]) {
+      const { radii, firstBranch } = grown(id, d, v).spine
+      expect(radii[0] / radii[firstBranch]).toBeGreaterThanOrEqual(1.6)
+      expect(radii[radii.length - 2] / radii[0]).toBeLessThan(0.2)
+    }
+  })
+
+  it.each(levels(2))('wobbles and bends the %s trunk gently at level %i', (id, d) => {
+    const { height, trunkRadius } = TREE_STYLES[id]
+    for (const v of [0, 1, 2, 3]) {
+      const { points } = grown(id, d, v).spine
+      expect(points.length - 1).toBeGreaterThanOrEqual(7)
+      expect(points[0].x).toBe(0)
+      expect(points[0].z).toBe(0)
+      expect(points[0].y).toBeGreaterThanOrEqual(trunkRadius * 0.2)
+      expect(points[points.length - 1].distanceTo(points[0])).toBeCloseTo(height, 6)
+      const most = Math.max(...offsets(points).map((o) => o.length()))
+      expect(most / height).toBeGreaterThanOrEqual(0.02)
+      expect(most / height).toBeLessThanOrEqual(0.15)
+    }
+  })
+
+  it.each(levels(2))('bends neighbouring %s trunks different ways at level %i', (id, d) => {
+    const bearings = [0, 1, 2, 3].map((v) => {
+      const o = offsets(grown(id, d, v).spine.points)
+      const far = o.reduce((m, p) => (p.length() > m.length() ? p : m))
+      return Math.atan2(far.z, far.x)
+    })
+    const apart = (a: number, b: number) => {
+      const g = Math.abs(a - b) % (2 * Math.PI)
+      return Math.min(g, 2 * Math.PI - g)
+    }
+    expect(bearings.some((a) => bearings.some((b) => apart(a, b) > Math.PI / 6))).toBe(true)
+  })
+
+  it.each(levels(2))('spirals the %s branches up the trunk at level %i', (id, d) => {
+    for (const v of [0, 1, 2, 3]) {
+      const { spine, branches: bs } = grown(id, d, v)
+      const base = spine.points[0].y
+      expect(bs.length).toBeGreaterThanOrEqual(4)
+      for (const b of bs) {
+        expect(b.pieces).toHaveLength(3)
+        expect(b.pieces[0].from.y - base).toBeGreaterThanOrEqual(
+          TREE_STYLES[id].height * 0.3 - 1e-9,
+        )
+      }
+      for (let i = 1; i < bs.length; i++) {
+        const g = Math.abs(bs[i].angle - bs[i - 1].angle) % (2 * Math.PI)
+        expect(Math.min(g, 2 * Math.PI - g)).toBeGreaterThanOrEqual(Math.PI / 2)
+      }
+    }
+  })
+
+  it('spreads Phượng and Đa wider for their height than Mai, Đào and Bằng lăng', () => {
+    const shape = (id: string) => {
+      let sum = 0
+      for (const v of [0, 1, 2, 3]) {
+        const g = model(id, 3, v)
+        const [pos, uvs] = ['position', 'uv'].map((a) => g.getAttribute(a))
+        const box = new Box3()
+        for (let i = 0; i < pos.count; i++)
+          if (uvs.getX(i) !== w.u0 || uvs.getY(i) !== w.v0)
+            box.expandByPoint(new Vector3().fromBufferAttribute(pos, i))
+        const size = box.getSize(new Vector3())
+        sum += (size.x + size.z) / 2 / size.y
+      }
+      return sum / 4
+    }
+    const narrow = Math.max(shape('mai'), shape('dao'), shape('banglang'))
+    expect(shape('phuong')).toBeGreaterThan(narrow)
+    expect(shape('da')).toBeGreaterThan(narrow)
+  })
+
+  it.each(levels(2))('keeps the timer %s inside its footprint at level %i', (id, d) => {
+    for (const stage of [2, 3]) {
+      const box = new Box3().setFromBufferAttribute(
+        treeModel(id, stage, d).getAttribute('position') as never,
+      )
+      const { radius, height } = FOOTPRINT[id]
+      expect(box.min.y).toBeGreaterThanOrEqual(-0.01)
+      expect(box.max.y).toBeLessThanOrEqual(height)
+      for (const c of [box.min.x, box.max.x, box.min.z, box.max.z])
+        expect(Math.abs(c)).toBeLessThanOrEqual(radius)
+    }
   })
 
   it.each(levels(3))('hangs every %s leaf spray from a twig or branch at level %i', (id, d) => {

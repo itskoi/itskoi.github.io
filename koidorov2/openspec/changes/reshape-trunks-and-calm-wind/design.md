@@ -105,3 +105,11 @@ The shader still prints `BREEZE` with `toFixed(2)`, so it follows these values w
 ## Migration Plan
 
 No data migration. Rollback means reverting the commits. Level 1 is untouched.
+
+## Changes
+
+- 2026-12-22 (implementation, §1–§2):
+  - `firstBranch` uses `ceil`, not `floor`, so no branch leaves the trunk below `start` (and so below the spec's 30%).
+  - The wobble can tilt the first trunk piece by up to about 30°, which would sink its bulged foot rim below the ground. `trunkSpine()` raises every point by `1.17·R·sin(tilt)` of the first piece.
+  - The ±0.26 jitter on each of two neighbouring branches makes the smallest gap `2.4 − 0.52 = 1.88 rad` (108°), not 122°. That is still inside the spec's 90°.
+  - The species values were retuned against the real leaf cards so that every variant fits its footprint and the crown-shape check holds. Phượng: height 3.5, spread 1.75, start 0.45–0.55, rise 0.1–0.25, a shallower umbrella. Bằng lăng: spread 0.85, rise 0.5–0.75, narrower and more upright. Đa: spread 1.9.

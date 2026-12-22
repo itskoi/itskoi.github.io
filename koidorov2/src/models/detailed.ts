@@ -216,13 +216,16 @@ export function blade(
   return spine
 }
 
+type Span = readonly [number, number]
+const pick = (rand: Rand, [lo, hi]: Span) => lo + (hi - lo) * rand()
+
 type TreeStyle = {
-  reach: number // metres from the trunk top to the crown's edge
-  trunk: number
+  height: number // metres from the trunk's foot to its tip
+  spread: number // metres the longest branch reaches out from the trunk
   trunkRadius: number
-  spread: number // radians each split leans away from its parent
-  lift: number // how much branches turn upward
-  ratio: number // each branch's length over its parent's
+  start: Span // share of the height where the lowest branch leaves the trunk
+  rise: Span // how far a branch climbs, as a share of the trunk left above it
+  arch: Span // how much a branch's inner joints lift, as a share of its climb
   bark: string
   leaf: Shape
   leafColors: string[]
@@ -237,12 +240,12 @@ const OAK = ['#728638', '#566928', '#889146', '#576629', '#66803d', '#869449']
 
 export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao' | 'banglang' | 'da', TreeStyle> = {
   phuong: {
-    reach: 2.0,
-    trunk: 1.6,
-    trunkRadius: 0.16,
-    spread: 0.95,
-    lift: 0.3,
-    ratio: 0.72,
+    height: 3.5,
+    spread: 1.75,
+    trunkRadius: 0.22,
+    start: [0.45, 0.55],
+    rise: [0.1, 0.25],
+    arch: [0.14, 0.3],
     bark: '#4a3a30',
     leaf: 'frond',
     leafColors: OAK,
@@ -251,12 +254,12 @@ export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao' | 'banglang' | 'da', T
     bloomShare: [0, 0.12, 0.16, 0.2, 0.22],
   },
   mai: {
-    reach: 1.3,
-    trunk: 1.3,
-    trunkRadius: 0.1,
-    spread: 0.7,
-    lift: 0.45,
-    ratio: 0.7,
+    height: 2.9,
+    spread: 0.85,
+    trunkRadius: 0.14,
+    start: [0.3, 0.4],
+    rise: [0.35, 0.65],
+    arch: [0.2, 0.38],
     bark: '#4e3826',
     leaf: 'leaf',
     leafColors: OAK,
@@ -265,12 +268,12 @@ export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao' | 'banglang' | 'da', T
     bloomShare: [0, 0.45, 0.5, 0.55, 0.55],
   },
   dao: {
-    reach: 1.35,
-    trunk: 1.35,
-    trunkRadius: 0.1,
-    spread: 0.75,
-    lift: 0.4,
-    ratio: 0.7,
+    height: 2.9,
+    spread: 0.85,
+    trunkRadius: 0.14,
+    start: [0.3, 0.4],
+    rise: [0.3, 0.6],
+    arch: [0.2, 0.38],
     bark: '#4e3826',
     leaf: 'leaf',
     leafColors: OAK,
@@ -279,12 +282,12 @@ export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao' | 'banglang' | 'da', T
     bloomShare: [0, 0.45, 0.5, 0.55, 0.55],
   },
   banglang: {
-    reach: 1.5,
-    trunk: 1.5,
-    trunkRadius: 0.12,
-    spread: 0.8,
-    lift: 0.35,
-    ratio: 0.7,
+    height: 3.2,
+    spread: 0.85,
+    trunkRadius: 0.17,
+    start: [0.3, 0.4],
+    rise: [0.5, 0.75],
+    arch: [0.2, 0.38],
     bark: '#5a4636',
     leaf: 'leaf',
     leafColors: OAK,
@@ -293,12 +296,12 @@ export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao' | 'banglang' | 'da', T
     bloomShare: [0, 0.4, 0.45, 0.5, 0.5],
   },
   da: {
-    reach: 2.2,
-    trunk: 1.5,
-    trunkRadius: 0.26,
-    spread: 1.0,
-    lift: 0.15,
-    ratio: 0.72,
+    height: 4,
+    spread: 1.9,
+    trunkRadius: 0.3,
+    start: [0.35, 0.45],
+    rise: [0.1, 0.3],
+    arch: [0.14, 0.3],
     bark: '#5e4e40',
     leaf: 'leaf',
     leafColors: ['#556922', '#4f5e18', '#334711', '#485821', '#596e29'],
@@ -310,63 +313,111 @@ export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao' | 'banglang' | 'da', T
 }
 
 export const TREE_LEAVES: Levels<number> = [0, 400, 1200, 2500, 3000]
-const SPLITS: Levels<number> = [0, 2, 3, 4, 4]
+// jx3d stacks 9–12 pieces; 12 at level 3 gives enough branches to fill the crown.
+export const TRUNK_STEPS: Levels<number> = [0, 8, 12, 14, 16]
 const LIMB_SIDES: Levels<number> = [6, 8, 10, 12, 14]
 const GROOVES_FROM = 3
 const CARD_SIZE: Levels<number> = [0, 0.85, 0.7, 0.6, 0.55]
 export const ROOTS: Levels<number> = [0, 4, 5, 6, 6]
 export const TWIGS: Levels<number> = [0, 0, 5, 7, 8] // per last branch
 const TWIG_SIDES = 4
-const TWIG_REACH = 0.9
 const SPRAY_FROM = 3 // level where leaves hang as `spray` cards from twigs
 // A spray carries more leaves than one sprig, so it is drawn about 1.2–1.3× larger.
 const SPRAY_SIZE: Levels<number> = [0, 0, 0.8, 0.76, 0.7]
 const LEAF_ROOT = 0.52 // a card's base colour, as a share of its tip's
 const LEAF_FLUTTER = 0.024 // metres a card's tip moves per unit of wind, per metre of card
 
-// A branching tree from a seed: trunk, splits, and a cluster of leaf cards at each tip.
+type Spine = { points: Vector3[]; radii: number[]; firstBranch: number }
+
+// jx3d's trunk: short pieces from the foot to the tip, tapering almost to a point, bowed one way
+// and wobbling at each joint. `firstBranch` is the piece where branches start.
+export function trunkSpine(style: TreeStyle, detail: number, rand: Rand): Spine {
+  const n = at(detail, TRUNK_STEPS)
+  const H = style.height
+  const lean = new Vector3((rand() - 0.5) * 0.12, 1, (rand() - 0.5) * 0.12).normalize()
+  const base = new Vector3(0, style.trunkRadius * 0.2, 0)
+  const top = base.clone().addScaledVector(lean, H)
+  const a = rand() * Math.PI * 2
+  const bow = new Vector3(Math.cos(a), 0, Math.sin(a)).multiplyScalar(H * (0.04 + 0.04 * rand()))
+  const points = Array.from({ length: n + 1 }, (_, k) => {
+    const t = k / n
+    const p = base.clone().lerp(top, t)
+    if (k === 0 || k === n) return p
+    // A wobble at each joint, not a random walk, so the trunk never drifts off its line.
+    const wobble = new Vector3((rand() * 2 - 1) * 0.022 * H, 0, (rand() * 2 - 1) * 0.022 * H)
+    return p.addScaledVector(bow, Math.sin(Math.PI * t)).add(wobble)
+  })
+  // The foot's rim tilts with the first piece, so the whole trunk rises until it clears the ground.
+  const rise = style.trunkRadius * 1.17 * Math.sin(UP.angleTo(points[1].clone().sub(points[0])))
+  for (const p of points) p.y += rise
+  const radii = points.map((_, k) => style.trunkRadius * (1 - k / n) ** 1.42)
+  return { points, radii, firstBranch: Math.ceil(n * pick(rand, style.start)) }
+}
+
+type Piece = { from: Vector3; to: Vector3; r0: number; r1: number }
+
+// One branch per trunk piece from `firstBranch` up, each turned about 137° from the one below,
+// longest midway up, arching out and up in three pieces.
+export function branches(style: TreeStyle, spine: Spine, rand: Rand) {
+  const { points, radii, firstBranch } = spine
+  const n = points.length - 1
+  const H = style.height
+  const side = rand() * Math.PI * 2
+  const lateral = 0.66 + rand() * 0.34
+  const arch = pick(rand, style.arch)
+  const out: { angle: number; pieces: Piece[] }[] = []
+  for (let i = firstBranch; i < n; i++) {
+    const f = i / n
+    const angle = side + 2.4 * i + (rand() - 0.5) * 0.52
+    const size = style.spread * pick(rand, [0.62, 1.04]) * Math.sin(0.77 + 2.12 * f)
+    const climb = H * (1 - f) * pick(rand, style.rise)
+    const dir = new Vector3(Math.cos(angle) * size, climb, Math.sin(angle) * size * lateral)
+    const pieces: Piece[] = []
+    let from = points[i]
+    for (let s = 1; s <= 3; s++) {
+      const to = points[i]
+        .clone()
+        .addScaledVector(dir, s / 3)
+        .add(
+          new Vector3(
+            ((rand() * 2 - 1) * 0.07 * H) / 3,
+            (rand() * 2 - 1) * 0.012 * H,
+            ((rand() * 2 - 1) * 0.07 * H) / 3,
+          ),
+        )
+      if (s < 3) to.y += climb * arch
+      const r = radii[i] * 0.21
+      pieces.push({ from, to, r0: r * (4 - s) + 0.006, r1: r * (3.5 - s) + 0.004 })
+      from = to
+    }
+    out.push({ angle, pieces })
+  }
+  return out
+}
+
+// A tree grown the way jx3d grows one: a trunk up the middle, branches spiralling off it, and
+// leaf cards hung from the outer pieces of each branch.
 export function tree(style: TreeStyle, detail: number, variant: number): BufferGeometry {
   const rand = mulberry32(1000 + variant * 97 + detail)
   const sink = new Sink()
   const bark = new Color(style.bark)
-  const depth = at(detail, SPLITS)
   const sides = at(detail, LIMB_SIDES)
+  const grooves = detail >= GROOVES_FROM
   const tips: { from: Vector3; to: Vector3 }[] = []
   const forks: Vector3[] = []
-  // The first split's length, so the crown reaches the same size at every depth.
-  // From level 3 twigs and larger sprays reach past the branch tips, so the branches stop short.
-  const reach = style.reach * (at(detail, TWIGS) ? TWIG_REACH : 1)
-  const first = (reach * (1 - style.ratio)) / (1 - style.ratio ** depth)
 
-  function grow(from: Vector3, dir: Vector3, len: number, radius: number, d: number) {
-    const to = from.clone().addScaledVector(dir, len)
-    limb(sink, from, to, radius, radius * 0.68, sides, bark, detail >= GROOVES_FROM)
-    if (d === 0) {
-      tips.push({ from, to })
-      return
-    }
-    if (d < depth) forks.push(to)
-    const n = d === depth ? 3 : rand() < 0.4 ? 3 : 2
-    const p1 = new Vector3().crossVectors(dir, Math.abs(dir.y) < 0.9 ? UP : new Vector3(1, 0, 0))
-    p1.normalize()
-    const p2 = new Vector3().crossVectors(dir, p1).normalize()
-    const az0 = rand() * Math.PI * 2
-    for (let k = 0; k < n; k++) {
-      const az = az0 + (k / n) * Math.PI * 2 + (rand() - 0.5) * 0.6
-      const tilt = style.spread * (0.75 + rand() * 0.45)
-      const next = dir
-        .clone()
-        .multiplyScalar(Math.cos(tilt))
-        .addScaledVector(p1, Math.sin(tilt) * Math.cos(az))
-        .addScaledVector(p2, Math.sin(tilt) * Math.sin(az))
-      next.y += style.lift
-      const childLen = (d === depth ? first : len * style.ratio) * (0.85 + rand() * 0.3)
-      grow(to, next.normalize(), childLen, radius * 0.62, d - 1)
-    }
-  }
-  const lean = new Vector3((rand() - 0.5) * 0.12, 1, (rand() - 0.5) * 0.12).normalize()
-  // Started a touch above the ground so the leaning trunk's rim never dips below it.
-  grow(new Vector3(0, style.trunkRadius * 0.2, 0), lean, style.trunk, style.trunkRadius, depth)
+  const spine = trunkSpine(style, detail, rand)
+  const { points, radii } = spine
+  // Each piece starts wider than the last one ends, so every joint bulges like a knot.
+  for (let k = 0; k + 1 < points.length; k++)
+    limb(sink, points[k], points[k + 1], radii[k] * 1.17, radii[k] * 0.95, sides, bark, grooves)
+  for (const b of branches(style, spine, rand))
+    b.pieces.forEach((p, s) => {
+      limb(sink, p.from, p.to, p.r0, p.r1, sides, bark, grooves)
+      if (s === 0) return
+      tips.push({ from: p.from, to: p.to })
+      forks.push(p.to)
+    })
 
   // Aerial roots drop from the outermost forks, so they hang clear of the trunk.
   const roots = style.roots ? at(detail, style.roots) : 0
