@@ -59,11 +59,12 @@ export class Sink {
   }
 
   // Round wood: keeps the geometry's own smooth normals and shades each vertex after the
-  // pastel lift, so the shading is not lifted away again.
+  // pastel lift, so the shading is not lifted away again. `raw` keeps the colour and scales it.
   bark(
     geometry: BufferGeometry,
     color: Color,
     shadeAt: (p: Vector3, n: Vector3, i: number) => number,
+    raw = false,
   ) {
     const g = geometry.index ? geometry.toNonIndexed() : geometry
     const p = g.getAttribute('position')
@@ -73,7 +74,8 @@ export class Sink {
     for (let i = 0; i < p.count; i++) {
       const a = new Vector3().fromBufferAttribute(p, i)
       const b = new Vector3().fromBufferAttribute(n, i)
-      this.vertex(a, b, color, w.u0, w.v0, deepen(soft, shadeAt(a, b, i)))
+      const k = shadeAt(a, b, i)
+      this.vertex(a, b, color, w.u0, w.v0, raw ? color.clone().multiplyScalar(k) : deepen(soft, k))
     }
   }
 
@@ -155,7 +157,8 @@ const shade = (hex: string, l: number) => new Color(hex).multiplyScalar(l)
 const GROOVE_RELIEF_FROM = 0.06 // metres of radius; thinner limbs get groove colour only
 
 // A tapered cylinder from `from` to `to`, shaded as round wood: darker toward the ground and
-// on its underside, and with lengthwise grooves when `grooves` is set.
+// on its underside, and with lengthwise grooves when `grooves` is set. With `streak` the bark is
+// raw, and each side of the ring gets its own brightness, so it streaks along its length (jx3d).
 function limb(
   sink: Sink,
   from: Vector3,
@@ -165,6 +168,7 @@ function limb(
   sides: number,
   bark: Color,
   grooves = false,
+  streak?: Rand,
 ) {
   const dir = to.clone().sub(from)
   const len = dir.length()
@@ -182,12 +186,20 @@ function limb(
   g.translate(from.x, from.y, from.z)
   const flat = g.toNonIndexed()
   const index = g.index?.array ?? []
-  sink.bark(flat, bark, (p, n, i) => {
-    const t = Math.min(1, Math.max(0, p.y / 1.2))
-    const ground = 0.3 + 0.7 * t * t * (3 - 2 * t)
-    const under = 1 + 0.6 * Math.min(0, n.y)
-    return ground * under * (groove[index[i]] ? 0.6 : 1)
-  })
+  const gains = Array.from({ length: sides }, () => (streak ? 0.82 + 0.58 * streak() : 1))
+  sink.bark(
+    flat,
+    bark,
+    (p, n, i) => {
+      const t = Math.min(1, Math.max(0, p.y / 1.2))
+      const ground = 0.3 + 0.7 * t * t * (3 - 2 * t)
+      const under = 1 + 0.6 * Math.min(0, n.y)
+      const k = ground * under * (groove[index[i]] ? 0.6 : 1)
+      // The seam column (index `sides`) is the same side as column 0.
+      return streak ? gains[(index[i] % (sides + 1)) % sides] * (0.5 + 0.5 * k) : k
+    },
+    !!streak,
+  )
 }
 
 // A blade leaning along `dir`: its spine bends near the tip, in `segments` pieces.
@@ -399,6 +411,8 @@ export function branches(style: TreeStyle, spine: Spine, rand: Rand) {
 // leaf cards hung from the outer pieces of each branch.
 export function tree(style: TreeStyle, detail: number, variant: number): BufferGeometry {
   const rand = mulberry32(1000 + variant * 97 + detail)
+  // Bark streaks draw from their own stream, so they never reshape the tree.
+  const streak = mulberry32(3000 + variant * 97 + detail)
   const sink = new Sink()
   const bark = new Color(style.bark)
   const sides = at(detail, LIMB_SIDES)
@@ -410,10 +424,20 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
   const { points, radii } = spine
   // Each piece starts wider than the last one ends, so every joint bulges like a knot.
   for (let k = 0; k + 1 < points.length; k++)
-    limb(sink, points[k], points[k + 1], radii[k] * 1.17, radii[k] * 0.95, sides, bark, grooves)
+    limb(
+      sink,
+      points[k],
+      points[k + 1],
+      radii[k] * 1.17,
+      radii[k] * 0.95,
+      sides,
+      bark,
+      grooves,
+      streak,
+    )
   for (const b of branches(style, spine, rand))
     b.pieces.forEach((p, s) => {
-      limb(sink, p.from, p.to, p.r0, p.r1, sides, bark, grooves)
+      limb(sink, p.from, p.to, p.r0, p.r1, sides, bark, grooves, streak)
       if (s === 0) return
       tips.push({ from: p.from, to: p.to })
       forks.push(p.to)
@@ -426,7 +450,7 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
     const top = outward[i % outward.length]
     const jitter = new Vector3((rand() - 0.5) * 0.3, 0, (rand() - 0.5) * 0.3)
     const start = top.clone().add(jitter)
-    limb(sink, start, start.clone().setY(0.2), 0.022, 0.016, sides, bark)
+    limb(sink, start, start.clone().setY(0.2), 0.022, 0.016, sides, bark, false, streak)
   }
 
   // jx3d's roots: splaying from inside the trunk down to the ground around it.
@@ -437,7 +461,7 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
     const az = roots0 + (k / flare) * Math.PI * 2 + (rand() - 0.5) * 0.3
     const out = new Vector3(Math.cos(az), 0, Math.sin(az))
     const to = out.multiplyScalar(R * pick(rand, [1.9, 3.6])).setY(0.05) // overrun and rim clear the ground
-    limb(sink, new Vector3(0, 2.5 * R, 0), to, 0.76 * R, 0.022, sides, bark)
+    limb(sink, new Vector3(0, 2.5 * R, 0), to, 0.76 * R, 0.022, sides, bark, false, streak)
   }
 
   const centre = tips.reduce((c, t) => c.add(t.to), new Vector3()).divideScalar(tips.length)
@@ -474,8 +498,8 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
       const mid = start.clone().addScaledVector(first, half)
       const second = first.clone().addScaledVector(randomUnit(rand), 0.3).normalize()
       const end = mid.clone().addScaledVector(second, half)
-      limb(sink, start, mid, 0.012, 0.009, TWIG_SIDES, bark)
-      limb(sink, mid, end, 0.009, 0.006, TWIG_SIDES, bark)
+      limb(sink, start, mid, 0.012, 0.009, TWIG_SIDES, bark, false, streak)
+      limb(sink, mid, end, 0.009, 0.006, TWIG_SIDES, bark, false, streak)
       nodes.push({ at: mid, dir: first }, { at: end, dir: second })
     }
   }

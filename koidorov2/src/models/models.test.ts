@@ -62,15 +62,11 @@ describe('models', () => {
     new Color(1, 1, 1),
   )
 
-  // Broadleaf leaf and blossom cards take raw jx3d colours from level 2, so `cards: false` skips them.
-  function lightnesses(g: BufferGeometry, cards = true) {
+  function lightnesses(g: BufferGeometry) {
     const col = g.getAttribute('color')
-    const uvs = g.getAttribute('uv')
-    const w = uv('white')
     const seen = new Set<string>()
     const out: number[] = []
     for (let i = 0; i < col.count; i++) {
-      if (!cards && (uvs.getX(i) !== w.u0 || uvs.getY(i) !== w.v0)) continue
       const key = `${col.getX(i)},${col.getY(i)},${col.getZ(i)}`
       if (seen.has(key)) continue
       seen.add(key)
@@ -85,17 +81,22 @@ describe('models', () => {
     LEVELS.flatMap((d) => [0, 1, 2, 3].map((stage) => [s, stage, d] as const)),
   )
 
+  // From level 2 broadleaf trees take raw jx3d colours, leaves and bark alike.
   const broadleaf = (id: string) => id in TREE_STYLES
+  const pastelModels = everyModel.filter(([id, d]) => d === 1 || !broadleaf(id))
+  const pastelStages = everyTreeStage.filter(
+    ([s, stage, d]) => d === 1 || stage < 2 || !broadleaf(s),
+  )
 
-  it.each(everyModel)('%s at level %i (shape %i) is coloured in the pastel band', (id, d, v) => {
-    for (const l of lightnesses(model(id, d, v), d === 1 || !broadleaf(id))) {
+  it.each(pastelModels)('%s at level %i (shape %i) is coloured in the pastel band', (id, d, v) => {
+    for (const l of lightnesses(model(id, d, v))) {
       expect(l).toBeGreaterThanOrEqual(0.45)
       expect(l).toBeLessThanOrEqual(0.9)
     }
   })
 
-  it.each(everyTreeStage)('timer %s at stage %i, level %i is in the pastel band', (s, stage, d) => {
-    for (const l of lightnesses(treeModel(s, stage, d), d === 1 || stage < 2 || !broadleaf(s))) {
+  it.each(pastelStages)('timer %s at stage %i, level %i is in the pastel band', (s, stage, d) => {
+    for (const l of lightnesses(treeModel(s, stage, d))) {
       expect(l).toBeGreaterThanOrEqual(0.45)
       expect(l).toBeLessThanOrEqual(0.9)
     }
@@ -707,6 +708,23 @@ describe('broadleaf trees', () => {
         expect(Math.abs(c)).toBeLessThanOrEqual(radius)
     }
   })
+
+  it.each(levels(2))(
+    'draws %s bark dark brown, not lifted into the pastel band, at level %i',
+    (id, d) => {
+      const g = model(id, d)
+      const [col, uvs] = ['color', 'uv'].map((a) => g.getAttribute(a))
+      const bark: { h: number; l: number }[] = []
+      for (let i = 0; i < col.count; i++)
+        if (uvs.getX(i) === w.u0 && uvs.getY(i) === w.v0)
+          bark.push(hsl(new Color(col.getX(i), col.getY(i), col.getZ(i))))
+      expect(bark.filter((c) => c.l < 0.45).length).toBeGreaterThan(bark.length / 2)
+      for (const c of bark) {
+        expect(c.h * 360).toBeGreaterThanOrEqual(15)
+        expect(c.h * 360).toBeLessThanOrEqual(45)
+      }
+    },
+  )
 
   it.each(levels(3))('hangs every %s leaf spray from a twig or branch at level %i', (id, d) => {
     const { bark, cards } = parts(model(id, d))

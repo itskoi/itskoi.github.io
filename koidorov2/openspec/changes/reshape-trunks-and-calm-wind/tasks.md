@@ -18,7 +18,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 4. Bark colour
 
-- [ ] 4.1 Give `Sink.bark()` a `raw` flag and `limb()` a trailing `streak?: Rand` that makes the bark raw with a per-column gain of 0.82–1.4 times `(0.5 + 0.5·k)`, and pass `rand` for every limb `tree()` draws (design §3). Make the pastel-band tests skip broadleaf trees from level 2 entirely (model and timer-tree variants). Verify in `models/models.test.ts`: at levels 2–5, more than half of each broadleaf tree's white-uv colours are below 45% HSL lightness, and all have hue 15°–45°; the round-wood shading and smooth-girth checks still pass; Thông, Dừa, Tre and every level-1 model stay in the 45–90% band (Pastel palette: Dark bark, Dark broadleaf bark, Every model, Level 1 stays pastel)
+- [x] 4.1 Give `Sink.bark()` a `raw` flag and `limb()` a trailing `streak?: Rand` that makes the bark raw with a per-column gain of 0.82–1.4 times `(0.5 + 0.5·k)`, and pass `rand` for every limb `tree()` draws (design §3). Make the pastel-band tests skip broadleaf trees from level 2 entirely (model and timer-tree variants). Verify in `models/models.test.ts`: at levels 2–5, more than half of each broadleaf tree's white-uv colours are below 45% HSL lightness, and all have hue 15°–45°; the round-wood shading and smooth-girth checks still pass; Thông, Dừa, Tre and every level-1 model stay in the 45–90% band (Pastel palette: Dark bark, Dark broadleaf bark, Every model, Level 1 stays pastel)
 
 ## 5. Integration and approval
 
