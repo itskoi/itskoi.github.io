@@ -1,4 +1,7 @@
-import { sway, WANDER_RADIUS, wander } from './motion'
+import { LAWN_FLUTTER, TREE_STYLES } from '../models/detailed'
+import { model, variants } from '../models/models'
+import { BREEZE, sway, WANDER_RADIUS, wander } from './motion'
+import { SWAY } from './scene'
 
 describe('breeze', () => {
   const peak = (h: number) =>
@@ -17,6 +20,38 @@ describe('breeze', () => {
 
   it('stands still under reduced motion', () => {
     for (let t = 0; t < 10; t++) expect(sway(3, 2, 5, t, true)).toBe(0)
+  })
+
+  it('rolls slowly: the wave takes at least 5 s and the tremor at least 2.5 s', () => {
+    expect((2 * Math.PI) / BREEZE.speed).toBeGreaterThanOrEqual(5)
+    expect((2 * Math.PI) / BREEZE.tremorSpeed).toBeGreaterThanOrEqual(2.5)
+  })
+
+  // The shader moves a fluttering tip by (w, 0.24w, -0.5w) · flutter and bends a plant or tree
+  // by w · amount · y^1.5 · (1, 0.6); at peak wind w = 1 + tremor.
+  const PEAK = 1 + BREEZE.tremor
+  const TIP = Math.hypot(1, 0.24, 0.5)
+  const BEND = Math.hypot(1, 0.6)
+
+  it('moves a lawn spray tip at most 4 cm', () => {
+    expect(LAWN_FLUTTER * PEAK * TIP).toBeLessThanOrEqual(0.04)
+  })
+
+  it('moves every broadleaf leaf-card tip at most 4 cm from its base', () => {
+    let most = 0
+    for (const id of Object.keys(TREE_STYLES))
+      for (const d of [2, 3, 4, 5])
+        for (let v = 0; v < variants(id, d); v++) {
+          const f = model(id, d, v).getAttribute('flutter')
+          for (let i = 0; i < f.count; i++) most = Math.max(most, f.getX(i))
+        }
+    expect(most).toBeGreaterThan(0)
+    expect(most * PEAK * TIP).toBeLessThanOrEqual(0.04)
+  })
+
+  it('moves a 1 m plant top and a 5 m tree top at most 7 cm', () => {
+    expect(SWAY.plant * PEAK * BEND).toBeLessThanOrEqual(0.07)
+    expect(SWAY.tree * 5 ** 1.5 * PEAK * BEND).toBeLessThanOrEqual(0.07)
   })
 })
 

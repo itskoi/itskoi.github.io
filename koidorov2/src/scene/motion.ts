@@ -5,12 +5,12 @@ import { mulberry32 } from '../random'
 export const BREEZE = {
   x: 0.45,
   z: 0.82,
-  speed: 1.9,
+  speed: 1.1,
   tremorX: 2.2,
-  tremorSpeed: 3.73,
-  tremor: 0.39,
+  tremorSpeed: 2.2,
+  tremor: 0.25,
 }
-export const SWAY_AMOUNT = 0.06
+export const SWAY_AMOUNT = 0.03
 
 export const wind = (x: number, y: number, z: number, t: number) =>
   Math.sin(z * BREEZE.z + t * BREEZE.speed + x * BREEZE.x) +

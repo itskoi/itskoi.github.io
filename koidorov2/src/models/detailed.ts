@@ -322,7 +322,7 @@ const SPRAY_FROM = 3 // level where leaves hang as `spray` cards from twigs
 // A spray carries more leaves than one sprig, so it is drawn about 1.2–1.3× larger.
 const SPRAY_SIZE: Levels<number> = [0, 0, 0.8, 0.76, 0.7]
 const LEAF_ROOT = 0.52 // a card's base colour, as a share of its tip's
-const LEAF_FLUTTER = 0.048 // metres a card's tip moves per unit of wind, per metre of card
+const LEAF_FLUTTER = 0.024 // metres a card's tip moves per unit of wind, per metre of card
 
 // A branching tree from a seed: trunk, splits, and a cluster of leaf cards at each tip.
 export function tree(style: TreeStyle, detail: number, variant: number): BufferGeometry {
@@ -989,7 +989,7 @@ export function stone(detail: number, radius: number): BufferGeometry {
   return sink.geometry()
 }
 
-export const LAWN_FLUTTER = 0.05 // metres a spray tip moves per unit of wind
+export const LAWN_FLUTTER = 0.025 // metres a spray tip moves per unit of wind
 
 // One spray of the lawn: a tuft card leaning toward +x, white so the instance colour is the
 // whole colour, dark at the root, lit softly from above, and fluttering at the tip.

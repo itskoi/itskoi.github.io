@@ -8,7 +8,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 2. Calm breeze
 
-- [ ] 2.1 Set `BREEZE.speed 1.1`, `tremorSpeed 2.2`, `tremor 0.25` and `SWAY_AMOUNT 0.03`, halve `LEAF_FLUTTER` and `LAWN_FLUTTER`, and export `SWAY` from `scene.ts` (design §4). Verify in `scene/motion.test.ts`: `2π / BREEZE.speed ≥ 5` and `2π / BREEZE.tremorSpeed ≥ 2.5`; the peak lawn tip (`LAWN_FLUTTER · peak wind · 1.14`) is ≤ 0.04 m; the largest `flutter` attribute across broadleaf models at levels 2–5, times peak wind and 1.14, is ≤ 0.04 m; the 1 m plant top and 5 m tree top bends from `SWAY` are ≤ 0.07 m; the existing travel, root-still and reduced-motion tests still pass; `scene/sway-shader.test.ts` still finds every `BREEZE` constant in the shader (Calm breeze: Slow wave, Small movement, Gusts still travel)
+- [x] 2.1 Set `BREEZE.speed 1.1`, `tremorSpeed 2.2`, `tremor 0.25` and `SWAY_AMOUNT 0.03`, halve `LEAF_FLUTTER` and `LAWN_FLUTTER`, and export `SWAY` from `scene.ts` (design §4). Verify in `scene/motion.test.ts`: `2π / BREEZE.speed ≥ 5` and `2π / BREEZE.tremorSpeed ≥ 2.5`; the peak lawn tip (`LAWN_FLUTTER · peak wind · 1.14`) is ≤ 0.04 m; the largest `flutter` attribute across broadleaf models at levels 2–5, times peak wind and 1.14, is ≤ 0.04 m; the 1 m plant top and 5 m tree top bends from `SWAY` are ≤ 0.07 m; the existing travel, root-still and reduced-motion tests still pass; `scene/sway-shader.test.ts` still finds every `BREEZE` constant in the shader (Calm breeze: Slow wave, Small movement, Gusts still travel)
 
 ## 3. Tree structure
 

@@ -125,7 +125,7 @@ function groundTexture(pixels: { size: number; data: Uint8Array }) {
   return t
 }
 
-const SWAY: Record<string, number> = { plant: SWAY_AMOUNT * 1.4, tree: SWAY_AMOUNT * 0.12 }
+export const SWAY: Record<string, number> = { plant: SWAY_AMOUNT * 1.4, tree: SWAY_AMOUNT * 0.12 }
 
 function makeMaterials(detail: number, time: { value: number }, leaves: Texture) {
   return new Map<string, { look: Material; depth: Material | null }>(
