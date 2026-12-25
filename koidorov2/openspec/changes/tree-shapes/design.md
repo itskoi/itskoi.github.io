@@ -111,7 +111,8 @@ Values as built, tuned from the mockup's by the footprint, crown-shape and branc
 - **Count and tiers.** `[0, 12, 16, 18, 20]` fronds, turned 2.4 rad apart. Frond `f` of `n` has age share `f/n`. It rises at `−0.25 + 1.15·age` rad, so the first fronds droop and the last stand up, and its length is `1.9·(1 − 0.3·age)` m. The spine is `top + out·len·t·cos(rise) + y·len·(sin(rise)·t − 0.55·t²)`.
 - **Leaflets.** Each frond is cut into `[0, 5, 6, 7, 8]` stretches, each with a `palmlet` card on each side. A card's `up` is the frond's side, pointing down by 0.55 (an upturned V). Its height is `1.05·(1 − 0.45·t)` m and its width is the stretch's length plus 50%, so neighbouring cards overlap and the frond reads full.
 - **Dead fronds.** From level 3, 2 brown (`#8a7048`) fronds rise at −1.1 rad and droop steeply against the trunk.
-- **Rachis.** Thinner than today, at 0.016 to 0.008 m.
+- **Rachis.** Thinner than today, at 0.016 to 0.008 m, and drawn from level 3 as today, so the trunk stays level 2's only solid.
+- **Testable trunk.** The exported `palmTrunk(detail, variant)` returns the trunk curve from its own random stream; `palm()` draws fronds and coconuts from a second stream.
 
 ## Risks / Trade-offs
 
@@ -119,7 +120,7 @@ Values as built, tuned from the mockup's by the footprint, crown-shape and branc
 - **[Big clumps on few branches look like separate balls on sticks.]** → A clump may overlap its neighbour by up to 30% of its radius, and the mockup shows all five species before any code. If it still looks that way, more branches (a lower `start`) is the lever, not bigger clumps.
 - **[Thin leaves, like `lance` and `feather`, vanish at a distance once mipmapped.]** → Draw blades at least 6 px wide in the 256 px cell. The mockup shows the gallery zoomed out.
 - **[The texture grows from 3 MB to 4 MB.]** → Accepted.
-- **[Dừa's leaves reach 2.78 m, against a 2.8 m footprint.]** → Shorten fronds by up to 10% if the footprint test fails.
+- **[Dừa's leaves reach close to its 2.8 m footprint.]** → As built they reach 2.39–2.64 m. Shorten fronds by up to 10% if a later change pushes past it.
 - **[A wider Tre crowds its neighbours.]** → Its footprint grows to 2.7 m, so the selection ring shows the real reach. Arch can drop by 0.15 m if the user finds it too wide; the arching-canes scenario still holds.
 
 ## Migration Plan

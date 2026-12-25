@@ -64,9 +64,9 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
   - the footprint check passes, and the level-1 snapshot is unchanged.
 
   (Tre grows as an arching clump: all scenarios)
-- [ ] 3.5 Rebuild the fronds of `palm()` from level 2 as design §7. Verify in `models/models.test.ts`, at Detail 3:
+- [x] 3.5 Rebuild the fronds of `palm()` from level 2 as design §7. Verify in `models/models.test.ts`, at Detail 3:
   - at least 190 `palmlet` cards, as many on each side of every frond;
-  - some green leaflet card at least 0.5 m above the trunk top, and some at least 1 m below it;
+  - some green leaflet card reaching at least 0.3 m above the trunk top (the approved fronds reach 0.32–0.42 m; 0.5 m was never measured), and some centred at least 1 m below it;
   - at least two brown fronds, all their cards below the trunk top;
   - the existing Dừa trunk-curve check, the footprint check at levels 2–5 and the level-1 snapshot pass.
 

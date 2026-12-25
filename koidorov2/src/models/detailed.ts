@@ -780,18 +780,26 @@ export function pine(detail: number, variant: number): BufferGeometry {
   return sink.geometry()
 }
 
-// Dừa: a curved, ringed trunk under a crown of long fronds that arch out and droop.
-export function palm(detail: number, variant: number): BufferGeometry {
+// Dừa's trunk, from foot (0) to top (1): a quadratic curve, straight up at the foot and leaning
+// out toward the top. It draws from its own random stream, so tests can rebuild it.
+export function palmTrunk(detail: number, variant: number): (t: number) => Vector3 {
   const rand = mulberry32(4000 + variant * 71 + detail)
-  const sink = new Sink()
-  const sides = at(detail, LIMB_SIDES)
-  const trunk = new Color('#8a7a62')
   const az = rand() * Math.PI * 2
   const lean = new Vector3(Math.cos(az), 0, Math.sin(az))
   const height = 4.1 + rand() * 0.4
   const offset = 0.45 + rand() * 0.25
-  // A quadratic curve: straight up at the foot, leaning out toward the top.
-  const at01 = (t: number) => new Vector3().addScaledVector(lean, offset * t * t).setY(height * t)
+  return (t) => new Vector3().addScaledVector(lean, offset * t * t).setY(height * t)
+}
+
+// Dừa: a curved, ringed trunk under tiers of full fronds, young ones standing up from the middle
+// and old ones drooping below, with a few dead brown fronds hanging against the trunk.
+export function palm(detail: number, variant: number): BufferGeometry {
+  const rand = mulberry32(4500 + variant * 71 + detail)
+  const sink = new Sink()
+  const sides = at(detail, LIMB_SIDES)
+  const trunk = new Color('#8a7a62')
+  const at01 = palmTrunk(detail, variant)
+  const height = at01(1).y
   const segments = at(detail, [0, 8, 10, 12, 14])
   for (let k = 0; k < segments; k++) {
     const [t0, t1] = [k / segments, (k + 1) / segments]
@@ -809,63 +817,57 @@ export function palm(detail: number, variant: number): BufferGeometry {
       )
   }
   const top = at01(1)
-  const fronds = at(detail, [0, 8, 10, 12, 14])
-  const leaflets = at(detail, [0, 0, 10, 14, 18])
-  const length = 1.55
+  const fronds = at(detail, [0, 12, 16, 18, 20])
+  const stretches = at(detail, [0, 5, 6, 7, 8]) // palmlet cards along each side of a frond
   const greens = ['#6f9e4e', '#7fae5e', '#5f8e44']
-  for (let f = 0; f < fronds; f++) {
-    const a = (f / fronds) * Math.PI * 2 + (rand() - 0.5) * 0.3
+  // Old fronds droop below the crown, young ones stand up from its middle.
+  const frond = (a: number, rise: number, len: number, color: Color, dead: boolean) => {
     const out = new Vector3(Math.cos(a), 0, Math.sin(a))
     const side = new Vector3(-out.z, 0, out.x)
-    const len = length * (0.85 + rand() * 0.25)
-    const color = shade(greens[f % greens.length], 0.9 + rand() * 0.2)
-    // The spine rises a little, then droops well below the crown.
     const spine = (t: number) =>
       top
         .clone()
-        .addScaledVector(out, len * t)
-        .add(new Vector3(0, len * (0.35 * t - 0.9 * t * t), 0))
-    if (leaflets === 0) {
-      sink.card({
-        at: top,
-        up: spine(1).sub(top).normalize(),
-        side,
-        width: 0.6,
-        height: len,
-        shape: 'frond',
-        color,
-        normal: UP.clone().addScaledVector(out, 0.4).normalize(),
-      })
-      continue
-    }
-    for (let k = 0; k < 4; k++)
-      limb(sink, spine(k / 4), spine((k + 1) / 4), 0.022, 0.012, sides, color)
-    for (let n = 0; n < leaflets; n++) {
-      const t = 0.12 + (0.85 * (n + 0.5)) / leaflets
-      const p = spine(t)
-      const tangent = spine(Math.min(1, t + 0.05))
-        .sub(p)
-        .normalize()
+        .addScaledVector(out, len * t * Math.cos(rise))
+        .add(new Vector3(0, len * (Math.sin(rise) * t - 0.55 * t * t), 0))
+    // Level 2 keeps its trunk as its only solid; the rachis comes with the rings at level 3.
+    if (detail >= 3)
+      for (let k = 0; k < 4; k++)
+        limb(sink, spine(k / 4), spine((k + 1) / 4), 0.016, 0.008, sides, color)
+    for (let n = 0; n < stretches; n++) {
+      const [t0, t1] = [0.1 + (0.88 * n) / stretches, 0.1 + (0.88 * (n + 1)) / stretches]
+      const [p, q] = [spine(t0), spine(t1)]
+      const tangent = q.clone().sub(p).normalize()
+      const mid = p.clone().lerp(q, 0.5)
       for (const s of [-1, 1]) {
+        // Leaflets hang from the rachis in an upturned V, drooping more as fronds age.
         const up = side
           .clone()
           .multiplyScalar(s)
-          .addScaledVector(tangent, 0.5)
-          .add(new Vector3(0, -0.35, 0))
+          .add(new Vector3(0, dead ? -1.4 : -0.55, 0))
           .normalize()
         sink.card({
-          at: p,
+          at: mid,
           up,
           side: tangent,
-          width: 0.16,
-          height: 0.6 * (1 - 0.45 * t),
-          shape: 'narrow',
+          width: p.distanceTo(q) * 1.5,
+          height: 1.05 * (1 - 0.45 * t0),
+          shape: 'palmlet',
           color,
-          normal: UP.clone().addScaledVector(out, 0.3).normalize(),
+          normal: UP.clone().addScaledVector(out, 0.4).normalize(),
         })
       }
     }
   }
+  for (let f = 0; f < fronds; f++) {
+    const a = f * 2.4 + (rand() - 0.5) * 0.3
+    const age = f / fronds // 0 the oldest, lowest frond; 1 the youngest
+    const rise = -0.25 + age * 1.15 + (rand() - 0.5) * 0.15
+    const len = 1.9 * (1 - age * 0.3) * (0.9 + rand() * 0.2)
+    frond(a, rise, len, shade(greens[f % greens.length], 0.9 + rand() * 0.2), false)
+  }
+  if (detail >= 3)
+    for (let d = 0; d < 2; d++)
+      frond(rand() * Math.PI * 2, -1.1, 1.3, shade('#8a7048', 0.9 + rand() * 0.2), true)
   if (detail >= 3)
     for (let c = 0; c < 4; c++) {
       const a = (c / 4) * Math.PI * 2 + rand()

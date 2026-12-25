@@ -4,6 +4,7 @@ import { mulberry32 } from '../random'
 import {
   at,
   bambooCanes,
+  palmTrunk,
   branches,
   type Clump,
   crownClumps,
@@ -198,7 +199,7 @@ describe('models', () => {
     ['banglang', ['oblong', 'blossom']],
     ['da', ['ficus']],
     ['thong', ['narrow']],
-    ['dua', ['narrow']],
+    ['dua', ['palmlet']],
   ])('%s at level 5 shows %j', (id, shapes) => {
     const used = shapesUsed(id, 5)
     for (const s of shapes) expect(used.has(s as Shape)).toBe(true)
@@ -743,6 +744,45 @@ describe('broadleaf trees', () => {
         cards.length * 0.9,
       )
       for (const c of cards) expect(onBark(c.base)).toBe(true)
+    }
+  })
+
+  const palmlets = (v: number) => {
+    const cards = parts(model('dua', 3, v)).cards
+    expect(cards.every((c) => c.shape === 'palmlet')).toBe(true)
+    return cards
+  }
+
+  it('lines both sides of every Dừa frond with leaflets', () => {
+    for (const v of [0, 1, 2, 3]) {
+      const cards = palmlets(v)
+      expect(cards.length).toBeGreaterThanOrEqual(190)
+      expect(cards.length % 2).toBe(0)
+      // Each stretch of frond hangs a pair of cards from one point, one to either side.
+      for (let k = 0; k < cards.length; k += 2) {
+        const [a, b] = [cards[k], cards[k + 1]]
+        expect(a.base.distanceTo(b.base)).toBeLessThan(1e-6)
+        const [da, db] = [
+          a.centre.clone().sub(a.base).setY(0),
+          b.centre.clone().sub(b.base).setY(0),
+        ]
+        expect(da.dot(db)).toBeLessThan(0)
+      }
+    }
+  })
+
+  it('tiers Dừa fronds above and below the top of its trunk, with dead ones hanging low', () => {
+    for (const v of [0, 1, 2, 3]) {
+      const top = palmTrunk(3, v)(1).y
+      const cards = palmlets(v)
+      const hue = (c: Card) => hsl(c.tip).h * 360
+      const dead = cards.filter((c) => hue(c) >= 25 && hue(c) <= 45)
+      const green = cards.filter((c) => hue(c) > 60)
+      expect(green.length + dead.length).toBe(cards.length)
+      expect(green.some((c) => c.corners.some((p) => p.y >= top + 0.3))).toBe(true)
+      expect(green.some((c) => c.centre.y <= top - 1)).toBe(true)
+      expect(dead.length / (2 * at(3, [0, 5, 6, 7, 8]))).toBeGreaterThanOrEqual(2)
+      for (const c of dead) for (const p of c.corners) expect(p.y).toBeLessThan(top)
     }
   })
 

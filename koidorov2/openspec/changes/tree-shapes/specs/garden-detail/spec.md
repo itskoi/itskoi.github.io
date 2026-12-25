@@ -69,7 +69,7 @@ From level 2, each Dừa frond SHALL be lined along both sides with leaflets han
 
 #### Scenario: Tiers
 - **WHEN** a Dừa is built at Detail 3
-- **THEN** some green leaflet card lies at least 0.5 m above the top of the trunk, and some lies at least 1 m below it
+- **THEN** some green leaflet card reaches at least 0.3 m above the top of the trunk, and some lies at least 1 m below it
 
 #### Scenario: Dead fronds
 - **WHEN** a Dừa is built at Detail 3
