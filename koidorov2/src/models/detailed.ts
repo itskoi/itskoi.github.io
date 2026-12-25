@@ -248,6 +248,10 @@ type TreeStyle = {
   clump: Span // metres: the radius of the leafy clump at each branch's end
   squash: number // a clump's height over its width: below 1 flat, above 1 tall
   peak?: number // share of the height where branches reach furthest
+  stems?: Span // how many stems leave the ground, or the fork
+  forkAt?: Span // metres: with `stems`, they split from one short trunk this high
+  tilt?: Span // radians each stem leans out
+  straight?: number // scales the trunk's lean, bow and wobble; 1 is the timer trees' look
 }
 
 // jx3d's oak greens: broadleaf leaves are drawn raw in these, not clamped into the band.
@@ -361,17 +365,29 @@ type Spine = { points: Vector3[]; radii: number[]; firstBranch: number }
 export function trunkSpine(style: TreeStyle, detail: number, rand: Rand): Spine {
   const n = at(detail, TRUNK_STEPS)
   const H = style.height
-  const lean = new Vector3((rand() - 0.5) * 0.12, 1, (rand() - 0.5) * 0.12).normalize()
+  // Scales the same draws, so a style's random sequence never depends on how straight it is.
+  const straight = style.straight ?? 1
+  const lean = new Vector3(
+    (rand() - 0.5) * 0.12 * straight,
+    1,
+    (rand() - 0.5) * 0.12 * straight,
+  ).normalize()
   const base = new Vector3(0, style.trunkRadius * 0.2, 0)
   const top = base.clone().addScaledVector(lean, H)
   const a = rand() * Math.PI * 2
-  const bow = new Vector3(Math.cos(a), 0, Math.sin(a)).multiplyScalar(H * (0.04 + 0.04 * rand()))
+  const bow = new Vector3(Math.cos(a), 0, Math.sin(a)).multiplyScalar(
+    H * (0.04 + 0.04 * rand()) * straight,
+  )
   const points = Array.from({ length: n + 1 }, (_, k) => {
     const t = k / n
     const p = base.clone().lerp(top, t)
     if (k === 0 || k === n) return p
     // A wobble at each joint, not a random walk, so the trunk never drifts off its line.
-    const wobble = new Vector3((rand() * 2 - 1) * 0.022 * H, 0, (rand() * 2 - 1) * 0.022 * H)
+    const wobble = new Vector3(
+      (rand() * 2 - 1) * 0.022 * H * straight,
+      0,
+      (rand() * 2 - 1) * 0.022 * H * straight,
+    )
     return p.addScaledVector(bow, Math.sin(Math.PI * t)).add(wobble)
   })
   // The foot's rim tilts with the first piece, so the whole trunk rises until it clears the ground.
@@ -425,6 +441,36 @@ export function branches(style: TreeStyle, spine: Spine, rand: Rand) {
   return out
 }
 
+// The tree's stem or stems, each with its branches. Several stems rise from the ground or, with
+// `forkAt`, from one short trunk `fork` metres high, each thinner and leaning out.
+export function stems(style: TreeStyle, detail: number, variant: number, rand: Rand) {
+  // The stems' layout draws from its own stream, so a one-stem tree reads `rand` as it always did.
+  const own = mulberry32(7000 + variant * 97 + detail)
+  const count = style.stems ? Math.round(pick(own, style.stems)) : 1
+  const fork = count > 1 && style.forkAt ? pick(own, style.forkAt) : 0
+  const each =
+    count > 1
+      ? {
+          ...style,
+          height: style.height - fork,
+          trunkRadius: (style.trunkRadius / Math.sqrt(count)) * (fork ? 1.25 : 1),
+          spread: style.spread * 0.8,
+        }
+      : style
+  const out = Array.from({ length: count }, (_, k) => {
+    const spine = trunkSpine(each, detail, rand)
+    if (count > 1) {
+      const az = (k / count) * Math.PI * 2 + own() * 0.6
+      const outward = new Vector3(Math.cos(az), 0, Math.sin(az))
+      const tilt = Math.tan(pick(own, style.tilt ?? [0.15, 0.3]))
+      const apart = fork ? 0.02 : 0.1 + own() * 0.1
+      for (const p of spine.points) p.addScaledVector(outward, apart + p.y * tilt).y += fork
+    }
+    return { spine, limbs: branches(each, spine, rand) }
+  })
+  return { fork, radius: each.trunkRadius, stems: out }
+}
+
 export type Clump = { centre: Vector3; radius: number; squash: number }
 
 // One leafy clump at the end of each branch; long branches carry bigger ones.
@@ -459,22 +505,38 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
   const tips: { from: Vector3; to: Vector3; branch: number }[] = []
   const forks: Vector3[] = []
 
-  const spine = trunkSpine(style, detail, rand)
-  const { points, radii } = spine
-  // Each piece starts wider than the last one ends, so every joint bulges like a knot.
-  for (let k = 0; k + 1 < points.length; k++)
+  const trunks = stems(style, detail, variant, rand)
+  const { fork } = trunks
+  const R = style.trunkRadius
+  if (fork)
     limb(
       sink,
-      points[k],
-      points[k + 1],
-      radii[k] * 1.17,
-      radii[k] * 0.95,
+      new Vector3(),
+      new Vector3(0, fork + 0.05, 0),
+      R * 1.17,
+      R * 0.9,
       sides,
       bark,
       grooves,
       streak,
     )
-  const limbs = branches(style, spine, rand)
+  for (const { spine } of trunks.stems) {
+    const { points, radii } = spine
+    // Each piece starts wider than the last one ends, so every joint bulges like a knot.
+    for (let k = 0; k + 1 < points.length; k++)
+      limb(
+        sink,
+        points[k],
+        points[k + 1],
+        radii[k] * 1.17,
+        radii[k] * 0.95,
+        sides,
+        bark,
+        grooves,
+        streak,
+      )
+  }
+  const limbs = trunks.stems.flatMap((st) => st.limbs)
   // Clumps draw from their own stream, so they never reshape the roots below.
   const clumps = crownClumps(style, limbs, mulberry32(5000 + variant * 97 + detail))
   limbs.forEach((b, branch) => {
@@ -496,15 +558,30 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
     limb(sink, start, start.clone().setY(0.2), 0.022, 0.016, sides, bark, false, streak)
   }
 
-  // jx3d's roots: splaying from inside the trunk down to the ground around it.
-  const R = style.trunkRadius
-  const roots0 = rand() * Math.PI * 2
+  // jx3d's roots: splaying from inside the trunk down to the ground around it, at each foot.
+  const r = fork ? R : trunks.radius
+  const feet = fork ? [new Vector3()] : trunks.stems.map((st) => st.spine.points[0])
   const flare = at(detail, ROOTS)
-  for (let k = 0; k < flare; k++) {
-    const az = roots0 + (k / flare) * Math.PI * 2 + (rand() - 0.5) * 0.3
-    const out = new Vector3(Math.cos(az), 0, Math.sin(az))
-    const to = out.multiplyScalar(R * pick(rand, [1.9, 3.6])).setY(0.05) // overrun and rim clear the ground
-    limb(sink, new Vector3(0, 2.5 * R, 0), to, 0.76 * R, 0.022, sides, bark, false, streak)
+  for (const foot of feet) {
+    const roots0 = rand() * Math.PI * 2
+    for (let k = 0; k < flare; k++) {
+      const az = roots0 + (k / flare) * Math.PI * 2 + (rand() - 0.5) * 0.3
+      const out = new Vector3(Math.cos(az), 0, Math.sin(az))
+      const to = out.multiplyScalar(r * pick(rand, [1.9, 3.6])).setY(0.05) // overrun and rim clear the ground
+      to.x += foot.x
+      to.z += foot.z
+      limb(
+        sink,
+        new Vector3(foot.x, 2.5 * r, foot.z),
+        to,
+        0.76 * r,
+        0.022,
+        sides,
+        bark,
+        false,
+        streak,
+      )
+    }
   }
 
   const centre = tips.reduce((c, t) => c.add(t.to), new Vector3()).divideScalar(tips.length)

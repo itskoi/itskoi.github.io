@@ -10,8 +10,10 @@ import {
   fieldSpray,
   palmTrunk,
   Sink,
+  stems,
   TREE_STYLES,
   TWIGS,
+  tree,
   trunkSpine,
 } from './detailed'
 import { ATLAS, RECTS, type Shape, uv } from './leaves'
@@ -978,6 +980,156 @@ describe('broadleaf trees', () => {
       expect(near(c.base)).toBe(true)
       expect(hsl(c.foot).l).toBeLessThan(hsl(c.tip).l)
     }
+  })
+
+  // A fingerprint of every vertex position and colour, so any drift in a tree shows.
+  const fingerprint = (g: BufferGeometry) => {
+    let h = 2166136261
+    for (const name of ['position', 'color'])
+      for (const b of new Uint8Array((g.getAttribute(name).array as Float32Array).slice().buffer))
+        h = Math.imul(h ^ b, 16777619) >>> 0
+    return h.toString(16)
+  }
+
+  it('builds the five timer broadleaf trees exactly as before', () => {
+    const ids = ['phuong', 'mai', 'dao', 'banglang', 'da'] as const
+    const prints = Object.fromEntries(
+      ids.flatMap((id) =>
+        [2, 3, 4, 5].flatMap((d) =>
+          [0, 1, 2, 3].map((v) => [`${id}@${d}.${v}`, fingerprint(tree(TREE_STYLES[id], d, v))]),
+        ),
+      ),
+    )
+    expect(prints).toMatchInlineSnapshot(`
+      {
+        "banglang@2.0": "d75c0535",
+        "banglang@2.1": "48b73e8",
+        "banglang@2.2": "d93a8a74",
+        "banglang@2.3": "dee29202",
+        "banglang@3.0": "646225bc",
+        "banglang@3.1": "899a6a45",
+        "banglang@3.2": "6742c096",
+        "banglang@3.3": "d290c3d0",
+        "banglang@4.0": "c3ed66d4",
+        "banglang@4.1": "7dc2323e",
+        "banglang@4.2": "dfe3063c",
+        "banglang@4.3": "c2516187",
+        "banglang@5.0": "da7d0f5d",
+        "banglang@5.1": "c52336a2",
+        "banglang@5.2": "b8cd367f",
+        "banglang@5.3": "3efc8026",
+        "da@2.0": "412a5f4e",
+        "da@2.1": "4cdfd5f5",
+        "da@2.2": "a201b5f6",
+        "da@2.3": "c9a96f4f",
+        "da@3.0": "7e1796d6",
+        "da@3.1": "e770002d",
+        "da@3.2": "855ba29b",
+        "da@3.3": "50f0d8df",
+        "da@4.0": "20fb40c2",
+        "da@4.1": "c591db4b",
+        "da@4.2": "c7ce9710",
+        "da@4.3": "fcca543",
+        "da@5.0": "6bd5a730",
+        "da@5.1": "6e38efd3",
+        "da@5.2": "2b95b346",
+        "da@5.3": "5a789791",
+        "dao@2.0": "fe5bd0c9",
+        "dao@2.1": "1d8f8118",
+        "dao@2.2": "f5cde0ba",
+        "dao@2.3": "55ccb29b",
+        "dao@3.0": "d5d76363",
+        "dao@3.1": "632f0402",
+        "dao@3.2": "17bd9e14",
+        "dao@3.3": "c7b5ceea",
+        "dao@4.0": "fdd0c9af",
+        "dao@4.1": "34f4e73c",
+        "dao@4.2": "2d14f5a0",
+        "dao@4.3": "f706bc9e",
+        "dao@5.0": "ab3915c3",
+        "dao@5.1": "7eb57b3c",
+        "dao@5.2": "8e0008b6",
+        "dao@5.3": "33038735",
+        "mai@2.0": "d99cfe62",
+        "mai@2.1": "95dd4a48",
+        "mai@2.2": "db46e850",
+        "mai@2.3": "70cf4065",
+        "mai@3.0": "81a508d1",
+        "mai@3.1": "9728b947",
+        "mai@3.2": "e01b2b64",
+        "mai@3.3": "35c4c6ee",
+        "mai@4.0": "ea17fa9c",
+        "mai@4.1": "1e5cb67b",
+        "mai@4.2": "e945b342",
+        "mai@4.3": "68f699eb",
+        "mai@5.0": "24de0cf8",
+        "mai@5.1": "8b555a8c",
+        "mai@5.2": "c4883e8a",
+        "mai@5.3": "6c929f63",
+        "phuong@2.0": "a0da179d",
+        "phuong@2.1": "93f686d3",
+        "phuong@2.2": "5ea0a755",
+        "phuong@2.3": "b026066a",
+        "phuong@3.0": "68fe3ec9",
+        "phuong@3.1": "99252439",
+        "phuong@3.2": "61e29e02",
+        "phuong@3.3": "8b73899a",
+        "phuong@4.0": "5b63043d",
+        "phuong@4.1": "bf9b1ae1",
+        "phuong@4.2": "bf6a3e0",
+        "phuong@4.3": "cec4b5eb",
+        "phuong@5.0": "36b121b6",
+        "phuong@5.1": "47c01848",
+        "phuong@5.2": "fd9a3d11",
+        "phuong@5.3": "c303e80",
+      }
+    `)
+  })
+
+  // tree() reads its stems the way grown() reads its one spine.
+  const trunksOf = (style: (typeof TREE_STYLES)[keyof typeof TREE_STYLES], d: number, v: number) =>
+    stems(style, d, v, mulberry32(1000 + v * 97 + d))
+  const foot = (st: { spine: { points: Vector3[] } }) => st.spine.points[0]
+  const top = (st: { spine: { points: Vector3[] } }) => st.spine.points[st.spine.points.length - 1]
+
+  it('grows several stems from the ground, apart from each other', () => {
+    const style = { ...TREE_STYLES.mai, stems: [3, 3] as const }
+    for (const d of [2, 3, 4, 5])
+      for (const v of [0, 1, 2, 3]) {
+        const t = trunksOf(style, d, v)
+        expect(t.fork).toBe(0)
+        expect(t.stems).toHaveLength(3)
+        for (const [i, a] of t.stems.entries()) {
+          expect(foot(a).y).toBeLessThan(0.3)
+          for (const b of t.stems.slice(i + 1))
+            expect(foot(a).distanceTo(foot(b))).toBeGreaterThan(0.1)
+        }
+        expect(tree(style, d, v).getAttribute('position').count).toBeGreaterThan(0)
+      }
+  })
+
+  it('forks several stems from one short trunk below its fork height', () => {
+    const style = { ...TREE_STYLES.mai, stems: [3, 3] as const, forkAt: [0.5, 0.8] as const }
+    for (const d of [2, 3, 4, 5])
+      for (const v of [0, 1, 2, 3]) {
+        const t = trunksOf(style, d, v)
+        expect(t.fork).toBeGreaterThanOrEqual(0.5)
+        expect(t.fork).toBeLessThanOrEqual(0.8)
+        expect(t.stems).toHaveLength(3)
+        for (const st of t.stems) {
+          expect(foot(st).y).toBeGreaterThanOrEqual(t.fork)
+          expect(Math.hypot(foot(st).x, foot(st).z)).toBeLessThan(0.1)
+        }
+      }
+  })
+
+  it('runs a straight trunk with its top nearly over its foot', () => {
+    const style = { ...TREE_STYLES.mai, height: 4.3, straight: 0.2 }
+    for (const d of [2, 3, 4, 5])
+      for (const v of [0, 1, 2, 3]) {
+        const [st] = trunksOf(style, d, v).stems
+        expect(Math.hypot(top(st).x - foot(st).x, top(st).z - foot(st).z)).toBeLessThan(0.35)
+      }
   })
 
   it('flutters a Phượng crown tip by tip, bases still', () => {

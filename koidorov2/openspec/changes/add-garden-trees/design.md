@@ -55,13 +55,11 @@ The seven join `TREE_STYLES`, so every broadleaf test (clumps, twigs, roots, foo
 **Trunk settings.** `TreeStyle` gains four optional settings, tuned in the mockup:
 
 - `stems: Span`: how many stems leave the ground (default one). Each stem gets the trunk radius ÷ √stems (× 1.25 when forked), the crown's spread × 0.8, and leans out by `tilt`.
-- `forkAt: Span`: with `stems`, the share of the height where one common trunk splits into the stems. Without it, the stems rise from the ground, 0.1–0.2 m apart, each with its own root flare.
+- `forkAt: Span`: with `stems`, the height in metres where one common trunk splits into the stems. Without it, the stems rise from the ground, 0.1–0.2 m apart, each with its own root flare.
 - `tilt: Span`: how far each stem leans out, in radians (default 0.15–0.3).
 - `straight: number`: scales the trunk's lean, bow and wobble (default 1). It multiplies the same random draws, so the draw sequence is unchanged.
 
 Stems draw from their own random stream (`mulberry32(7000 + variant·97 + detail)`), so a style without these settings takes exactly today's path and the five timer broadleaf trees come out byte-identical.
-
-`barkTop` (a second bark colour blended in up the trunk) also joins `TreeStyle`, for the pines' shared bark code.
 
 **Values from the mockup** (ranges are `[lo, hi]`; anything not listed keeps the default):
 

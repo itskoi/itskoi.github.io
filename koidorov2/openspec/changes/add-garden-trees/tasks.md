@@ -21,7 +21,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 3. Models
 
-- [ ] 3.1 Add optional `stems`, `forkAt`, `tilt`, `straight` and `barkTop` to `TreeStyle`, and grow forked or several stems in `tree()` from their own random stream (design §3). Without them, `tree()` must take today's path. Verify in `models/models.test.ts`:
+- [x] 3.1 Add optional `stems`, `forkAt`, `tilt` and `straight` to `TreeStyle`, and grow forked or several stems in `tree()` from their own random stream (design §3). Without them, `tree()` must take today's path. Verify in `models/models.test.ts`:
   - the five timer broadleaf trees' geometry is byte-identical to before for Detail 2–5, variants 0–3 (snapshot of position-array hashes taken before the change);
   - a style with `stems: [3, 3]` has at least three separate stems leaving the ground; with `forkAt` added, one trunk forks below that height;
   - a style with `straight: 0.2` has its trunk top within 0.35 m of straight above its foot.
