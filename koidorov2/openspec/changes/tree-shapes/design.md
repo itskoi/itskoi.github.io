@@ -7,7 +7,7 @@ See proposal.md for why. The code involved today, in `src/models/detailed.ts` un
 - **Branches.** `branches()` sends one branch per trunk piece from `firstBranch` up. Each branch is turned about 137° from the one below, and its length is `spread · (0.62–1.04) · sin(0.77 + 2.12·f)`, where `f` is the piece's share of the trunk height. That curve peaks at `f ≈ 0.38`, so every species is widest about a third of the way up its trunk. Each branch is drawn in 3 pieces, and pieces 2 and 3 become `tips`.
 - **Leaf nodes.** At level 2, each tip's two ends are the nodes. From level 3, `TWIGS` (5, 7, 8) twigs grow per tip. Each is 0.2–0.32 m long, starts 40–100% along the tip, points outward with a random offset, and is cut into two pieces, adding a node midway and one at its end.
 - **Leaf cards.** `TREE_LEAVES` cards (400, 1200, 2500, 3000) cycle through the nodes, each moved by at most 0.03 m. A card's normal is `0.65·(out from crown centre) + 0.35·(node dir)`. Its colour gets a sun term (from height) and a depth term (from distance to the crown centre). From level 3, every non-Phượng tree uses the `spray` shape; at level 2 it uses `style.leaf`.
-- **Atlas.** `src/models/leaves.ts` draws 10 shapes into a 4×3 grid of 256 px cells (1024×768). `spray` is used only by trees. `frond` is used by Phượng, the fern and Dừa.
+- **Atlas.** `src/models/leaves.ts` draws 10 shapes into a 4×3 grid of 256 px cells (1024×768). `spray` is used only by trees. `frond` is used by Phượng and the fern; Dừa's leaflets are `narrow`.
 - **Rules to keep.**
   - Every leaf spray's base sits on a twig or branch from level 3 ("Leaves on twigs", `add-jx3d-grass-and-trees`).
   - Phượng and Đa are wider for their height than the other three ("Species keep their shape", `reshape-trunks-and-calm-wind`).
@@ -86,7 +86,7 @@ Starting values, to be tuned in the mockup:
   - `oblong`: about 2.4:1, with near-parallel sides.
   - `ficus`: about 1.7:1, narrowing to a short tip over its last tenth.
   - `feather`: bipinnate. Six to eight side stalks off a central stalk, each carrying 14 or more pairs of tiny leaflets.
-- **Using them.** `TREE_STYLES[*].leaf` names the species' shape. `tree()` drops its `spray` switch and uses `style.leaf` at every level. `frond` stays for the fern and Dừa.
+- **Using them.** `TREE_STYLES[*].leaf` names the species' shape. `tree()` drops its `spray` switch and uses `style.leaf` at every level. `frond` stays for the fern.
 
 - **`bamboo`**: a thin twig with 7 `lance` blades about 8:1 hanging off its outer part, alternating sides, each within 0.67 rad of the twig and pointing on toward its tip, like the fingers of a hand.
 - **`palmlet`**: one side of a stretch of frond. 13 `lance` leaflets about 11:1 rise from the cell's base line, all leaning 0.3 rad toward +x, so the frond's tip lies along the card's `side`.

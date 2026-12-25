@@ -175,17 +175,37 @@ describe('models', () => {
   })
 
   it.each([
-    ['phuong', ['frond', 'blossom']],
-    ['mai', ['spray', 'blossom']],
-    ['dao', ['spray', 'blossom']],
+    ['phuong', ['feather', 'blossom']],
+    ['mai', ['oval', 'blossom']],
+    ['dao', ['lance', 'blossom']],
     ['tre', ['narrow']],
-    ['banglang', ['spray', 'blossom']],
-    ['da', ['spray']],
+    ['banglang', ['oblong', 'blossom']],
+    ['da', ['ficus']],
     ['thong', ['narrow']],
     ['dua', ['narrow']],
   ])('%s at level 5 shows %j', (id, shapes) => {
     const used = shapesUsed(id, 5)
     for (const s of shapes) expect(used.has(s as Shape)).toBe(true)
+  })
+
+  const BROADLEAF = {
+    phuong: 'feather',
+    mai: 'oval',
+    dao: 'lance',
+    banglang: 'oblong',
+    da: 'ficus',
+  }
+
+  it.each([2, 5])('gives each broadleaf species a leaf of its own at level %i', (d) => {
+    for (const [id, leaf] of Object.entries(BROADLEAF)) {
+      const leaves = [...shapesUsed(id, d)].filter((s) => s !== 'white' && s !== 'blossom')
+      expect(leaves).toEqual([leaf])
+    }
+    expect(new Set(Object.values(BROADLEAF)).size).toBe(5)
+  })
+
+  it('keeps the frond for the fern', () => {
+    expect([...shapesUsed('fern', 3)]).toEqual(['frond'])
   })
 
   it('lights each crown as one volume: card normals face out from it', () => {
@@ -456,7 +476,7 @@ describe('leaf cards', () => {
       side: new Vector3(1, 0, 0),
       width: 1,
       height: 1,
-      shape: 'spray',
+      shape: 'lance',
       color: new Color('#334711'),
       normal: new Vector3(0, 1, 0),
       ...o,

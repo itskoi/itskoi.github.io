@@ -259,7 +259,7 @@ export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao' | 'banglang' | 'da', T
     rise: [0.1, 0.25],
     arch: [0.14, 0.3],
     bark: '#4a3a30',
-    leaf: 'frond',
+    leaf: 'feather',
     leafColors: OAK,
     bloom: 'blossom',
     bloomColors: ['#b6492b', '#d2633e', '#b73324', '#97331e'],
@@ -273,7 +273,7 @@ export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao' | 'banglang' | 'da', T
     rise: [0.35, 0.65],
     arch: [0.2, 0.38],
     bark: '#4e3826',
-    leaf: 'leaf',
+    leaf: 'oval',
     leafColors: OAK,
     bloom: 'blossom',
     bloomColors: ['#d3bd3b', '#cab025', '#ba9d2b'],
@@ -287,7 +287,7 @@ export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao' | 'banglang' | 'da', T
     rise: [0.3, 0.6],
     arch: [0.2, 0.38],
     bark: '#4e3826',
-    leaf: 'leaf',
+    leaf: 'lance',
     leafColors: OAK,
     bloom: 'blossom',
     bloomColors: ['#d58192', '#f8b4c1', '#ca6f8b', '#f6c1bd'],
@@ -301,7 +301,7 @@ export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao' | 'banglang' | 'da', T
     rise: [0.5, 0.75],
     arch: [0.2, 0.38],
     bark: '#5a4636',
-    leaf: 'leaf',
+    leaf: 'oblong',
     leafColors: OAK,
     bloom: 'blossom',
     bloomColors: ['#7f4fa8', '#9363bf', '#6d4196', '#a57acb'],
@@ -315,7 +315,7 @@ export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao' | 'banglang' | 'da', T
     rise: [0.1, 0.3],
     arch: [0.14, 0.3],
     bark: '#5e4e40',
-    leaf: 'leaf',
+    leaf: 'ficus',
     leafColors: ['#556922', '#4f5e18', '#334711', '#485821', '#596e29'],
     bloom: 'leaf',
     bloomColors: ['#4f5e18'],
@@ -333,7 +333,7 @@ const CARD_SIZE: Levels<number> = [0, 0.85, 0.7, 0.6, 0.55]
 export const ROOTS: Levels<number> = [0, 4, 5, 6, 6]
 export const TWIGS: Levels<number> = [0, 0, 5, 7, 8] // per last branch
 const TWIG_SIDES = 4
-const SPRAY_FROM = 3 // level where leaves hang as `spray` cards from twigs
+const SPRAY_FROM = 3 // level where leaf sprigs hang from twigs
 // A spray carries more leaves than one sprig, so it is drawn about 1.2–1.3× larger.
 const SPRAY_SIZE: Levels<number> = [0, 0, 0.8, 0.76, 0.7]
 const LEAF_ROOT = 0.52 // a card's base colour, as a share of its tip's
@@ -506,7 +506,6 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
 
   const cards = at(detail, TREE_LEAVES)
   const size = at(detail, detail >= SPRAY_FROM ? SPRAY_SIZE : CARD_SIZE)
-  const leafShape = detail >= SPRAY_FROM && style.leaf !== 'frond' ? 'spray' : style.leaf
   const bloom = at(detail, style.bloomShare)
   for (let i = 0; i < cards; i++) {
     const node = nodes[i % nodes.length]
@@ -540,7 +539,7 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
       side,
       width: s,
       height: s,
-      shape: flower ? style.bloom : leafShape,
+      shape: flower ? style.bloom : style.leaf,
       color,
       normal,
       raw: true,

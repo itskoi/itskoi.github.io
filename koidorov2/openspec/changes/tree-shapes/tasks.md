@@ -12,7 +12,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 2. One leaf per species
 
-- [ ] 2.1 In `models/leaves.ts`, grow `ATLAS` to 1024×1024. Replace `spray` with `feather`, `oval`, `lance`, `oblong`, `ficus`, `bamboo` and `palmlet`, each a pure layout of blades drawn through a pure `outline()` (design §5). Verify in `models/leaves.test.ts`:
+- [x] 2.1 In `models/leaves.ts`, grow `ATLAS` to 1024×1024. Replace `spray` with `feather`, `oval`, `lance`, `oblong`, `ficus`, `bamboo` and `palmlet`, each a pure layout of blades drawn through a pure `outline()` (design §5). Verify in `models/leaves.test.ts`:
   - every shape stays inside the atlas and no two overlap;
   - `feather` lays out at least 80 leaflets;
   - the `oval` outline is 1.8–2.6 times as long as wide, with at least 12 teeth per side;
@@ -24,10 +24,10 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
   - every blade is at least 6 px wide at its widest.
 
   (Each species has its own leaf: Leaf outlines; Tre grows as an arching clump: Bamboo leaf; Dừa has full, tiered fronds: Palm leaflets)
-- [ ] 2.2 Set `TREE_STYLES[*].leaf` to each species' shape, and make `tree()` use `style.leaf` at every level, removing the `spray` switch. Verify in `models/models.test.ts`:
+- [x] 2.2 Set `TREE_STYLES[*].leaf` to each species' shape, and make `tree()` use `style.leaf` at every level, removing the `spray` switch. Verify in `models/models.test.ts`:
   - at Detail 2 and 5, each broadleaf species' leaf cards all use its own shape, and the five shapes differ;
   - the per-species shape test lists the new shapes;
-  - the fern and Dừa still use `frond`;
+  - the fern still uses `frond` (Dừa uses `narrow` today, and `palmlet` after 3.5);
   - the level-1 vertex-count snapshot is unchanged.
 
   (Each species has its own leaf: Shapes differ)
