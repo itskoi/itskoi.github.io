@@ -6,26 +6,19 @@ Sets how the Koidoro v2 garden is coloured and lit: a soft, colourful, pastel lo
 
 ## Requirements
 
-### Requirement: Pastel palette
-Every colour the garden draws with (models, grounds, grass blades, per-item tints, sky and fog) SHALL have an HSL lightness between 45% and 90%. This is measured on the colours before lighting, so dark barks and soils read as soft tones rather than near-black.
-
-#### Scenario: Dark bark
-- **WHEN** a tree trunk authored as a dark brown is drawn
-- **THEN** its colour has at least 45% HSL lightness and is still brown
-
-#### Scenario: Every model
-- **WHEN** any model is built at any level from 1 to 5
-- **THEN** every vertex colour has HSL lightness between 45% and 90%
-
 ### Requirement: Colourful, hue kept
-The palette SHALL keep each colour's hue within 10 degrees and SHALL NOT lower its HSL saturation, except to keep a colour inside the lightness band. Greys SHALL stay near-grey.
+The palette SHALL keep each colour's hue within 10 degrees and SHALL NOT change its HSL saturation. Greys SHALL stay near-grey.
 
 #### Scenario: Species stay recognisable
 - **WHEN** the garden is drawn
 - **THEN** Phượng blooms are still orange-red, Mai yellow, Đào pink, Allium purple, Water blue and Grass green
 
+#### Scenario: Saturation kept
+- **WHEN** any authored colour is drawn
+- **THEN** its HSL saturation is the same as authored
+
 ### Requirement: Soft light
-The garden SHALL be lit by a sky-tinted ambient light and a sun, at every Detail level. At the default Light setting the garden SHALL be a little darker than before this change, with the ambient light no stronger than the sun so that rounded forms show their shape. Where shadows are drawn (level 4 and up), a shadowed ground spot SHALL be between 60% and 80% as bright as the same spot in sun, at every Light setting.
+The garden SHALL be lit by a white ambient light and a white sun, at every Detail level, with the ambient light no stronger than the sun so that rounded forms show their shape. Where shadows are drawn (level 4 and up), a shadowed ground spot SHALL be between 60% and 80% as bright as the same spot in sun, at every Light setting.
 
 #### Scenario: Shadow beside a tree
 - **GIVEN** a Mai on soil at Detail 4
@@ -34,22 +27,22 @@ The garden SHALL be lit by a sky-tinted ambient light and a sun, at every Detail
 
 #### Scenario: Default is softer
 - **GIVEN** a fresh device
-- **WHEN** a spot of open soil is drawn at the default Light
-- **THEN** it is darker than the same spot drawn with the light used before this change
+- **WHEN** the garden is lit at the default Light
+- **THEN** the sun and the sky light are white, and the light bounced from below is paper-coloured
 
 ### Requirement: Swatches match the garden
 Each brush swatch in the brush bar SHALL show its brush colour through the same palette the garden uses.
 
 #### Scenario: Soil swatch
 - **WHEN** the brush bar is shown
-- **THEN** the Soil swatch has the palette's soil colour, not the raw authored one
+- **THEN** the Soil swatch has the palette's soil colour, which for a colour inside the band is the authored one
 
 ### Requirement: Growing tree matches
 The growing tree beside the timer SHALL use the same palette, light and Light setting as the garden.
 
 #### Scenario: Timer tree
 - **WHEN** a Work session is running
-- **THEN** the growing tree's colours lie in the pastel band
+- **THEN** the growing tree's colours lie in the botanical band, with the same exemptions as the garden's trees
 
 #### Scenario: Light follows
 - **GIVEN** a Work session is running
@@ -57,12 +50,12 @@ The growing tree beside the timer SHALL use the same palette, light and Light se
 - **THEN** the growing tree is relit at the new setting
 
 ### Requirement: Look approval
-The pastel look SHALL be approved by the user on the demo garden at the default level and at level 5, and on the gallery, before this change is complete. This is checked by review, not by an automated test.
+The paper-and-neutral-light look SHALL be approved by the user on the gallery and on a garden at the default level and at level 5, before this change is complete. This is checked by review, not by an automated test.
 
 #### Scenario: Review
-- **GIVEN** screenshots of the demo garden at the default level and at level 5, and of the gallery
-- **WHEN** the user reviews them
-- **THEN** the user approves the look as colourful, pastel and low in contrast
+- **GIVEN** screenshots of the gallery and of a garden at the default level and at level 5
+- **WHEN** the user compares them with the approved mockup
+- **THEN** the user approves the look as paper, neutral light and authored colour
 
 ### Requirement: Light slider
 A Light slider from 50% to 150% SHALL be shown next to the Detail slider, in both modes and during Work and breaks. Moving it SHALL scale the garden's light right away, without rebuilding models, and SHALL NOT change the saved garden or the undo history. 100% is the default Light.
@@ -90,12 +83,12 @@ The chosen Light SHALL be saved on the device, apart from the saved garden, and 
 - **THEN** Light shows 100%
 
 ### Requirement: Round bark
-From level 2, every tree trunk and branch SHALL be shaded as round wood: smooth shading around its girth, darker toward its base and on the underside of each limb, and from level 3 visible lengthwise bark grooves. Bark colours SHALL stay inside the pastel band. Level 1 trunks are unchanged.
+From level 2, every tree trunk and branch SHALL be shaded as round wood: smooth shading around its girth, darker toward its base and on the underside of each limb, and from level 3 visible lengthwise bark grooves. Bark colours SHALL stay inside the botanical band, except broadleaf bark from level 2, which follows the dark-bark requirement. Level 1 trunks are unchanged.
 
 #### Scenario: Trunk at level 4
 - **GIVEN** a Phượng at Detail 4
 - **WHEN** its trunk's vertex colours are read
-- **THEN** they are not all one colour, the darkest sit nearer the ground than the lightest, and every one has HSL lightness between 45% and 90%
+- **THEN** they are not all one colour, the darkest sit nearer the ground than the lightest, and every one is brown with HSL lightness at most 92%
 
 #### Scenario: Smooth girth
 - **GIVEN** a tree at Detail 2
@@ -113,3 +106,67 @@ The softer default light, the Light slider's range and the round bark SHALL be a
 - **GIVEN** screenshots of the demo garden at the default level and at level 5 at Light 100%, of level 5 at Light 50% and 150%, and of the gallery
 - **WHEN** the user reviews them
 - **THEN** the user approves the light as a little softer and the trunks and branches as round 3D wood
+
+### Requirement: jx3d colours for grass and leaves
+From level 2, grass sprays SHALL use olive, yellow-green and ochre tones with wide brightness variety from spray to spray, dark at the root and bright at the tip, over a deep olive Grass ground. Broadleaf tree leaves SHALL use deep olive greens. Blossoms SHALL keep their species hue: Phượng red-orange, Mai gold, Đào pink, Bằng lăng purple. These colours SHALL NOT be lifted into the pastel band.
+
+#### Scenario: Olive lawn
+- **GIVEN** a Grass patch at Detail 3
+- **WHEN** its spray colours are read
+- **THEN** their hues lie between olive and yellow-green, no two neighbouring sprays share one brightness, and each spray's root is darker than its tip
+
+#### Scenario: Deep leaves
+- **WHEN** a Phượng is built at Detail 4
+- **THEN** some of its leaf colours are darker than 45% HSL lightness and all are green
+
+#### Scenario: Blossoms keep their hue
+- **WHEN** Phượng, Mai, Đào and Bằng lăng are built at Detail 5
+- **THEN** their blossom colours are red-orange, gold, pink and purple respectively
+
+### Requirement: Botanical palette
+Every colour the garden draws with (models, grounds, per-item tints, swatches) SHALL keep the lightness it was authored with, clamped to between 20% and 92% HSL lightness, measured before lighting. From level 2, the grass sprays, the Grass ground under them, tree leaf and blossom cards, and broadleaf bark stay exempt as before: they follow the jx3d colours and dark-bark requirements.
+
+#### Scenario: Authored colour kept
+- **WHEN** a colour authored at 30% HSL lightness, such as a dark green, is drawn
+- **THEN** it is drawn at 30% lightness, not lifted
+
+#### Scenario: Extremes clamped
+- **WHEN** a colour authored darker than 20% or lighter than 92% HSL lightness is drawn
+- **THEN** it is drawn at 20% or 92% respectively, with its hue kept
+
+#### Scenario: Every model
+- **WHEN** any model is built at any level from 1 to 5
+- **THEN** every vertex colour has HSL lightness between 20% and 92%, except the exempt parts from level 2
+
+#### Scenario: Open soil reads light
+- **WHEN** open Soil is drawn at Detail 3 or higher
+- **THEN** its colour has at least 55% HSL lightness and is still brown
+
+### Requirement: Paper backdrop
+Behind the garden, the scene SHALL show warm paper (`#f5f1e7`) in place of a sky, and distant parts of the scene SHALL fade into that same paper. The growing tree beside the timer SHALL stand on the same paper.
+
+#### Scenario: Background
+- **WHEN** the garden is drawn with nothing in front of the camera's upper edge
+- **THEN** the background pixels are paper `#f5f1e7`
+
+#### Scenario: Timer tree
+- **WHEN** a Work session is running
+- **THEN** the growing tree's background is paper `#f5f1e7`
+
+### Requirement: Grid on the paper
+A faint grid of lines, a little darker than the paper, SHALL lie on the paper around the garden and fade into the paper with distance.
+
+#### Scenario: Grid outside the garden
+- **WHEN** the camera is zoomed out so that paper shows beside the garden
+- **THEN** grid lines are visible on the paper there, darker than the paper by no more than 15% brightness
+
+#### Scenario: Grid fades
+- **WHEN** a grid line runs away from the camera
+- **THEN** it is fainter far from the garden than near it
+
+### Requirement: Thin soil slab
+The garden SHALL sit on a slab no thicker than 0.25 m, coloured soil-tan, so it reads as a model on a table.
+
+#### Scenario: Slab edge
+- **WHEN** the garden is viewed from the side
+- **THEN** the slab under the ground is at most 0.25 m tall and brown

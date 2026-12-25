@@ -22,8 +22,8 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 5. Integration and approval
 
-- [ ] 5.1 Run `bun run check`, `bun run lint`, `bun run test` and `bun run test:e2e ../tests/e2e/koidorov2.spec.ts` from the repo root. Verify all pass
-- [ ] 5.2 Show the user the gallery and a demo garden (Phượng, Mai, Đào, Bằng lăng, Đa over a lawn) at level 3 in the dev server, with screenshots, and tune species values, bark hexes or breeze constants within the spec's limits if asked. Verify by **the user's approval** (Trunks and breeze approved: Look approval)
+- [x] 5.1 Run `bun run check`, `bun run lint`, `bun run test` and `bun run test:e2e ../tests/e2e/koidorov2.spec.ts` from the repo root. Verify all pass
+- [x] 5.2 Show the user the gallery and a demo garden (Phượng, Mai, Đào, Bằng lăng, Đa over a lawn) at level 3 in the dev server, with screenshots, and tune species values, bark hexes or breeze constants within the spec's limits if asked. Verify by **the user's approval** (Trunks and breeze approved: Look approval)
 
 ## Workflow follow-up
 

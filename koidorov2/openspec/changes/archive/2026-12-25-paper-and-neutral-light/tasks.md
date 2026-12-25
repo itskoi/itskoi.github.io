@@ -4,7 +4,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 0. Before starting
 
-- [ ] 0.1 Confirm `reshape-trunks-and-calm-wind` is approved by the user and archived, so its "Pastel palette" change is in `openspec/specs/garden-look/spec.md`. Verify with `openspec list`: it is no longer shown as active. Then run `openspec validate paper-and-neutral-light --strict` and check it passes against the updated spec
+- [x] 0.1 Confirm `reshape-trunks-and-calm-wind` is approved by the user and archived, so its "Pastel palette" change is in `openspec/specs/garden-look/spec.md`. Verify with `openspec list`: it is no longer shown as active. Then run `openspec validate paper-and-neutral-light --strict` and check it passes against the updated spec
 
 ## 1. Mockup (gate)
 
@@ -28,7 +28,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 ## 5. Integration and approval
 
 - [x] 5.1 Run `bun run check`, `bun run lint`, `bun run test` and `bun run test:e2e ../tests/e2e/koidorov2.spec.ts` from the repo root, and verify they all pass (2026-12-25: check and all koidorov2 unit and e2e tests pass; repo-wide lint fails only in the untracked `.agents/` folder and one unit test only in `src/data/portfolio.test.ts` against uncommitted resume edits, both outside this change)
-- [ ] 5.2 Show the user the gallery at Detail 1, 3 and 5 and a garden at the default level and at level 5, with screenshots. Re-author any level-1 or decoration colour they find dull, within the band. Verify by **the user's approval** (Look approval: Review)
+- [x] 5.2 Show the user the gallery at Detail 1, 3 and 5 and a garden at the default level and at level 5, with screenshots. Re-author any level-1 or decoration colour they find dull, within the band. Verify by **the user's approval** (Look approval: Review)
 
 ## Workflow follow-up
 
