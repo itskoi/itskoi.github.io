@@ -13,7 +13,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 ## 2. Botanical palette
 
 - [x] 2.1 Rename `pastel()` to `paint()` and replace its lift with the 20–92% clamp that keeps hue and saturation, and set `SHADE_FLOOR` to `BAND.min` (design §1). Update the five callers and the tests that import it. Verify in `palette.test.ts`: a colour at 30% lightness comes back at 30%; colours below 20% and above 92% clamp to those values with their hue within 10°; saturation is unchanged; greys stay grey; white passes through; `deepen(c, 0)` lands on 20%. Move the band checks in `models/models.test.ts` (every model and timer stage, except the existing exemptions) and `scene/ground.test.ts` to 20–92%. Check that `BrushBar.test.tsx` passes through `paint()` (Botanical palette: Authored colour kept, Extremes clamped, Every model; Colourful, hue kept: both scenarios; Growing tree matches: Timer tree; Round bark: Trunk at level 4)
-- [ ] 2.2 Change the level-3-and-up soil `RICH[0]` from `#8a6848` to `#c4a682` (design §4). Verify in `scene/ground.test.ts`: open Soil at Detail 3 and 5 has ≥ 55% HSL lightness and a hue of 20°–45° (Botanical palette: Open soil reads light)
+- [x] 2.2 Change the level-3-and-up soil `RICH[0]` from `#8a6848` to `#c4a682` (design §4). Verify in `scene/ground.test.ts`: open Soil at Detail 3 and 5 has ≥ 55% HSL lightness and a hue of 20°–45° (Botanical palette: Open soil reads light)
 
 ## 3. Paper and white light
 

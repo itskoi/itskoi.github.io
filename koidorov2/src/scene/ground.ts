@@ -16,7 +16,7 @@ const COLORS = ['#c4a57c', '#9cbf7a', '#e6dcc2', '#6fa3b3', '#c9c4b6', '#a9a48f'
   bytes(h),
 )
 // Smooth ground sits under tone mapping and real shade, so it uses slightly deeper tones.
-const RICH = ['#8a6848', '#6f8f4a', '#cdbb94', '#3f7a8a', '#b3ad9e', '#8f8a76'].map((h) => bytes(h))
+const RICH = ['#c4a682', '#6f8f4a', '#cdbb94', '#3f7a8a', '#b3ad9e', '#8f8a76'].map((h) => bytes(h))
 const GRASS = 1
 const GRAVEL = 4
 // From level 2 the lawn grows on Grass, and the soil between its sprays reads as deep olive shade.

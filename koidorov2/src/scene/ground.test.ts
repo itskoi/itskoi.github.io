@@ -85,6 +85,17 @@ describe('ground texture', () => {
     return Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / values.length)
   }
 
+  it.each([3, 5])('draws open soil light and brown at level %i', (d) => {
+    const { size, data } = groundPixels(new Uint8Array(GRID * GRID), [], d)
+    const i = ((size / 2) * size + size / 2) * 4
+    const c = new Color()
+      .setRGB(data[i] / 255, data[i + 1] / 255, data[i + 2] / 255, SRGBColorSpace)
+      .getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace)
+    expect(c.l).toBeGreaterThanOrEqual(0.55)
+    expect(c.h * 360).toBeGreaterThanOrEqual(20)
+    expect(c.h * 360).toBeLessThanOrEqual(45)
+  })
+
   it('speckles gravel from level 3, more than a path', () => {
     const GRAVEL = 4
     expect(spread(GRAVEL, 3)).toBeGreaterThan(spread(PATH, 3) * 1.5)
