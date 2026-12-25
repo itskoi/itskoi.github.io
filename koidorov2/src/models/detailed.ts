@@ -477,14 +477,14 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
   const limbs = branches(style, spine, rand)
   // Clumps draw from their own stream, so they never reshape the roots below.
   const clumps = crownClumps(style, limbs, mulberry32(5000 + variant * 97 + detail))
-  limbs.forEach((b, branch) =>
+  limbs.forEach((b, branch) => {
     b.pieces.forEach((p, s) => {
       limb(sink, p.from, p.to, p.r0, p.r1, sides, bark, grooves, streak)
       if (s === 0) return
       tips.push({ from: p.from, to: p.to, branch })
       forks.push(p.to)
-    }),
-  )
+    })
+  })
 
   // Aerial roots drop from the outermost forks, so they hang clear of the trunk.
   const roots = style.roots ? at(detail, style.roots) : 0

@@ -4,11 +4,11 @@ import { mulberry32 } from '../random'
 import {
   at,
   bambooCanes,
-  palmTrunk,
   branches,
   type Clump,
   crownClumps,
   fieldSpray,
+  palmTrunk,
   Sink,
   TREE_STYLES,
   TWIGS,

@@ -74,7 +74,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 4. Integration and approval
 
-- [ ] 4.1 Run `bun run check`, `bun run lint`, `bun run test` and `bun run test:e2e ../tests/e2e/koidorov2.spec.ts` from the repo root, and verify they all pass
+- [x] 4.1 Run `bun run check`, `bun run lint`, `bun run test` and `bun run test:e2e ../tests/e2e/koidorov2.spec.ts` from the repo root, and verify they all pass (2026-12-25: check, all 1233 koidorov2 unit tests and 29 e2e tests pass, and Biome is clean on koidorov2 and tests apart from one older warning in `styles.css`. Outside this change: repo-wide lint fails in the untracked `.agents/` folder, `src/data/portfolio.test.ts` fails against uncommitted resume edits, and `src/pomo/Garden.test.tsx` failed once in the full run but passes alone)
 - [ ] 4.2 Show the user the gallery and a garden with each broadleaf species, Tre and Dừa, at the default level and at level 5, wide and close up, with screenshots. Tune species values within the spec's limits if asked. Verify by **the user's approval** (Tree shapes approved: Review)
 
 ## Workflow follow-up
