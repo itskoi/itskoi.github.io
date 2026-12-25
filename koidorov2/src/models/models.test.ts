@@ -1,7 +1,17 @@
 import { Box3, type BufferGeometry, Color, SRGBColorSpace, Vector3 } from 'three'
 import { BRUSHES } from '../brushes'
 import { mulberry32 } from '../random'
-import { branches, fieldSpray, Sink, TREE_STYLES, trunkSpine } from './detailed'
+import {
+  at,
+  branches,
+  type Clump,
+  crownClumps,
+  fieldSpray,
+  Sink,
+  TREE_STYLES,
+  TWIGS,
+  trunkSpine,
+} from './detailed'
 import { ATLAS, RECTS, type Shape, uv } from './leaves'
 import { FOOTPRINT, MODEL_IDS, model, tint, treeModel, variants } from './models'
 
@@ -542,6 +552,9 @@ describe('broadleaf trees', () => {
   type Card = {
     shape: Shape | undefined
     base: Vector3
+    centre: Vector3
+    corners: Vector3[]
+    normal: Vector3
     foot: Color
     tip: Color
     flutter: number[]
@@ -549,7 +562,7 @@ describe('broadleaf trees', () => {
   // Walks a tree's vertices: solids come in triangles on the white patch, cards in runs of six
   // (bottom-left, bottom-right, top-right, bottom-left, top-right, top-left).
   function parts(g: BufferGeometry) {
-    const [pos, col, uvs, flt] = ['position', 'color', 'uv', 'flutter'].map((a) =>
+    const [pos, col, uvs, flt, nor] = ['position', 'color', 'uv', 'flutter', 'normal'].map((a) =>
       g.getAttribute(a),
     )
     const bark: Vector3[] = []
@@ -573,6 +586,12 @@ describe('broadleaf trees', () => {
           .fromBufferAttribute(pos, i)
           .add(new Vector3().fromBufferAttribute(pos, i + 1))
           .multiplyScalar(0.5),
+        centre: new Vector3()
+          .fromBufferAttribute(pos, i)
+          .add(new Vector3().fromBufferAttribute(pos, i + 2))
+          .multiplyScalar(0.5),
+        corners: [i, i + 1, i + 2, i + 5].map((k) => new Vector3().fromBufferAttribute(pos, k)),
+        normal: new Vector3().fromBufferAttribute(nor, i),
         foot: colour(i),
         tip: colour(i + 2),
         flutter: [0, 1, 2, 3, 4, 5].map((k) => flt.getX(i + k)),
@@ -582,6 +601,118 @@ describe('broadleaf trees', () => {
     return { bark, cards }
   }
   const leaves = (cards: Card[]) => cards.filter((c) => c.shape !== 'blossom')
+
+  // tree() grows its clumps from their own random stream, after the branches.
+  const clumpsOf = (id: keyof typeof TREE_STYLES, d: number, v = 0) =>
+    crownClumps(TREE_STYLES[id], grown(id, d, v).branches, mulberry32(5000 + v * 97 + d))
+  // How far out a point lies in a clump, in clump radii: 1 is on its shell.
+  const depth = (c: Clump, p: Vector3) => {
+    const q = p.clone().sub(c.centre)
+    q.y /= c.squash
+    return q.length() / c.radius
+  }
+  // Where a card hangs from its node: a leaf's base, a blossom's middle.
+  const anchor = (c: Card) => (c.shape === 'blossom' ? c.centre : c.base)
+  // tree() lists its leaf nodes clump by clump (6 per clump at level 2; from level 3, three per
+  // twig on each branch's two outer pieces) and hangs card i on node i, wrapping round.
+  const crown = (id: keyof typeof TREE_STYLES, d: number, v = 0) => {
+    const clumps = clumpsOf(id, d, v)
+    const perClump = d === 2 ? 6 : 2 * at(d, TWIGS) * 3
+    return parts(model(id, d, v)).cards.map((c, i) => {
+      const clump = clumps[Math.floor((i % (clumps.length * perClump)) / perClump)]
+      return { card: c, clump, depth: depth(clump, anchor(c)) }
+    })
+  }
+
+  it.each(BROADLEAF)('keeps every %s card in a clump at level 2', (id) => {
+    for (const v of [0, 1, 2, 3])
+      for (const c of crown(id, 2, v)) expect(c.depth).toBeLessThanOrEqual(1.2)
+  })
+
+  it('keeps branch lengths as they were when the peak is at 0.38', () => {
+    for (const id of BROADLEAF) {
+      const style = { ...TREE_STYLES[id], peak: undefined as number | undefined }
+      const lengths = (s: typeof style) => {
+        const rand = mulberry32(1003)
+        return branches(s, trunkSpine(s, 3, rand), rand).map((b) => b.pieces[2].to.toArray())
+      }
+      expect(lengths({ ...style, peak: 0.38 })).toEqual(lengths(style))
+    }
+  })
+
+  it.each(BROADLEAF.flatMap((id) => [3, 4, 5].map((d) => [id, d] as const)))(
+    'gathers %s leaves on the outside of their clumps at level %i',
+    (id, d) => {
+      for (const v of [0, 1, 2, 3]) {
+        const cs = crown(id, d, v)
+        for (const c of cs) expect(c.depth).toBeLessThanOrEqual(1.2)
+        const ls = cs.filter((c) => c.card.shape !== 'blossom')
+        if (d !== 3) continue
+        expect(ls.filter((c) => c.depth >= 0.5).length).toBeGreaterThanOrEqual(ls.length * 0.7)
+        const out = ls.filter(
+          (c) => c.card.normal.dot(anchor(c.card).clone().sub(c.clump.centre)) > 0,
+        )
+        expect(out.length).toBeGreaterThanOrEqual(ls.length * 0.9)
+      }
+    },
+  )
+
+  // A crown's width and height: the extent of its leaf cards.
+  const extent = (id: keyof typeof TREE_STYLES, v: number) => {
+    const ls = leaves(parts(model(id, 3, v)).cards)
+    const ys = ls.map((c) => c.centre.y)
+    const [low, high] = [Math.min(...ys), Math.max(...ys)]
+    const width = (cs: Card[]) => {
+      let most = 0
+      for (const a of cs)
+        for (const b of cs)
+          most = Math.max(most, Math.hypot(a.centre.x - b.centre.x, a.centre.z - b.centre.z))
+      return most
+    }
+    const band = (from: number, to: number) =>
+      ls.filter(
+        (c) => c.centre.y >= low + (high - low) * from && c.centre.y <= low + (high - low) * to,
+      )
+    return {
+      width: width(ls),
+      height: high - low,
+      band: (f: number, t: number) => width(band(f, t)),
+    }
+  }
+  const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
+  const ratio = (id: keyof typeof TREE_STYLES) =>
+    mean(
+      [0, 1, 2, 3].map((v) => {
+        const e = extent(id, v)
+        return e.width / e.height
+      }),
+    )
+
+  it('gives each broadleaf species its own crown shape', () => {
+    expect(ratio('phuong')).toBeGreaterThanOrEqual(2)
+    expect(ratio('da')).toBeGreaterThanOrEqual(1.5)
+    expect(ratio('banglang')).toBeLessThanOrEqual(1)
+    for (const id of ['mai', 'dao'] as const) {
+      expect(ratio(id)).toBeGreaterThanOrEqual(1)
+      expect(ratio(id)).toBeLessThanOrEqual(1.6)
+    }
+  })
+
+  it('flattens the top of a Phượng and widens a Đào toward its top', () => {
+    for (const v of [0, 1, 2, 3]) {
+      const p = extent('phuong', v)
+      expect(p.band(0.8, 1)).toBeGreaterThanOrEqual(p.width * 0.6)
+      const d = extent('dao', v)
+      expect(d.band(0.5, 1)).toBeGreaterThan(d.band(0, 0.5))
+    }
+  })
+
+  it('gives Mai the smallest clumps', () => {
+    const size = (id: keyof typeof TREE_STYLES) =>
+      mean([0, 1, 2, 3].flatMap((v) => clumpsOf(id, 3, v).map((c) => c.radius)))
+    for (const id of BROADLEAF.filter((x) => x !== 'mai'))
+      expect(size('mai')).toBeLessThan(size(id))
+  })
 
   it('gives a Phượng at level 4 deep green leaves', () => {
     const ls = leaves(parts(model('phuong', 4)).cards).flatMap((c) => [hsl(c.foot), hsl(c.tip)])

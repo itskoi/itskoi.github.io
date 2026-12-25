@@ -44,7 +44,7 @@ A point "on the shell at depth `d`" is `centre + u·radius·d`, where `u` is a r
 
 - Each twig still starts 40–100% along a tip piece of its own branch.
 - It no longer points outward for 0.2–0.32 m. It aims at a point on that branch's clump shell at depth `0.75–1`.
-- It is drawn in two pieces, as now, with a node midway and one at its end.
+- It is drawn in two pieces, as now, with a node 55% of the way along and one at its end. A twig from low on its branch would leave that node outside the clump, so it is bent in to depth 0.9 at most.
 - Cards choose end nodes twice as often as mid nodes. The mid nodes sit near half the radius, so this puts more than 70% of cards in the clump's outer half.
 
 The twig count per tip is unchanged, so the triangle counts are unchanged, and every card still hangs on wood ("Leaves on twigs" holds).
@@ -53,7 +53,7 @@ The twig count per tip is unchanged, so the triangle counts are unchanged, and e
 
 ### 3. Card normals lit like a ball
 
-The card normal becomes `0.5·(out from its clump centre) + 0.3·(out from the crown centre) + 0.2·(node dir)`, normalised. Each clump then shades as a ball, and the crown as a whole still faces out, so the existing crown-normal test should hold. The colour's sun and depth terms are unchanged; baked shade per clump belongs to the next change.
+The card normal becomes `0.42·(out from its clump centre) + 0.45·(out from the crown centre) + 0.13·(node dir)`, normalised. Each clump then shades as a ball, and the crown as a whole still faces out (the existing crown-normal test needs more than 95% of Phượng's card normals facing out of the crown; the first blend, 0.5/0.3/0.2, gave 85%). The sun term is clamped to the tips' height range, since clump cards can hang below the lowest tip. The colour's sun and depth terms are unchanged; baked shade per clump belongs to the next change.
 
 ### 4. Crown shape per species
 
@@ -63,18 +63,19 @@ The card normal becomes `0.5·(out from its clump centre) + 0.3·(out from the c
 - `squash: number`: see §1.
 - `peak?: number`: the share of the height where branches reach furthest. The default, 0.38, matches today's curve. The branch length becomes `sin(0.77 + 2.12·(f − peak + 0.38))`.
 
-Starting values, to be tuned in the mockup:
+Values as built, tuned from the mockup's by the footprint, crown-shape and branch tests:
 
 | Species | `clump` (m) | `squash` | `peak` | Also |
 |---|---|---|---|---|
-| Phượng | 0.45–0.6 | 0.5 | 0.38 | `rise` 0.05–0.15, flat branches |
-| Đa | 0.55–0.75 | 0.7 | 0.38 | as today |
-| Bằng lăng | 0.35–0.45 | 1.2 | 0.38 | `rise` 0.5–0.75 |
+| Phượng | 0.4–0.55 | 0.3 | 0.75 | `height` 2.9, `spread` 1.45, `start` 0.45–0.5 (at least 4 branches), `rise` 0.03–0.1 |
+| Đa | 0.55–0.75 | 0.6 | 0.38 | `height` 3.9, `start` 0.4–0.5 (roots still hang from outer branches) |
+| Bằng lăng | 0.26–0.34 | 2.4 | 0.38 | `height` 2.75, `spread` 0.5, `rise` 0.6–0.85 |
 | Mai | 0.22–0.3 | 0.9 | 0.38 | as today |
-| Đào | 0.3–0.4 | 0.8 | 0.6 | `rise` 0.3–0.55 |
+| Đào | 0.3–0.4 | 0.8 | 1 | `rise` 0.15–0.3 |
 
 - **Footprint.** It now has to hold the branch reach plus the clump radius, so `spread` and `height` may drop a little. The footprint tests decide.
 - **Crown width and height.** These are the extent of the leaf-card centres: the largest horizontal distance between two cards, and the top card minus the lowest.
+- **A card's own clump.** Tests find it from the order `tree()` lists nodes: clump by clump, 6 per clump at level 2 and from level 3 three per twig on each branch's two outer pieces. Card `i` hangs on node `i`, wrapping round. Clumps overlap, so the nearest clump is not always a card's own. A card's distance from its clump is measured with y divided by `squash`, and from its base (a blossom's middle).
 
 ### 5. One leaf shape per species
 

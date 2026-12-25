@@ -245,6 +245,9 @@ type TreeStyle = {
   bloomColors: string[]
   bloomShare: Levels<number>
   roots?: Levels<number> // aerial roots hanging from the outer branches
+  clump: Span // metres: the radius of the leafy clump at each branch's end
+  squash: number // a clump's height over its width: below 1 flat, above 1 tall
+  peak?: number // share of the height where branches reach furthest
 }
 
 // jx3d's oak greens: broadleaf leaves are drawn raw in these, not clamped into the band.
@@ -252,11 +255,11 @@ const OAK = ['#728638', '#566928', '#889146', '#576629', '#66803d', '#869449']
 
 export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao' | 'banglang' | 'da', TreeStyle> = {
   phuong: {
-    height: 3.5,
-    spread: 1.75,
+    height: 2.9,
+    spread: 1.45,
     trunkRadius: 0.22,
-    start: [0.45, 0.55],
-    rise: [0.1, 0.25],
+    start: [0.45, 0.5],
+    rise: [0.03, 0.1],
     arch: [0.14, 0.3],
     bark: '#4a3a30',
     leaf: 'feather',
@@ -264,6 +267,9 @@ export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao' | 'banglang' | 'da', T
     bloom: 'blossom',
     bloomColors: ['#b6492b', '#d2633e', '#b73324', '#97331e'],
     bloomShare: [0, 0.12, 0.16, 0.2, 0.22],
+    clump: [0.4, 0.55],
+    squash: 0.3,
+    peak: 0.75,
   },
   mai: {
     height: 2.9,
@@ -278,13 +284,15 @@ export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao' | 'banglang' | 'da', T
     bloom: 'blossom',
     bloomColors: ['#d3bd3b', '#cab025', '#ba9d2b'],
     bloomShare: [0, 0.45, 0.5, 0.55, 0.55],
+    clump: [0.22, 0.3],
+    squash: 0.9,
   },
   dao: {
     height: 2.9,
     spread: 0.85,
     trunkRadius: 0.14,
     start: [0.3, 0.4],
-    rise: [0.3, 0.6],
+    rise: [0.15, 0.3],
     arch: [0.2, 0.38],
     bark: '#4e3826',
     leaf: 'lance',
@@ -292,13 +300,16 @@ export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao' | 'banglang' | 'da', T
     bloom: 'blossom',
     bloomColors: ['#d58192', '#f8b4c1', '#ca6f8b', '#f6c1bd'],
     bloomShare: [0, 0.45, 0.5, 0.55, 0.55],
+    clump: [0.3, 0.4],
+    squash: 0.8,
+    peak: 1,
   },
   banglang: {
-    height: 3.2,
-    spread: 0.85,
+    height: 2.75,
+    spread: 0.5,
     trunkRadius: 0.17,
     start: [0.3, 0.4],
-    rise: [0.5, 0.75],
+    rise: [0.6, 0.85],
     arch: [0.2, 0.38],
     bark: '#5a4636',
     leaf: 'oblong',
@@ -306,12 +317,14 @@ export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao' | 'banglang' | 'da', T
     bloom: 'blossom',
     bloomColors: ['#7f4fa8', '#9363bf', '#6d4196', '#a57acb'],
     bloomShare: [0, 0.4, 0.45, 0.5, 0.5],
+    clump: [0.26, 0.34],
+    squash: 2.4,
   },
   da: {
-    height: 4,
+    height: 3.9,
     spread: 1.9,
     trunkRadius: 0.3,
-    start: [0.35, 0.45],
+    start: [0.4, 0.5],
     rise: [0.1, 0.3],
     arch: [0.14, 0.3],
     bark: '#5e4e40',
@@ -321,6 +334,8 @@ export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao' | 'banglang' | 'da', T
     bloomColors: ['#4f5e18'],
     bloomShare: [0, 0, 0, 0, 0],
     roots: [0, 4, 8, 12, 16],
+    clump: [0.55, 0.75],
+    squash: 0.6,
   },
 }
 
@@ -333,8 +348,8 @@ const CARD_SIZE: Levels<number> = [0, 0.85, 0.7, 0.6, 0.55]
 export const ROOTS: Levels<number> = [0, 4, 5, 6, 6]
 export const TWIGS: Levels<number> = [0, 0, 5, 7, 8] // per last branch
 const TWIG_SIDES = 4
-const SPRAY_FROM = 3 // level where leaf sprigs hang from twigs
-// A spray carries more leaves than one sprig, so it is drawn about 1.2–1.3× larger.
+const SPRAY_FROM = 3 // level where leaves hang as sprigs from twigs
+// A sprig on a twig carries more leaves than a bare card, so it is drawn about 1.2–1.3× larger.
 const SPRAY_SIZE: Levels<number> = [0, 0, 0.8, 0.76, 0.7]
 const LEAF_ROOT = 0.52 // a card's base colour, as a share of its tip's
 const LEAF_FLUTTER = 0.024 // metres a card's tip moves per unit of wind, per metre of card
@@ -381,7 +396,10 @@ export function branches(style: TreeStyle, spine: Spine, rand: Rand) {
   for (let i = firstBranch; i < n; i++) {
     const f = i / n
     const angle = side + 2.4 * i + (rand() - 0.5) * 0.52
-    const size = style.spread * pick(rand, [0.62, 1.04]) * Math.sin(0.77 + 2.12 * f)
+    const size =
+      style.spread *
+      pick(rand, [0.62, 1.04]) *
+      Math.sin(0.77 + 2.12 * (f - (style.peak ?? 0.38) + 0.38))
     const climb = H * (1 - f) * pick(rand, style.rise)
     const dir = new Vector3(Math.cos(angle) * size, climb, Math.sin(angle) * size * lateral)
     const pieces: Piece[] = []
@@ -407,6 +425,27 @@ export function branches(style: TreeStyle, spine: Spine, rand: Rand) {
   return out
 }
 
+export type Clump = { centre: Vector3; radius: number; squash: number }
+
+// One leafy clump at the end of each branch; long branches carry bigger ones.
+export function crownClumps(style: TreeStyle, limbs: { pieces: Piece[] }[], rand: Rand): Clump[] {
+  const length = (b: { pieces: Piece[] }) =>
+    b.pieces.reduce((sum, p) => sum + p.from.distanceTo(p.to), 0)
+  const longest = Math.max(...limbs.map(length))
+  return limbs.map((b) => ({
+    centre: b.pieces[b.pieces.length - 1].to.clone(),
+    radius: pick(rand, style.clump) * (0.8 + (0.4 * length(b)) / longest),
+    squash: style.squash,
+  }))
+}
+
+// A point on a clump's shell, `depth` of the way out from its centre.
+const onShell = (c: Clump, depth: number, rand: Rand) => {
+  const u = randomUnit(rand)
+  u.y *= c.squash
+  return c.centre.clone().addScaledVector(u, c.radius * depth)
+}
+
 // A tree grown the way jx3d grows one: a trunk up the middle, branches spiralling off it, and
 // leaf cards hung from the outer pieces of each branch.
 export function tree(style: TreeStyle, detail: number, variant: number): BufferGeometry {
@@ -417,7 +456,7 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
   const bark = new Color(style.bark)
   const sides = at(detail, LIMB_SIDES)
   const grooves = detail >= GROOVES_FROM
-  const tips: { from: Vector3; to: Vector3 }[] = []
+  const tips: { from: Vector3; to: Vector3; branch: number }[] = []
   const forks: Vector3[] = []
 
   const spine = trunkSpine(style, detail, rand)
@@ -435,13 +474,17 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
       grooves,
       streak,
     )
-  for (const b of branches(style, spine, rand))
+  const limbs = branches(style, spine, rand)
+  // Clumps draw from their own stream, so they never reshape the roots below.
+  const clumps = crownClumps(style, limbs, mulberry32(5000 + variant * 97 + detail))
+  limbs.forEach((b, branch) =>
     b.pieces.forEach((p, s) => {
       limb(sink, p.from, p.to, p.r0, p.r1, sides, bark, grooves, streak)
       if (s === 0) return
-      tips.push({ from: p.from, to: p.to })
+      tips.push({ from: p.from, to: p.to, branch })
       forks.push(p.to)
-    })
+    }),
+  )
 
   // Aerial roots drop from the outermost forks, so they hang clear of the trunk.
   const roots = style.roots ? at(detail, style.roots) : 0
@@ -475,32 +518,39 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
   let reachOut = 0
   for (const t of tips) reachOut = Math.max(reachOut, t.to.distanceTo(centre))
 
-  // Where leaves hang: each last branch's tip and fork at level 2; from level 3 the nodes of the
-  // twigs it grows, each twig in two pieces so it has a node midway.
-  const nodes: { at: Vector3; dir: Vector3 }[] = []
+  // Where leaves hang: at level 2 on each branch's clump shell; from level 3 on twigs that reach
+  // from the branch's outer pieces to its clump's shell, each in two pieces with a node midway.
+  // End nodes are listed twice, so cards gather on the clump's outside.
+  const nodes: { at: Vector3; dir: Vector3; clump: Clump }[] = []
   const twigs = at(detail, TWIGS)
-  for (const tip of tips) {
-    const dir = tip.to.clone().sub(tip.from).normalize()
-    if (twigs === 0) {
-      nodes.push({ at: tip.to, dir }, { at: tip.from, dir })
-      continue
-    }
-    const out = tip.to.clone().sub(centre).setY(0).normalize()
+  if (twigs === 0)
+    for (const c of clumps)
+      for (let k = 0; k < 6; k++) {
+        const p = onShell(c, 0.6 + rand() * 0.4, rand)
+        nodes.push({ at: p, dir: p.clone().sub(c.centre).normalize(), clump: c })
+      }
+  for (const tip of twigs === 0 ? [] : tips) {
+    const c = clumps[tip.branch]
     for (let k = 0; k < twigs; k++) {
       const start = tip.from.clone().lerp(tip.to, 0.4 + rand() * 0.6)
-      const first = dir
+      const end = onShell(c, 0.75 + rand() * 0.25, rand)
+      const mid = start
         .clone()
-        .addScaledVector(out, 0.6)
-        .addScaledVector(randomUnit(rand), 0.8)
-        .add(new Vector3(0, 0.2, 0))
-        .normalize()
-      const half = (0.2 + rand() * 0.12) / 2
-      const mid = start.clone().addScaledVector(first, half)
-      const second = first.clone().addScaledVector(randomUnit(rand), 0.3).normalize()
-      const end = mid.clone().addScaledVector(second, half)
+        .lerp(end, 0.55)
+        .addScaledVector(randomUnit(rand), 0.15 * start.distanceTo(end))
+      // A twig from low on its branch would leave its middle outside the clump: bend it in.
+      const q = mid.clone().sub(c.centre)
+      const reach = Math.hypot(q.x, q.y / c.squash, q.z) / c.radius
+      if (reach > 0.9) mid.copy(c.centre).addScaledVector(q, 0.9 / reach)
       limb(sink, start, mid, 0.012, 0.009, TWIG_SIDES, bark, false, streak)
       limb(sink, mid, end, 0.009, 0.006, TWIG_SIDES, bark, false, streak)
-      nodes.push({ at: mid, dir: first }, { at: end, dir: second })
+      const first = mid.clone().sub(start).normalize()
+      const second = end.clone().sub(mid).normalize()
+      nodes.push(
+        { at: mid, dir: first, clump: c },
+        { at: end, dir: second, clump: c },
+        { at: end, dir: second, clump: c },
+      )
     }
   }
 
@@ -511,7 +561,15 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
     const node = nodes[i % nodes.length]
     const p = node.at.clone().add(randomUnit(rand).multiplyScalar(0.03 * Math.sqrt(rand())))
     const out = p.clone().sub(centre).normalize()
-    const normal = out.clone().multiplyScalar(0.65).addScaledVector(node.dir, 0.35).normalize()
+    // Lit like a ball: each clump faces out from its own centre, the crown from its own.
+    const normal = p
+      .clone()
+      .sub(node.clump.centre)
+      .normalize()
+      .multiplyScalar(0.42)
+      .addScaledVector(out, 0.45)
+      .addScaledVector(node.dir, 0.13)
+      .normalize()
     // Sprays fan out along their twig and away from the crown, hanging a little.
     const up = node.dir
       .clone()
@@ -523,7 +581,7 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
     up.normalize()
     const side = new Vector3().crossVectors(up, randomUnit(rand)).normalize()
     // Tops catch more light, and leaves deep in the crown sit in its shade.
-    const sun = 0.8 + 0.35 * ((p.y - low) / Math.max(0.01, high - low))
+    const sun = 0.8 + 0.35 * Math.min(1, Math.max(0, (p.y - low) / Math.max(0.01, high - low)))
     const depthShade = 0.45 + 0.55 * Math.min(1, p.distanceTo(centre) / reachOut) ** 1.5
     const lit = sun * depthShade
     // Flowers open on the sunny outside of the crown, so they stay bright.

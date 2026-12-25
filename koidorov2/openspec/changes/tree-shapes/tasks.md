@@ -34,19 +34,19 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 3. Clumps and crowns
 
-- [ ] 3.1 Add `clump`, `squash` and an optional `peak` to `TreeStyle`, with the starting values from design §4. Shift the branch-length curve by `peak`, and add exported `crownClumps()` (design §1). At level 2, place cards on clump shells at depth 0.6–1, with the new normal blend (design §3). Verify in `models/models.test.ts`:
+- [x] 3.1 Add `clump`, `squash` and an optional `peak` to `TreeStyle`, with the starting values from design §4. Shift the branch-length curve by `peak`, and add exported `crownClumps()` (design §1). At level 2, place cards on clump shells at depth 0.6–1, with the new normal blend (design §3). Verify in `models/models.test.ts`:
   - at Detail 2, every leaf and blossom card centre lies within 1.2 radii of its own clump's centre;
   - with `peak` 0.38, the branch lengths equal today's for the same seed.
 
   (Leaves gather in clumps: Cards stay in their clump)
-- [ ] 3.2 From level 3, aim each twig at a point on its branch's clump shell at depth 0.75–1, and have cards choose end nodes twice as often as mid nodes (design §2). Verify in `models/models.test.ts`, at Detail 3–5:
+- [x] 3.2 From level 3, aim each twig at a point on its branch's clump shell at depth 0.75–1, and have cards choose end nodes twice as often as mid nodes (design §2). Verify in `models/models.test.ts`, at Detail 3–5:
   - every card centre lies within 1.2 clump radii of its clump's centre;
   - at least 70% of leaf cards lie in the outer half of the radius;
   - at least 90% of leaf-card normals point away from their clump's centre;
   - the existing "Leaves on twigs", crown-normal, flutter and triangle-growth checks pass.
 
   (Leaves gather in clumps: all scenarios)
-- [ ] 3.3 Tune `clump`, `squash`, `peak`, `rise`, `spread` and `height` per species within the mockup's approved look. Verify in `models/models.test.ts`, at Detail 3, averaged over variants 0–3:
+- [x] 3.3 Tune `clump`, `squash`, `peak`, `rise`, `spread` and `height` per species within the mockup's approved look. Verify in `models/models.test.ts`, at Detail 3, averaged over variants 0–3:
   - leaf-extent width over height is ≥ 2.0 for Phượng, ≥ 1.5 for Đa, ≤ 1.0 for Bằng lăng, and 1.0–1.6 for Mai and Đào;
   - Phượng's top-20% band spans ≥ 60% of its width;
   - Đào is wider in its upper half than in its lower half;
