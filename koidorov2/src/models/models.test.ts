@@ -8,6 +8,7 @@ import {
   type Clump,
   coniferTrunk,
   crownClumps,
+  DATE_PALM,
   fieldSpray,
   palmTrunk,
   SCOTS_PINE,
@@ -1317,6 +1318,66 @@ describe('broadleaf trees', () => {
         const [st] = trunksOf(style, d, v).stems
         expect(Math.hypot(top(st).x - foot(st).x, top(st).z - foot(st).z)).toBeLessThan(0.35)
       }
+  })
+
+  describe('Canary Island date palm', () => {
+    const footRadius = (id: string) =>
+      Math.max(
+        ...parts(model(id, 2))
+          .bark.filter((p) => p.y < 0.3)
+          .map((p) => Math.hypot(p.x, p.z)),
+      )
+
+    it('stands on a thick, straight trunk', () => {
+      expect(footRadius('datepalm')).toBeGreaterThanOrEqual(1.5 * footRadius('dua'))
+      for (const v of [0, 1, 2, 3]) {
+        const trunk = palmTrunk(3, v, DATE_PALM)
+        const [foot, top] = [trunk(0), trunk(1)]
+        expect(Math.hypot(top.x - foot.x, top.z - foot.z)).toBeLessThan(0.15)
+      }
+    })
+
+    it('holds at least 24 green fronds in a round crown around the trunk top', () => {
+      for (const v of [0, 1, 2, 3]) {
+        const top = palmTrunk(3, v, DATE_PALM)(1).y
+        const cards = parts(model('datepalm', 3, v)).cards
+        expect(cards.every((c) => c.shape === 'palmlet')).toBe(true)
+        // Each frond hangs a pair of cards from each stretch along it.
+        expect(cards.length / (2 * at(3, [0, 8, 10, 11, 13]))).toBeGreaterThanOrEqual(24)
+        for (const c of cards) {
+          expect(hsl(c.tip).h * 360).toBeGreaterThan(60)
+          for (const p of c.corners) expect(Math.abs(p.y - top)).toBeLessThanOrEqual(1.5)
+        }
+      }
+    })
+  })
+
+  it('builds Dừa exactly as before', () => {
+    const prints = Object.fromEntries(
+      [2, 3, 4, 5].flatMap((d) =>
+        [0, 1, 2, 3].map((v) => [`dua@${d}.${v}`, fingerprint(model('dua', d, v))]),
+      ),
+    )
+    expect(prints).toMatchInlineSnapshot(`
+      {
+        "dua@2.0": "e69ac296",
+        "dua@2.1": "40cacc48",
+        "dua@2.2": "b1e40f53",
+        "dua@2.3": "8b8dc7d",
+        "dua@3.0": "c1520fde",
+        "dua@3.1": "50ab7347",
+        "dua@3.2": "63326c80",
+        "dua@3.3": "322ce823",
+        "dua@4.0": "4e045fa4",
+        "dua@4.1": "ed2accb",
+        "dua@4.2": "f366e73c",
+        "dua@4.3": "efd427b5",
+        "dua@5.0": "f7f229de",
+        "dua@5.1": "b5a91913",
+        "dua@5.2": "82bf44d7",
+        "dua@5.3": "99b9a78a",
+      }
+    `)
   })
 
   it('flutters a Phượng crown tip by tip, bases still', () => {

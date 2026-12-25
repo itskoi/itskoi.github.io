@@ -21,6 +21,7 @@ import {
   at,
   bamboo as bambooClump,
   conifer,
+  DATE_PALM,
   PLANTS,
   palm,
   SCOTS_PINE,
@@ -538,6 +539,7 @@ export function model(id: string, detail = 1, variant = 0): BufferGeometry {
   if (id === 'thong') return conifer(THONG, detail, variant)
   if (id === 'scotspine') return conifer(SCOTS_PINE, detail, variant)
   if (id === 'dua') return palm(detail, variant)
+  if (id === 'datepalm') return palm(detail, variant, DATE_PALM)
   if (id in PLANTS) return PLANTS[id](detail)
   const sink = new Sink()
   for (const part of BUILDERS[id](detail)) sink.solid(part.geometry, part.color)

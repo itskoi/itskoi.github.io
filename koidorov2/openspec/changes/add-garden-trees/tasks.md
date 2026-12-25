@@ -42,7 +42,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
   - Thông still varies across its four shapes and stays inside its footprint.
 
   (Pines grow layered needle shelves: all scenarios; Trees branch and leaf out: Species at level 5, New trees vary too)
-- [ ] 3.4 Give `palm()` a style with Dừa's values as the default, and add the date palm's (design §6). Verify in `models/models.test.ts`:
+- [x] 3.4 Give `palm()` a style with Dừa's values as the default, and add the date palm's (design §6). Verify in `models/models.test.ts`:
   - Dừa's geometry is byte-identical to before at Detail 2–5;
   - at Detail 3, the date palm's trunk is at least 1.5 times as thick as Dừa's at the foot, and its top within 0.15 m of straight above its foot;
   - it has at least 24 green fronds, and every green leaflet card lies within 1.5 m above or below the trunk top.

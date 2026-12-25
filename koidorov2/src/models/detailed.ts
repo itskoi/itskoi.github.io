@@ -1140,44 +1140,125 @@ export function conifer(style: ConiferStyle, detail: number, variant: number): B
 
 // Dừa's trunk, from foot (0) to top (1): a quadratic curve, straight up at the foot and leaning
 // out toward the top. It draws from its own random stream, so tests can rebuild it.
-export function palmTrunk(detail: number, variant: number): (t: number) => Vector3 {
-  const rand = mulberry32(4000 + variant * 71 + detail)
+type PalmStyle = {
+  height: [number, number] // metres: a base and a random extra
+  lean: number // share of Dừa's lean
+  radius: number // metres at the foot
+  taper: number // metres the radius loses up to the top
+  segments: Levels<number>
+  fronds: Levels<number>
+  rise: [number, number] // a frond's rise is rise[0] + rise[1] · age, in radians
+  length: number // metres: the oldest frond
+  shorten: number // share shorter the youngest frond is
+  droop: number
+  hang: number // how far leaflets turn down from the frond's sides
+  greens: string[]
+  dead: number // dead fronds hanging from level 3
+  nuts: number
+  trunk: string
+  ring: string
+  ringOut?: number // flush rings this share of the trunk's radius, alternating in shade
+  leaflet?: number // metres: wider leaflets this long at the frond's base
+  knob?: boolean // a swollen crown of old leaf bases under the fronds
+  seed: number
+}
+
+export const DUA: PalmStyle = {
+  height: [4.1, 0.4],
+  lean: 1,
+  radius: 0.15,
+  taper: 0.05,
+  segments: [0, 8, 10, 12, 14],
+  fronds: [0, 12, 16, 18, 20],
+  rise: [-0.25, 1.15],
+  length: 1.9,
+  shorten: 0.3,
+  droop: 0.55,
+  hang: 0.55,
+  greens: ['#6f9e4e', '#7fae5e', '#5f8e44'],
+  dead: 2,
+  nuts: 4,
+  trunk: '#8a7a62',
+  ring: '#6f6250',
+  seed: 4000,
+}
+
+// Canary Island date palm: a thick, straight trunk under a round crown of long, arching fronds.
+export const DATE_PALM: PalmStyle = {
+  height: [3.0, 0.3],
+  lean: 0,
+  radius: 0.27,
+  taper: 0.03,
+  segments: [0, 14, 18, 22, 26],
+  fronds: [0, 30, 38, 44, 50],
+  rise: [-0.1, 1.5],
+  length: 2.2,
+  shorten: 0.15,
+  droop: 0.45,
+  hang: -0.3,
+  greens: ['#4f7a3a', '#5a8a42', '#46703a'],
+  dead: 0,
+  nuts: 0,
+  trunk: '#7a6650',
+  ring: '#6c5a46',
+  ringOut: 1.03,
+  leaflet: 0.5,
+  knob: true,
+  seed: 4200,
+}
+
+export function palmTrunk(
+  detail: number,
+  variant: number,
+  style: PalmStyle = DUA,
+): (t: number) => Vector3 {
+  const rand = mulberry32(style.seed + variant * 71 + detail)
   const az = rand() * Math.PI * 2
   const lean = new Vector3(Math.cos(az), 0, Math.sin(az))
-  const height = 4.1 + rand() * 0.4
-  const offset = 0.45 + rand() * 0.25
+  const height = style.height[0] + rand() * style.height[1]
+  const offset = (0.45 + rand() * 0.25) * style.lean
   return (t) => new Vector3().addScaledVector(lean, offset * t * t).setY(height * t)
 }
 
 // Dừa: a curved, ringed trunk under tiers of full fronds, young ones standing up from the middle
 // and old ones drooping below, with a few dead brown fronds hanging against the trunk.
-export function palm(detail: number, variant: number): BufferGeometry {
-  const rand = mulberry32(4500 + variant * 71 + detail)
+export function palm(detail: number, variant: number, style: PalmStyle = DUA): BufferGeometry {
+  const rand = mulberry32(style.seed + 500 + variant * 71 + detail)
   const sink = new Sink()
   const sides = at(detail, LIMB_SIDES)
-  const trunk = new Color('#8a7a62')
-  const at01 = palmTrunk(detail, variant)
+  const trunk = new Color(style.trunk)
+  const at01 = palmTrunk(detail, variant, style)
   const height = at01(1).y
-  const segments = at(detail, [0, 8, 10, 12, 14])
+  const segments = at(detail, style.segments)
+  const ring = style.ringOut ?? 1.12
   for (let k = 0; k < segments; k++) {
     const [t0, t1] = [k / segments, (k + 1) / segments]
-    const r = (t: number) => 0.15 - t * 0.05
+    const r = (t: number) => style.radius - t * style.taper
     const from = at01(t0).setY(Math.max(0.02, height * t0))
     limb(sink, from, at01(t1), r(t0), r(t1), sides, trunk)
     if (detail >= 3 && k > 0)
       sink.solid(
-        new CylinderGeometry(r(t0) * 1.12, r(t0) * 1.12, 0.03, sides).translate(
-          from.x,
-          from.y,
-          from.z,
-        ),
-        shade('#6f6250', 1),
+        new CylinderGeometry(
+          r(t0) * ring,
+          r(t0) * ring,
+          style.ringOut ? 0.06 : 0.03,
+          sides,
+        ).translate(from.x, from.y, from.z),
+        shade(style.ring, style.ringOut ? 0.95 + 0.1 * (k % 2) : 1),
       )
   }
   const top = at01(1)
-  const fronds = at(detail, [0, 12, 16, 18, 20])
-  const stretches = at(detail, [0, 5, 6, 7, 8]) // palmlet cards along each side of a frond
-  const greens = ['#6f9e4e', '#7fae5e', '#5f8e44']
+  if (style.knob)
+    sink.solid(
+      new IcosahedronGeometry((style.radius - style.taper) * 1.45, 1)
+        .scale(1, 1.1, 1)
+        .translate(top.x, top.y - 0.12, top.z),
+      shade(style.ring, 1.1),
+    )
+  const fronds = at(detail, style.fronds)
+  // palmlet cards along each side of a frond; wider leaflets come in more stretches
+  const stretches = at(detail, style.leaflet ? [0, 8, 10, 11, 13] : [0, 5, 6, 7, 8])
+  const greens = style.greens
   // Old fronds droop below the crown, young ones stand up from its middle.
   const frond = (a: number, rise: number, len: number, color: Color, dead: boolean) => {
     const out = new Vector3(Math.cos(a), 0, Math.sin(a))
@@ -1186,7 +1267,7 @@ export function palm(detail: number, variant: number): BufferGeometry {
       top
         .clone()
         .addScaledVector(out, len * t * Math.cos(rise))
-        .add(new Vector3(0, len * (Math.sin(rise) * t - 0.55 * t * t), 0))
+        .add(new Vector3(0, len * (Math.sin(rise) * t - style.droop * t * t), 0))
     // Level 2 keeps its trunk as its only solid; the rachis comes with the rings at level 3.
     if (detail >= 3)
       for (let k = 0; k < 4; k++)
@@ -1201,14 +1282,14 @@ export function palm(detail: number, variant: number): BufferGeometry {
         const up = side
           .clone()
           .multiplyScalar(s)
-          .add(new Vector3(0, dead ? -1.4 : -0.55, 0))
+          .add(new Vector3(0, dead ? -1.4 : -style.hang, 0))
           .normalize()
         sink.card({
           at: mid,
           up,
           side: tangent,
-          width: p.distanceTo(q) * 1.5,
-          height: 1.05 * (1 - 0.45 * t0),
+          width: p.distanceTo(q) * (style.leaflet ? 1.7 : 1.5),
+          height: (style.leaflet ?? 1.05) * (1 - 0.45 * t0),
           shape: 'palmlet',
           color,
           normal: UP.clone().addScaledVector(out, 0.4).normalize(),
@@ -1219,16 +1300,16 @@ export function palm(detail: number, variant: number): BufferGeometry {
   for (let f = 0; f < fronds; f++) {
     const a = f * 2.4 + (rand() - 0.5) * 0.3
     const age = f / fronds // 0 the oldest, lowest frond; 1 the youngest
-    const rise = -0.25 + age * 1.15 + (rand() - 0.5) * 0.15
-    const len = 1.9 * (1 - age * 0.3) * (0.9 + rand() * 0.2)
+    const rise = style.rise[0] + age * style.rise[1] + (rand() - 0.5) * 0.15
+    const len = style.length * (1 - age * style.shorten) * (0.9 + rand() * 0.2)
     frond(a, rise, len, shade(greens[f % greens.length], 0.9 + rand() * 0.2), false)
   }
   if (detail >= 3)
-    for (let d = 0; d < 2; d++)
+    for (let d = 0; d < style.dead; d++)
       frond(rand() * Math.PI * 2, -1.1, 1.3, shade('#8a7048', 0.9 + rand() * 0.2), true)
   if (detail >= 3)
-    for (let c = 0; c < 4; c++) {
-      const a = (c / 4) * Math.PI * 2 + rand()
+    for (let c = 0; c < style.nuts; c++) {
+      const a = (c / style.nuts) * Math.PI * 2 + rand()
       sink.solid(
         new IcosahedronGeometry(0.1, 1).translate(
           top.x + Math.cos(a) * 0.14,
