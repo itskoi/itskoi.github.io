@@ -1,15 +1,29 @@
 import { mulberry32 } from '../random'
-import { ATLAS, drawLeaves, outline, RECTS, SHAPES, sprig, uv } from './leaves'
+import { ATLAS, type Blade, drawLeaves, outline, RECTS, SHAPES, sprig, uv } from './leaves'
+
+const KINDS = [
+  'feather',
+  'oval',
+  'lance',
+  'oblong',
+  'ficus',
+  'bamboo',
+  'palmlet',
+  'heart',
+  'trifoliate',
+  'toothed',
+  'pinnate',
+  'needles',
+] as const
 
 describe('leaf texture', () => {
   const rects = SHAPES.map((s) => RECTS[s])
 
-  it('has the grass tuft and a leaf for each tree, in a square texture', () => {
+  it('has the grass tuft and a leaf for each tree, six rows of four cells', () => {
     expect(SHAPES).toContain('tuft')
-    for (const s of ['feather', 'oval', 'lance', 'oblong', 'ficus', 'bamboo', 'palmlet'] as const)
-      expect(SHAPES).toContain(s)
+    for (const s of KINDS) expect(SHAPES).toContain(s)
     expect(SHAPES).not.toContain('spray')
-    expect(ATLAS).toEqual({ width: 1024, height: 1024 })
+    expect(ATLAS).toEqual({ width: 1024, height: 1536 })
   })
 
   it('keeps every shape inside the texture', () => {
@@ -57,14 +71,14 @@ describe('leaf texture', () => {
   })
 
   describe('tree leaves', () => {
-    const KINDS = ['feather', 'oval', 'lance', 'oblong', 'ficus', 'bamboo', 'palmlet'] as const
     const blades = (shape: (typeof KINDS)[number]) => sprig(shape, mulberry32(7)).blades
     // Length over width, measured on the drawn outline.
     const extent = (kind: Parameters<typeof outline>[0], l: number, w: number) => {
       const pts = outline(kind, l, w)
       const xs = pts.map((p) => p.x)
+      const ys = pts.map((p) => p.y)
       return {
-        length: -Math.min(...pts.map((p) => p.y)),
+        length: Math.max(0, ...ys) - Math.min(...ys),
         width: Math.max(...xs) - Math.min(...xs),
         pts,
       }
@@ -137,6 +151,80 @@ describe('leaf texture', () => {
       for (const b of bs) expect(b.l / b.w).toBeGreaterThanOrEqual(8)
       expect(Math.min(...angles)).toBeGreaterThan(0)
       expect(Math.max(...angles) - Math.min(...angles)).toBeLessThan(0.1)
+    })
+
+    // Outermost points along the right edge: the tips of saw teeth.
+    const teethOn = (pts: { x: number; y: number }[]) => {
+      const right = pts.filter((p) => p.x > 0)
+      return right.filter(
+        (p, i) => i > 0 && i < right.length - 1 && p.x > right[i - 1].x && p.x > right[i + 1].x,
+      ).length
+    }
+
+    it('draws a heart leaf about as long as wide, notched at its base', () => {
+      const b = blades('heart')[0]
+      expect(b.kind).toBe('heart')
+      const e = extent('heart', b.l, b.w)
+      expect(e.length / e.width).toBeGreaterThanOrEqual(0.85)
+      expect(e.length / e.width).toBeLessThanOrEqual(1.2)
+      // The midline meets the base end of the leaf above the lobes on either side of it.
+      const lowest = Math.max(...e.pts.map((p) => p.y))
+      const midline = e.pts.filter((p) => Math.abs(p.x) < e.width * 0.02)
+      const notch = Math.max(...midline.map((p) => p.y))
+      expect(lowest - notch).toBeGreaterThan(e.length * 0.05)
+    })
+
+    it('draws three-part leaves: three leaflets from one point, the middle one longest', () => {
+      const groups = new Map<string, Blade[]>()
+      for (const b of blades('trifoliate')) {
+        const key = `${b.x.toFixed(1)},${b.y.toFixed(1)}`
+        groups.set(key, [...(groups.get(key) ?? []), b])
+      }
+      expect(groups.size).toBe(3)
+      for (const g of groups.values()) {
+        expect(g).toHaveLength(3)
+        const ls = g.map((b) => b.l).sort((a, b) => b - a)
+        expect(ls[0]).toBeGreaterThan(ls[1])
+        expect(g[0].l).toBe(ls[0])
+      }
+    })
+
+    it('draws a small toothed leaf 1.3 to 1.9 times as long as wide, at least 8 teeth a side', () => {
+      const b = blades('toothed')[0]
+      expect(b.kind).toBe('toothed')
+      const e = extent('toothed', b.l, b.w)
+      expect(e.length / e.width).toBeGreaterThanOrEqual(1.3)
+      expect(e.length / e.width).toBeLessThanOrEqual(1.9)
+      expect(teethOn(e.pts)).toBeGreaterThanOrEqual(8)
+    })
+
+    it('lines each row leaf with at least 11 leaflets, in pairs with one at the tip', () => {
+      const sp = sprig('pinnate', mulberry32(7))
+      expect(sp.stalks.length).toBeGreaterThanOrEqual(1)
+      for (const s of sp.stalks) {
+        const [dx, dy] = [s.x1 - s.x0, s.y1 - s.y0]
+        const len = Math.hypot(dx, dy)
+        const on = sp.blades.filter(
+          (b) => Math.abs((b.x - s.x0) * dy - (b.y - s.y0) * dx) / len < 0.5,
+        )
+        expect(on.length).toBeGreaterThanOrEqual(11)
+        expect(on.length % 2).toBe(1)
+        const tip = on.filter((b) => Math.hypot(b.x - s.x1, b.y - s.y1) < 0.5)
+        expect(tip).toHaveLength(1)
+      }
+    })
+
+    it('bristles a needle twig with at least 20 thin needles along one stalk', () => {
+      const sp = sprig('needles', mulberry32(7))
+      expect(sp.stalks).toHaveLength(1)
+      const s = sp.stalks[0]
+      expect(sp.blades.length).toBeGreaterThanOrEqual(20)
+      for (const b of sp.blades) {
+        expect(b.l / b.w).toBeGreaterThanOrEqual(8)
+        expect(b.x).toBeCloseTo(s.x0)
+        expect(b.y).toBeLessThanOrEqual(s.y0)
+        expect(b.y).toBeGreaterThanOrEqual(s.y1)
+      }
     })
 
     it('draws every blade at least 6 px wide', () => {

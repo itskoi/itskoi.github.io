@@ -8,7 +8,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 2. Leaves
 
-- [ ] 2.1 In `models/leaves.ts`, add `heart`, `trifoliate`, `toothed`, `pinnate` and `needles` as pure sprig layouts drawn through `outline()`, and grow `ATLAS` to 1024×1536 (design §4). Verify in `models/leaves.test.ts`:
+- [x] 2.1 In `models/leaves.ts`, add `heart`, `trifoliate`, `toothed`, `pinnate` and `needles` as pure sprig layouts drawn through `outline()`, and grow `ATLAS` to 1024×1536 (design §4). Verify in `models/leaves.test.ts`:
   - every shape stays inside the atlas and no two overlap;
   - the heart outline is 0.85–1.2 times as long as wide, with a notch at its base;
   - each three-part leaf has three leaflets from one point;

@@ -20,11 +20,16 @@ export const SHAPES = [
   'ficus',
   'bamboo',
   'palmlet',
+  'heart',
+  'trifoliate',
+  'toothed',
+  'pinnate',
+  'needles',
 ] as const
 export type Shape = (typeof SHAPES)[number]
 export type Rect = { x: number; y: number; w: number; h: number }
 
-export const ATLAS = { width: 1024, height: 1024 }
+export const ATLAS = { width: 1024, height: 1536 }
 const CELL = 256
 const PAD = 6
 
@@ -184,7 +189,7 @@ function tuft(ctx: Ctx, r: Rect, rand: Rand) {
   }
 }
 
-export type Outline = 'oval' | 'lance' | 'oblong' | 'ficus' | 'leaflet'
+export type Outline = 'oval' | 'lance' | 'oblong' | 'ficus' | 'leaflet' | 'toothed' | 'heart'
 type Point = { x: number; y: number }
 
 // Half-width at t (0 at the base, 1 at the tip), as a share of the blade's widest half-width.
@@ -199,16 +204,28 @@ const PROFILE: Record<Outline, (t: number) => number> = {
       t < 1 ? (0.08 * (1 - t)) / 0.1 : 0,
     ),
   leaflet: (t) => Math.sin(Math.PI * t) ** 0.6,
+  // Birch: widest a third of the way up, drawn out to a long point.
+  toothed: (t) => (t < 0.35 ? (t / 0.35) ** 0.6 : ((1 - t) / 0.65) ** 1.3),
+  heart: () => 1, // drawn by its own curve in outline()
 }
-const TEETH = 14 // per side, on `oval`
+const TEETH: Partial<Record<Outline, number>> = { oval: 14, toothed: 10 } // per side
 
 // A blade's outline pointing up from (0,0) to (0,-l), widest w across, as points in order.
 export function outline(kind: Outline, l: number, w: number): Point[] {
-  const n = kind === 'oval' ? TEETH * 4 : 40
+  if (kind === 'heart')
+    // The heart curve, notch at the stalk and point at the tip; its lobes reach back past the stalk.
+    return Array.from({ length: 80 }, (_, i) => {
+      const a = (i / 80) * Math.PI * 2
+      const hx = 16 * Math.sin(a) ** 3
+      const hy = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)
+      return { x: (hx / 32) * w, y: (-(5 - hy) / 20) * l * 0.82 }
+    })
+  const teeth = TEETH[kind] ?? 0
+  const n = teeth ? teeth * 4 : 40
   const half = Array.from({ length: n + 1 }, (_, i) => {
     const t = i / n
     // Saw teeth: every other sample sits a little inside the profile.
-    const tooth = kind === 'oval' && i % 2 === 1 ? 0.86 : 1
+    const tooth = teeth && i % 2 === 1 ? 0.86 : 1
     return { x: (w / 2) * PROFILE[kind](t) * tooth, y: -l * t }
   })
   return [
@@ -258,7 +275,10 @@ function alongStalk(
 
 // The sprig each tree leaf shape draws, in cell pixels from the cell's top left.
 export function sprig(
-  shape: 'feather' | 'oval' | 'lance' | 'oblong' | 'ficus' | 'bamboo' | 'palmlet',
+  shape: Exclude<
+    Shape,
+    'leaf' | 'frond' | 'blossom' | 'floret' | 'plume' | 'narrow' | 'white' | 'petal' | 'tuft'
+  >,
   rand: Rand,
 ): Sprig {
   if (shape === 'bamboo') {
@@ -297,6 +317,83 @@ export function sprig(
       kind: 'lance',
     }))
     return { stalks: [], blades }
+  }
+  if (shape === 'needles') {
+    // A pine twig: a short stalk bristling with long thin needles, all swept toward its tip.
+    const len = H * 0.55
+    const blades: Blade[] = Array.from({ length: 34 }, (_, j) => {
+      const u = 0.2 + 0.8 * (j / 33)
+      const side = j % 2 ? 1 : -1
+      return {
+        x: BASE.x,
+        y: BASE.y - len * u,
+        angle: side * (0.25 + 0.55 * rand()) * (1.1 - u * 0.5),
+        l: H * (0.3 + 0.12 * rand()),
+        w: 6,
+        kind: 'leaflet',
+      }
+    })
+    return { stalks: [{ x0: BASE.x, y0: BASE.y, x1: BASE.x, y1: BASE.y - len, width: 4 }], blades }
+  }
+  if (shape === 'heart') return alongStalk('heart', 4, H * 0.5, H * 0.25, H * 0.25, 1.2, rand)
+  if (shape === 'toothed')
+    return alongStalk('toothed', 7, H * 0.55, H * 0.25, (H * 0.25) / 1.6, 0.9, rand)
+  if (shape === 'trifoliate') {
+    // Three leaves, each three leaflets from the end of its own stalk, the middle one longest.
+    const top = BASE.y - H * 0.42
+    const fork = BASE.y - H * 0.2
+    const stalks: Stalk[] = [{ x0: BASE.x, y0: BASE.y, x1: BASE.x, y1: top, width: 4 }]
+    const ends: [number, number, number][] = [[BASE.x, top, 0]]
+    for (const a of [-1, 1]) {
+      const [x, y] = [BASE.x + Math.sin(a) * H * 0.1, fork - Math.cos(a) * H * 0.1]
+      stalks.push({ x0: BASE.x, y0: fork, x1: x, y1: y, width: 3 })
+      ends.push([x, y, a])
+    }
+    const blades: Blade[] = []
+    const l = H * 0.24
+    for (const [x, y, a] of ends)
+      for (const [da, k] of [
+        [0, 1],
+        [-0.8, 0.78],
+        [0.8, 0.78],
+      ])
+        blades.push({
+          x,
+          y,
+          angle: a + da + (rand() - 0.5) * 0.1,
+          l: l * k,
+          w: (l * k) / 2.3,
+          kind: 'toothed',
+        })
+    return { stalks, blades }
+  }
+  if (shape === 'pinnate') {
+    // Two leaves, each six pairs of leaflets along a stalk and one at its tip.
+    const stalks: Stalk[] = []
+    const blades: Blade[] = []
+    const [len, l] = [H * 0.82, H * 0.13]
+    for (const a of [-0.32, 0.32]) {
+      const [dx, dy] = [Math.sin(a), -Math.cos(a)]
+      stalks.push({
+        x0: BASE.x,
+        y0: BASE.y,
+        x1: BASE.x + dx * len,
+        y1: BASE.y + dy * len,
+        width: 3,
+      })
+      const leaflet = (u: number, angle: number): Blade => ({
+        x: BASE.x + dx * len * u,
+        y: BASE.y + dy * len * u,
+        angle,
+        l,
+        w: l / 3,
+        kind: 'leaflet',
+      })
+      for (let j = 0; j < 6; j++)
+        for (const side of [-1, 1]) blades.push(leaflet(0.25 + (j / 5) * 0.65, a + side * 1.05))
+      blades.push(leaflet(1, a))
+    }
+    return { stalks, blades }
   }
   if (shape === 'oval')
     return alongStalk('oval', 6, H * 0.5, H * 0.28, (H * 0.28) / 2.2, 0.95, rand)
@@ -375,7 +472,20 @@ export function drawLeaves(ctx: Ctx) {
   narrow(ctx, RECTS.narrow, rand)
   petal(ctx, RECTS.petal)
   tuft(ctx, RECTS.tuft, rand)
-  for (const shape of ['feather', 'oval', 'lance', 'oblong', 'ficus', 'bamboo', 'palmlet'] as const)
+  for (const shape of [
+    'feather',
+    'oval',
+    'lance',
+    'oblong',
+    'ficus',
+    'bamboo',
+    'palmlet',
+    'heart',
+    'trifoliate',
+    'toothed',
+    'pinnate',
+    'needles',
+  ] as const)
     drawSprig(ctx, RECTS[shape], sprig(shape, rand), rand)
   const w = RECTS.white
   ctx.fillStyle = '#ffffff'
