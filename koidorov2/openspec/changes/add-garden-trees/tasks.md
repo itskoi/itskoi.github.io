@@ -25,7 +25,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
   - the five timer broadleaf trees' geometry is byte-identical to before for Detail 2–5, variants 0–3 (snapshot of position-array hashes taken before the change);
   - a style with `stems: [3, 3]` has at least three separate stems leaving the ground; with `forkAt` added, one trunk forks below that height;
   - a style with `straight: 0.2` has its trunk top within 0.35 m of straight above its foot.
-- [ ] 3.2 Add the seven broadleaf garden styles to `TREE_STYLES` with the mockup's values (design §3), and route them in `model()`. Verify in `models/models.test.ts`, at Detail 2–5, variants 0–3:
+- [x] 3.2 Add the seven broadleaf garden styles to `TREE_STYLES` with the mockup's values (design §3), and route them in `model()`. Verify in `models/models.test.ts`, at Detail 2–5, variants 0–3:
   - the existing broadleaf checks (clumps, leafy edge, ball normals, twigs, roots, flutter, triangle growth) pass for all twelve styles;
   - trunk forms: Snowy mespilus and Persian ironwood have at least three stems; Paperbark maple and Crab apple fork into at least two limbs below 1 m; birch, Katsura tree and Rowan have a trunk top within 0.35 m of straight; the four many-stemmed trees' stem count or fork height differs across their four shapes;
   - birch bark is mostly lightness ≥ 0.75, and maple bark mostly hue 5–25° with saturation ≥ 0.4;

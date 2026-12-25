@@ -73,7 +73,7 @@ Stems draw from their own random stream (`mulberry32(7000 + variant·97 + detail
 | Persian ironwood | 3.0 | stems 3–5, tilt 0.45–0.7 | spread 1.3, rise 0.1–0.25, squash 0.55, peak 0.75 | `oblong` | none |
 | Rowan | 3.5 | one trunk, straight 0.35 | spread 0.65, start 0.4–0.5, rise 0.5–0.75 | `pinnate` | white `floret` |
 
-- **Bark colour.** Birch and maple bark are drawn raw, like all bark, so they keep their light and red values. Birch keeps the existing bark streaks, darkened, for its dark bands.
+- **Bark colour.** Birch and maple bark are drawn raw, like all bark, so they keep their light and red values. Birch keeps the existing bark streaks, which break up its white.
 - **The five timer broadleaf trees** keep their values. Garden trees may reuse a timer tree's leaf (`oval`, `oblong`).
 
 ### 4. Five new leaves; the atlas grows to 1024×1536

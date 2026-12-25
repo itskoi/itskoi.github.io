@@ -16,7 +16,7 @@ import {
   tree,
   trunkSpine,
 } from './detailed'
-import { ATLAS, RECTS, type Shape, uv } from './leaves'
+import { ATLAS, CENTRED, RECTS, type Shape, uv } from './leaves'
 import { FOOTPRINT, MODEL_IDS, model, tint, treeModel, variants } from './models'
 
 const TREES = BRUSHES.flatMap((b) => (b.kind === 'tree' ? [b.species] : []))
@@ -555,6 +555,7 @@ describe('leaf cards', () => {
 
 describe('broadleaf trees', () => {
   const BROADLEAF = Object.keys(TREE_STYLES) as (keyof typeof TREE_STYLES)[]
+  const TIMER = ['phuong', 'mai', 'dao', 'banglang', 'da'] as const
   const w = uv('white')
   const hsl = (c: Color) => c.getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace)
 
@@ -609,7 +610,8 @@ describe('broadleaf trees', () => {
     }
     return { bark, cards }
   }
-  const leaves = (cards: Card[]) => cards.filter((c) => c.shape !== 'blossom')
+  const centred = (c: Card) => !!c.shape && CENTRED.includes(c.shape)
+  const leaves = (cards: Card[]) => cards.filter((c) => !centred(c))
 
   // tree() grows its clumps from their own random stream, after the branches.
   const clumpsOf = (id: keyof typeof TREE_STYLES, d: number, v = 0) =>
@@ -621,7 +623,7 @@ describe('broadleaf trees', () => {
     return q.length() / c.radius
   }
   // Where a card hangs from its node: a leaf's base, a blossom's middle.
-  const anchor = (c: Card) => (c.shape === 'blossom' ? c.centre : c.base)
+  const anchor = (c: Card) => (centred(c) ? c.centre : c.base)
   // tree() lists its leaf nodes clump by clump (6 per clump at level 2; from level 3, three per
   // twig on each branch's two outer pieces) and hangs card i on node i, wrapping round.
   const crown = (id: keyof typeof TREE_STYLES, d: number, v = 0) => {
@@ -655,7 +657,7 @@ describe('broadleaf trees', () => {
       for (const v of [0, 1, 2, 3]) {
         const cs = crown(id, d, v)
         for (const c of cs) expect(c.depth).toBeLessThanOrEqual(1.2)
-        const ls = cs.filter((c) => c.card.shape !== 'blossom')
+        const ls = cs.filter((c) => !centred(c.card))
         if (d !== 3) continue
         expect(ls.filter((c) => c.depth >= 0.5).length).toBeGreaterThanOrEqual(ls.length * 0.7)
         const out = ls.filter(
@@ -791,8 +793,7 @@ describe('broadleaf trees', () => {
   it('gives Mai the smallest clumps', () => {
     const size = (id: keyof typeof TREE_STYLES) =>
       mean([0, 1, 2, 3].flatMap((v) => clumpsOf(id, 3, v).map((c) => c.radius)))
-    for (const id of BROADLEAF.filter((x) => x !== 'mai'))
-      expect(size('mai')).toBeLessThan(size(id))
+    for (const id of TIMER.filter((x) => x !== 'mai')) expect(size('mai')).toBeLessThan(size(id))
   })
 
   it('gives a Phượng at level 4 deep green leaves', () => {
@@ -820,10 +821,14 @@ describe('broadleaf trees', () => {
     }
   })
 
-  const levels = (from: number) =>
-    BROADLEAF.flatMap((id) => [2, 3, 4, 5].filter((d) => d >= from).map((d) => [id, d] as const))
+  const levels = <K extends keyof typeof TREE_STYLES>(
+    from: number,
+    ids: readonly K[] = BROADLEAF as K[],
+  ) => ids.flatMap((id) => [2, 3, 4, 5].filter((d) => d >= from).map((d) => [id, d] as const))
 
-  it.each(levels(2))('flares %s roots along the ground at level %i', (id, d) => {
+  // Trees on several stems from the ground flare roots at every foot, filling the circle.
+  const oneFoot = BROADLEAF.filter((id) => !TREE_STYLES[id].stems || TREE_STYLES[id].forkAt)
+  it.each(levels(2, oneFoot))('flares %s roots along the ground at level %i', (id, d) => {
     const R = TREE_STYLES[id].trunkRadius
     const bearings = parts(model(id, d))
       .bark.filter((p) => p.y < 0.06 && Math.hypot(p.x, p.z) > 1.5 * R)
@@ -836,11 +841,10 @@ describe('broadleaf trees', () => {
     expect(gaps.filter((g) => g >= Math.PI / 4).length).toBeGreaterThanOrEqual(4)
   })
 
-  // tree() seeds its random this way and reads the spine first, then the branches.
+  // tree() seeds its random this way and reads each stem's spine, then its branches.
   const grown = (id: keyof typeof TREE_STYLES, d: number, v = 0) => {
-    const rand = mulberry32(1000 + v * 97 + d)
-    const spine = trunkSpine(TREE_STYLES[id], d, rand)
-    return { spine, branches: branches(TREE_STYLES[id], spine, rand) }
+    const t = stems(TREE_STYLES[id], d, v, mulberry32(1000 + v * 97 + d))
+    return { spine: t.stems[0].spine, branches: t.stems.flatMap((st) => st.limbs) }
   }
   // Each spine point's offset from the straight line between the trunk's ends.
   const offsets = (points: Vector3[]) => {
@@ -852,7 +856,7 @@ describe('broadleaf trees', () => {
     })
   }
 
-  it.each(levels(2))('tapers the %s trunk from a thick base at level %i', (id, d) => {
+  it.each(levels(2, TIMER))('tapers the %s trunk from a thick base at level %i', (id, d) => {
     for (const v of [0, 1, 2, 3]) {
       const { radii, firstBranch } = grown(id, d, v).spine
       expect(radii[0] / radii[firstBranch]).toBeGreaterThanOrEqual(1.6)
@@ -860,7 +864,7 @@ describe('broadleaf trees', () => {
     }
   })
 
-  it.each(levels(2))('wobbles and bends the %s trunk gently at level %i', (id, d) => {
+  it.each(levels(2, TIMER))('wobbles and bends the %s trunk gently at level %i', (id, d) => {
     const { height, trunkRadius } = TREE_STYLES[id]
     for (const v of [0, 1, 2, 3]) {
       const { points } = grown(id, d, v).spine
@@ -875,7 +879,7 @@ describe('broadleaf trees', () => {
     }
   })
 
-  it.each(levels(2))('bends neighbouring %s trunks different ways at level %i', (id, d) => {
+  it.each(levels(2, TIMER))('bends neighbouring %s trunks different ways at level %i', (id, d) => {
     const bearings = [0, 1, 2, 3].map((v) => {
       const o = offsets(grown(id, d, v).spine.points)
       const far = o.reduce((m, p) => (p.length() > m.length() ? p : m))
@@ -888,7 +892,7 @@ describe('broadleaf trees', () => {
     expect(bearings.some((a) => bearings.some((b) => apart(a, b) > Math.PI / 6))).toBe(true)
   })
 
-  it.each(levels(2))('spirals the %s branches up the trunk at level %i', (id, d) => {
+  it.each(levels(2, TIMER))('spirals the %s branches up the trunk at level %i', (id, d) => {
     for (const v of [0, 1, 2, 3]) {
       const { spine, branches: bs } = grown(id, d, v)
       const base = spine.points[0].y
@@ -926,7 +930,7 @@ describe('broadleaf trees', () => {
     expect(shape('da')).toBeGreaterThan(narrow)
   })
 
-  it.each(levels(2))('keeps the timer %s inside its footprint at level %i', (id, d) => {
+  it.each(levels(2, TIMER))('keeps the timer %s inside its footprint at level %i', (id, d) => {
     for (const stage of [2, 3]) {
       const box = new Box3().setFromBufferAttribute(
         treeModel(id, stage, d).getAttribute('position') as never,
@@ -939,7 +943,7 @@ describe('broadleaf trees', () => {
     }
   })
 
-  it.each(levels(2))(
+  it.each(levels(2, TIMER))(
     'draws %s bark dark brown, raw, not clamped into the band, at level %i',
     (id, d) => {
       const g = model(id, d)
@@ -980,6 +984,97 @@ describe('broadleaf trees', () => {
       expect(near(c.base)).toBe(true)
       expect(hsl(c.foot).l).toBeLessThan(hsl(c.tip).l)
     }
+  })
+
+  describe('garden trees', () => {
+    const trunks = (id: keyof typeof TREE_STYLES, d: number, v: number) =>
+      stems(TREE_STYLES[id], d, v, mulberry32(1000 + v * 97 + d))
+    const end = (st: { spine: { points: Vector3[] } }, k: number) =>
+      st.spine.points[k < 0 ? st.spine.points.length + k : k]
+
+    it.each(levels(2, ['mespilus', 'ironwood']))(
+      'raises a %s on at least three stems from the ground at level %i',
+      (id, d) => {
+        for (const v of [0, 1, 2, 3]) {
+          const t = trunks(id, d, v)
+          expect(t.fork).toBe(0)
+          expect(t.stems.length).toBeGreaterThanOrEqual(3)
+          for (const st of t.stems) expect(end(st, 0).y).toBeLessThan(0.3)
+        }
+      },
+    )
+
+    it.each(levels(2, ['paperbark', 'crabapple']))(
+      'forks a %s from one trunk below 1 m at level %i',
+      (id, d) => {
+        for (const v of [0, 1, 2, 3]) {
+          const t = trunks(id, d, v)
+          expect(t.fork).toBeGreaterThan(0)
+          expect(t.fork).toBeLessThan(1)
+          expect(t.stems.length).toBeGreaterThanOrEqual(2)
+        }
+      },
+    )
+
+    it.each(levels(2, ['birch', 'katsura', 'rowan']))(
+      'grows a %s on one near-straight trunk at level %i',
+      (id, d) => {
+        for (const v of [0, 1, 2, 3]) {
+          const t = trunks(id, d, v)
+          expect(t.stems).toHaveLength(1)
+          const [foot, top] = [end(t.stems[0], 0), end(t.stems[0], -1)]
+          expect(Math.hypot(top.x - foot.x, top.z - foot.z)).toBeLessThan(0.35)
+        }
+      },
+    )
+
+    it.each(['mespilus', 'ironwood', 'paperbark', 'crabapple'] as const)(
+      'varies the stems of a %s across its four shapes',
+      (id) => {
+        const forms = [0, 1, 2, 3].map((v) => {
+          const t = trunks(id, 3, v)
+          return `${t.stems.length}@${t.fork.toFixed(2)}`
+        })
+        expect(new Set(forms).size).toBeGreaterThan(1)
+      },
+    )
+
+    const barkColours = (id: string) => {
+      const g = model(id, 3)
+      const [col, uvs] = ['color', 'uv'].map((a) => g.getAttribute(a))
+      const out: { h: number; s: number; l: number }[] = []
+      for (let i = 0; i < col.count; i++)
+        if (uvs.getX(i) === w.u0 && uvs.getY(i) === w.v0)
+          out.push(
+            new Color(col.getX(i), col.getY(i), col.getZ(i)).getHSL(
+              { h: 0, s: 0, l: 0 },
+              SRGBColorSpace,
+            ),
+          )
+      return out
+    }
+
+    it('draws birch bark white and Paperbark maple bark cinnamon red', () => {
+      const birch = barkColours('birch')
+      expect(birch.filter((c) => c.l >= 0.75).length).toBeGreaterThan(birch.length / 2)
+      const maple = barkColours('paperbark')
+      const red = maple.filter((c) => c.h * 360 >= 5 && c.h * 360 <= 25 && c.s >= 0.4)
+      expect(red.length).toBeGreaterThan(maple.length / 2)
+    })
+
+    it.each([
+      ['mespilus', 'blossom'],
+      ['rowan', 'floret'],
+      ['crabapple', 'blossom'],
+    ] as const)('flowers a %s at level 5', (id, shape) => {
+      const blooms = parts(model(id, 5)).cards.filter((c) => c.shape === shape)
+      expect(blooms.length).toBeGreaterThan(0)
+      for (const c of blooms) {
+        const { h, l } = hsl(c.tip)
+        if (id === 'crabapple') expect(h * 360 >= 330 || h * 360 <= 10).toBe(true)
+        else expect(l).toBeGreaterThanOrEqual(0.85)
+      }
+    })
   })
 
   // A fingerprint of every vertex position and colour, so any drift in a tree shows.

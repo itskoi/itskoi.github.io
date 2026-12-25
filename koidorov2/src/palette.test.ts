@@ -33,8 +33,9 @@ describe('paint', () => {
   it.each(HEXES)('draws %s in the botanical band, keeping hue and saturation', (hex) => {
     const before = hsl(new Color(hex))
     const after = hsl(paint(hex))
-    expect(after.l).toBeGreaterThanOrEqual(0.2 - 1e-6)
-    expect(after.l).toBeLessThanOrEqual(0.92 + 1e-6)
+    // Clamping to the band and reading it back rounds by about 1e-6.
+    expect(after.l).toBeGreaterThanOrEqual(0.2 - 1e-5)
+    expect(after.l).toBeLessThanOrEqual(0.92 + 1e-5)
     if (before.s >= 0.06) {
       expect(hueGap(before.h, after.h)).toBeLessThan(10)
       expect(after.s).toBeCloseTo(before.s, 4)
