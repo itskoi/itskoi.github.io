@@ -5,13 +5,16 @@ import {
   at,
   bambooCanes,
   branches,
+  CABBAGE_TREE,
   type Clump,
   coniferTrunk,
   crownClumps,
   DATE_PALM,
   fieldSpray,
   palmTrunk,
+  rosettePlan,
   SCOTS_PINE,
+  SCREW_PINE,
   Sink,
   stems,
   THONG,
@@ -1347,6 +1350,54 @@ describe('broadleaf trees', () => {
         for (const c of cards) {
           expect(hsl(c.tip).h * 360).toBeGreaterThan(60)
           for (const p of c.corners) expect(Math.abs(p.y - top)).toBeLessThanOrEqual(1.5)
+        }
+      }
+    })
+  })
+
+  describe('rosette trees', () => {
+    const ROSETTES = { cabbage: CABBAGE_TREE, screwpine: SCREW_PINE }
+    const ids = Object.keys(ROSETTES) as (keyof typeof ROSETTES)[]
+
+    it.each(ids)('ends each %s branch in a tuft of long leaves at level 3', (id) => {
+      for (const v of [0, 1, 2, 3]) {
+        const plan = rosettePlan(ROSETTES[id], 3, v)
+        expect(plan.tufts.length).toBeGreaterThanOrEqual(3)
+        for (const tuft of plan.tufts) {
+          expect(tuft.leaves.length).toBeGreaterThan(0)
+          for (const leaf of tuft.leaves) {
+            expect(leaf.len).toBeGreaterThanOrEqual(0.5)
+            expect(leaf.base.distanceTo(tuft.tip)).toBeLessThanOrEqual(0.1)
+          }
+        }
+        // Each leaf, green or dead, ends in one pointed tip card.
+        const leaves = plan.tufts.reduce((n, t) => n + t.leaves.length + t.dead.length, 0)
+        const tips = parts(model(id, 3, v)).cards.filter((c) => c.shape === 'petal')
+        expect(tips).toHaveLength(leaves)
+      }
+    })
+
+    it.each([3, 4, 5])('hangs dead brown leaves under every Cabbage tree tuft at level %i', (d) => {
+      for (const v of [0, 1, 2, 3])
+        for (const tuft of rosettePlan(CABBAGE_TREE, d, v).tufts) {
+          expect(tuft.dead.length).toBeGreaterThan(0)
+          for (const leaf of tuft.dead) {
+            expect(leaf.out.y).toBeLessThan(-0.5)
+            expect(leaf.base.y).toBeLessThanOrEqual(tuft.tip.y)
+            const h = hsl(leaf.color).h * 360
+            expect(h).toBeGreaterThanOrEqual(25)
+            expect(h).toBeLessThanOrEqual(50)
+          }
+        }
+    })
+
+    it.each([2, 3, 4, 5])('props a Screw pine on stilt roots at level %i', (d) => {
+      for (const v of [0, 1, 2, 3]) {
+        const { stilts } = rosettePlan(SCREW_PINE, d, v)
+        expect(stilts.length).toBeGreaterThanOrEqual(4)
+        for (const { foot } of stilts) {
+          expect(foot.y).toBeLessThanOrEqual(0.05)
+          expect(Math.hypot(foot.x, foot.z)).toBeGreaterThanOrEqual(0.3)
         }
       }
     })

@@ -1630,3 +1630,209 @@ export function fieldSpray(): BufferGeometry {
   })
   return sink.geometry()
 }
+
+// A tree whose trunk forks like a candelabra, each branch tip carrying a tuft of strap leaves.
+type RosetteStyle = {
+  height: Span
+  fork: Span // share of the height where the trunk first forks
+  branches: Span
+  forks: number // further forks on each branch
+  spreadAngle: number // radians a fork's limbs part
+  lean: number // radians the trunk leans
+  length: Span // metres of one leaf
+  width: number
+  droop: number // how far a leaf's tip bends down, as a share of its length
+  leaves: Levels<number> // per tuft
+  greens: string[]
+  dead: boolean // a skirt of dead leaves hanging under each tuft
+  bark: string
+  stilts: Levels<number>
+  seed: number
+}
+
+export const CABBAGE_TREE: RosetteStyle = {
+  height: [3.9, 4.2],
+  fork: [0.4, 0.5],
+  branches: [2, 3],
+  forks: 2,
+  spreadAngle: 0.55,
+  lean: 0.06,
+  length: [0.8, 1.0],
+  width: 0.045,
+  droop: 0.3,
+  leaves: [0, 34, 46, 54, 62],
+  greens: ['#6f8a48', '#7f9852', '#62803f', '#8aa05a'],
+  dead: true,
+  bark: '#7a6a58',
+  stilts: [0, 0, 0, 0, 0],
+  seed: 6000,
+}
+
+export const SCREW_PINE: RosetteStyle = {
+  height: [3.2, 3.5],
+  fork: [0.4, 0.5],
+  branches: [2, 3],
+  forks: 2,
+  spreadAngle: 0.95,
+  lean: 0.18,
+  length: [1.1, 1.4],
+  width: 0.11,
+  droop: 0.6,
+  leaves: [0, 30, 38, 44, 50],
+  greens: ['#557a3a', '#628844', '#4a6e33', '#6a9049'],
+  dead: false,
+  bark: '#857460',
+  stilts: [0, 5, 6, 8, 9],
+  seed: 6500,
+}
+
+type Strap = { base: Vector3; out: Vector3; len: number; droop: number; color: Color; segs: number }
+
+// Where a rosette tree's wood, leaves and roots go, before any of it is drawn.
+export function rosettePlan(style: RosetteStyle, detail: number, variant: number) {
+  const rand = mulberry32(style.seed + variant * 61 + detail)
+  const wood: (Piece & { grooves: boolean })[] = []
+  const height = pick(rand, style.height)
+  const forkY = height * pick(rand, style.fork)
+  const R = 0.1 + height * 0.012
+  const az0 = rand() * Math.PI * 2
+  const sl = Math.sin(style.lean)
+  const lean = new Vector3(Math.cos(az0) * sl, Math.cos(style.lean), Math.sin(az0) * sl)
+  // A trunk in three pieces with a gentle bend, so it never reads as a pole.
+  const bend = new Vector3((rand() - 0.5) * 0.12, 0, (rand() - 0.5) * 0.12)
+  let from = new Vector3(0, 0.02, 0)
+  for (let k = 1; k <= 3; k++) {
+    const to = lean
+      .clone()
+      .multiplyScalar((forkY * k) / 3)
+      .addScaledVector(bend, Math.sin((Math.PI * k) / 3))
+    const grooves = detail >= GROOVES_FROM
+    wood.push({ from, to, r0: R * (1.25 - 0.1 * k), r1: R * (1.15 - 0.1 * k), grooves })
+    from = to
+  }
+  const tips: Vector3[] = []
+  const parting = (a: number) =>
+    UP.clone()
+      .multiplyScalar(Math.cos(style.spreadAngle))
+      .addScaledVector(new Vector3(Math.cos(a), 0, Math.sin(a)), Math.sin(style.spreadAngle))
+      .normalize()
+  // Limbs part at each fork, then bend back toward the sky.
+  const grow = (start: Vector3, dir: Vector3, len: number, r: number, depth: number) => {
+    const mid = start.clone().addScaledVector(dir, len * 0.5)
+    const end = mid.clone().addScaledVector(dir.clone().lerp(UP, 0.45).normalize(), len * 0.5)
+    wood.push({ from: start, to: mid, r0: r, r1: r * 0.9, grooves: false })
+    wood.push({ from: mid, to: end, r0: r * 0.9, r1: r * 0.78, grooves: false })
+    if (depth > 0 && (detail >= 3 || depth === style.forks)) {
+      const n = rand() < 0.35 ? 3 : 2
+      const az = rand() * Math.PI * 2
+      for (let j = 0; j < n; j++)
+        grow(
+          end,
+          parting(az + (j / n) * Math.PI * 2),
+          len * (0.7 + rand() * 0.15),
+          r * 0.75,
+          depth - 1,
+        )
+    } else tips.push(end)
+  }
+  const count = Math.round(pick(rand, style.branches))
+  const left = height - forkY
+  const scale = style.forks === 2 ? 0.33 : 0.48
+  for (let b = 0; b < count; b++) {
+    const dir = parting(az0 + (b / count) * Math.PI * 2 + (rand() - 0.5) * 0.6)
+    grow(from, dir, left * scale * (0.85 + rand() * 0.3), R * 0.72, style.forks - 1)
+  }
+  // A tuft at each tip: leaves spiral out from straight up to level, the outer ones arching over.
+  const leaves = at(detail, style.leaves)
+  const segs = detail >= 4 ? 4 : 3
+  const tufts = tips.map((tip) => {
+    const green: Strap[] = []
+    const dead: Strap[] = []
+    for (let n = 0; n < leaves; n++) {
+      const t = (n + rand() * 0.5) / leaves
+      const tilt = 0.15 + t * 1.45 // radians from straight up
+      const az = n * 2.4 + rand() * 0.3
+      const st = Math.sin(tilt)
+      const out = new Vector3(Math.cos(az) * st, Math.cos(tilt), Math.sin(az) * st)
+      const len = pick(rand, style.length) * (0.75 + 0.35 * t)
+      const color = shade(style.greens[n % style.greens.length], 0.85 + 0.3 * (1 - t))
+      green.push({ base: tip, out, len, droop: style.droop * (0.35 + 0.65 * t), color, segs })
+    }
+    if (style.dead && detail >= 3)
+      for (let n = 0; n < Math.round(leaves * 0.25); n++) {
+        const az = rand() * Math.PI * 2
+        const out = new Vector3(Math.cos(az) * 0.35, -1, Math.sin(az) * 0.35).normalize()
+        const len = pick(rand, style.length) * 0.7
+        const color = shade('#9a8358', 0.85 + rand() * 0.3)
+        dead.push({
+          base: tip.clone().add(new Vector3(0, -0.05, 0)),
+          out,
+          len,
+          droop: 0,
+          color,
+          segs: 2,
+        })
+      }
+    return { tip, leaves: green, dead }
+  })
+  // Stilt roots: props from up the trunk, bowing out to the ground around it.
+  const stiltCount = at(detail, style.stilts)
+  const stilts = Array.from({ length: stiltCount }, (_, k) => {
+    const az = (k / stiltCount) * Math.PI * 2 + rand() * 0.4
+    const out = new Vector3(Math.cos(az), 0, Math.sin(az))
+    const h = 0.5 + rand() * 0.6
+    const top = lean.clone().multiplyScalar(h)
+    const reach = 0.4 + rand() * 0.3
+    const mid = top
+      .clone()
+      .addScaledVector(out, reach * 0.55)
+      .setY(h * 0.45)
+    return { top, mid, foot: out.multiplyScalar(reach).setY(0.03) }
+  })
+  return { wood, tufts, stilts }
+}
+
+// One long leaf as a chain of cards bending down along a parabola, ending in a pointed tip.
+function strap(sink: Sink, leaf: Strap, width: number) {
+  const { base, out, len, droop, color, segs } = leaf
+  const pts = Array.from({ length: segs + 1 }, (_, k) => {
+    const t = k / segs
+    return base
+      .clone()
+      .addScaledVector(out, len * t)
+      .add(new Vector3(0, -droop * len * t * t, 0))
+  })
+  const flat = new Vector3().crossVectors(out, UP)
+  const side = flat.lengthSq() < 1e-4 ? new Vector3(1, 0, 0) : flat.normalize()
+  for (let k = 0; k < segs; k++) {
+    const up = pts[k + 1].clone().sub(pts[k])
+    const normal = new Vector3().crossVectors(side, up).normalize()
+    if (normal.y < 0) normal.negate()
+    const last = k === segs - 1
+    sink.card({
+      at: pts[k],
+      up: up.clone().normalize(),
+      side,
+      width: width * (last ? 1.6 : 1 - (0.3 * k) / segs),
+      height: up.length() * (last ? 1.15 : 1.02),
+      shape: last ? 'petal' : 'white',
+      color,
+      normal,
+    })
+  }
+}
+
+export function rosette(style: RosetteStyle, detail: number, variant: number): BufferGeometry {
+  const { wood, tufts, stilts } = rosettePlan(style, detail, variant)
+  const sink = new Sink()
+  const sides = at(detail, LIMB_SIDES)
+  const bark = new Color(style.bark)
+  for (const w of wood) limb(sink, w.from, w.to, w.r0, w.r1, sides, bark, w.grooves)
+  for (const tuft of tufts)
+    for (const leaf of [...tuft.leaves, ...tuft.dead]) strap(sink, leaf, style.width)
+  for (const s of stilts) {
+    limb(sink, s.top, s.mid, 0.04, 0.036, sides, bark)
+    limb(sink, s.mid, s.foot, 0.036, 0.032, sides, bark)
+  }
+  return sink.geometry()
+}

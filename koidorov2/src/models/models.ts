@@ -20,11 +20,14 @@ import { mulberry32 } from '../random'
 import {
   at,
   bamboo as bambooClump,
+  CABBAGE_TREE,
   conifer,
   DATE_PALM,
   PLANTS,
   palm,
+  rosette,
   SCOTS_PINE,
+  SCREW_PINE,
   Sink,
   THONG,
   TREE_STYLES,
@@ -540,6 +543,8 @@ export function model(id: string, detail = 1, variant = 0): BufferGeometry {
   if (id === 'scotspine') return conifer(SCOTS_PINE, detail, variant)
   if (id === 'dua') return palm(detail, variant)
   if (id === 'datepalm') return palm(detail, variant, DATE_PALM)
+  if (id === 'cabbage') return rosette(CABBAGE_TREE, detail, variant)
+  if (id === 'screwpine') return rosette(SCREW_PINE, detail, variant)
   if (id in PLANTS) return PLANTS[id](detail)
   const sink = new Sink()
   for (const part of BUILDERS[id](detail)) sink.solid(part.geometry, part.color)

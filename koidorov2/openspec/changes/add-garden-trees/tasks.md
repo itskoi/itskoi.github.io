@@ -48,7 +48,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
   - it has at least 24 green fronds, and every green leaflet card lies within 1.5 m above or below the trunk top.
 
   (Canary Island date palm: all scenarios)
-- [ ] 3.5 Add `rosette()` with Cabbage tree's and Screw pine's styles (design §7). Verify in `models/models.test.ts`:
+- [x] 3.5 Add `rosette()` with Cabbage tree's and Screw pine's styles (design §7). Verify in `models/models.test.ts`:
   - at Detail 3, each trunk forks into at least three branch tips, each tip carrying a tuft of leaves at least 0.5 m long that start within 0.1 m of it;
   - at Detail 3–5, Cabbage tree has brown leaves below each green tuft;
   - at Detail 2–5, Screw pine has at least four roots reaching the ground at least 0.3 m from the trunk's foot.
