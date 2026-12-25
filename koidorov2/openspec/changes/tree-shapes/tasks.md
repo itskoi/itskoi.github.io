@@ -8,7 +8,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 1. Mockup (gate)
 
-- [ ] 1.1 Publish an HTML artifact mockup with two parts. First, the seven new sprigs (feather, oval, lance, oblong, ficus, bamboo, palmlet) drawn by the draft layout and outline functions, beside today's `spray` and `frond`. Second, before-and-after screenshots from a throwaway spike of design §1–4, 6 and 7: the five broadleaf trees, Tre and Dừa at Detail 3 and 5, wide, close up and from the side. Verify by **getting the user's approval before any later task starts**, with species values tuned there if asked
+- [x] 1.1 Publish an HTML artifact mockup with two parts. First, the seven new sprigs (feather, oval, lance, oblong, ficus, bamboo, palmlet) drawn by the draft layout and outline functions, beside today's `spray` and `frond`. Second, before-and-after screenshots from a throwaway spike of design §1–4, 6 and 7: the five broadleaf trees, Tre and Dừa at Detail 3 and 5, wide, close up and from the side. Verify by **getting the user's approval before any later task starts**, with species values tuned there if asked
 
 ## 2. One leaf per species
 
