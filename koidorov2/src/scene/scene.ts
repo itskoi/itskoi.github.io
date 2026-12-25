@@ -70,6 +70,9 @@ export type SceneState = {
   light: number // percent of the palette's light
 }
 
+// Thin and soil-tan, its top just under the ground plane so the two never fight for depth.
+export const SLAB = { height: 0.2, y: -0.12, color: '#b89a72' }
+
 const TONE_FROM = 2
 const SHADOWS_FROM = 4
 const ACCENT = '#bf3b2b'
@@ -202,10 +205,10 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   ground.receiveShadow = true
   scene.add(ground)
   const slab = new Mesh(
-    new BoxGeometry(HALF * 2, 1, HALF * 2),
-    new MeshLambertMaterial({ color: paint('#8a6a48') }),
+    new BoxGeometry(HALF * 2, SLAB.height, HALF * 2),
+    new MeshLambertMaterial({ color: paint(SLAB.color) }),
   )
-  slab.position.y = -0.52 // its top sits under the ground plane, so they never fight for the same depth
+  slab.position.y = SLAB.y
   scene.add(slab)
   // 2 m cells on the paper around the garden; fog fades the lines into the paper with distance.
   const grid = new GridHelper(240, 120, '#c9bfa8', '#d9d1bf')
