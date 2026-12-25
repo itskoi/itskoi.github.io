@@ -1,8 +1,9 @@
-import { Box3, type BufferGeometry, Color, SRGBColorSpace, Vector3 } from 'three'
+import { Box3, type BufferGeometry, Color, SRGBColorSpace, Triangle, Vector3 } from 'three'
 import { BRUSHES } from '../brushes'
 import { mulberry32 } from '../random'
 import {
   at,
+  bambooCanes,
   branches,
   type Clump,
   crownClumps,
@@ -17,6 +18,21 @@ import { FOOTPRINT, MODEL_IDS, model, tint, treeModel, variants } from './models
 
 const TREES = BRUSHES.flatMap((b) => (b.kind === 'tree' ? [b.species] : []))
 const PAINTED = BRUSHES.filter((b) => b.kind !== 'ground' && b.kind !== 'tool').map((b) => b.id)
+
+// Every atlas shape a geometry's triangles sample.
+function shapesUsedBy(g: BufferGeometry) {
+  const uvs = g.getAttribute('uv')
+  const used = new Set<Shape>()
+  // A triangle's middle lies strictly inside the shape it shows; its corners sit on edges.
+  for (let i = 0; i < uvs.count; i += 3) {
+    const u = (uvs.getX(i) + uvs.getX(i + 1) + uvs.getX(i + 2)) / 3
+    const v = (uvs.getY(i) + uvs.getY(i + 1) + uvs.getY(i + 2)) / 3
+    const [x, y] = [u * ATLAS.width, (1 - v) * ATLAS.height]
+    for (const [shape, r] of Object.entries(RECTS))
+      if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) used.add(shape as Shape)
+  }
+  return used
+}
 
 describe('models', () => {
   it('has a model for every brush that places items', () => {
@@ -158,17 +174,7 @@ describe('models', () => {
   const SPECIES = ['phuong', 'mai', 'dao', 'tre', 'banglang', 'da', 'thong', 'dua']
 
   function shapesUsed(id: string, d: number) {
-    const uvs = model(id, d).getAttribute('uv')
-    const used = new Set<Shape>()
-    // A triangle's middle lies strictly inside the shape it shows; its corners sit on edges.
-    for (let i = 0; i < uvs.count; i += 3) {
-      const u = (uvs.getX(i) + uvs.getX(i + 1) + uvs.getX(i + 2)) / 3
-      const v = (uvs.getY(i) + uvs.getY(i + 1) + uvs.getY(i + 2)) / 3
-      const [x, y] = [u * ATLAS.width, (1 - v) * ATLAS.height]
-      for (const [shape, r] of Object.entries(RECTS))
-        if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) used.add(shape as Shape)
-    }
-    return used
+    return shapesUsedBy(model(id, d))
   }
 
   it.each(SPECIES)('%s grows more leaves and never fewer branches as detail rises', (id) => {
@@ -188,7 +194,7 @@ describe('models', () => {
     ['phuong', ['feather', 'blossom']],
     ['mai', ['oval', 'blossom']],
     ['dao', ['lance', 'blossom']],
-    ['tre', ['narrow']],
+    ['tre', ['bamboo']],
     ['banglang', ['oblong', 'blossom']],
     ['da', ['ficus']],
     ['thong', ['narrow']],
@@ -704,6 +710,39 @@ describe('broadleaf trees', () => {
       expect(p.band(0.8, 1)).toBeGreaterThanOrEqual(p.width * 0.6)
       const d = extent('dao', v)
       expect(d.band(0.5, 1)).toBeGreaterThan(d.band(0, 0.5))
+    }
+  })
+
+  it.each([2, 3, 4, 5])('arches every Tre cane out from a tight base at level %i', (d) => {
+    for (const v of [0, 1, 2, 3])
+      for (const cane of bambooCanes(d, v)) {
+        const [foot, tip] = [cane(0), cane(1)]
+        const out = (p: Vector3) => Math.hypot(p.x, p.z)
+        expect(out(foot)).toBeLessThanOrEqual(0.35)
+        expect(out(tip) - out(foot)).toBeGreaterThanOrEqual(0.8)
+      }
+  })
+
+  it.each([2, 3, 4, 5])('hangs only bamboo leaves on a Tre at level %i', (d) => {
+    expect([...shapesUsedBy(model('tre', d))].filter((s) => s !== 'white')).toEqual(['bamboo'])
+  })
+
+  it('hangs Tre leaves high up, each from a branchlet or cane', () => {
+    for (const v of [0, 1, 2, 3]) {
+      const g = model('tre', 3, v)
+      const { bark, cards } = parts(g)
+      const top = new Box3().setFromBufferAttribute(g.getAttribute('position') as never).max.y
+      const tris = Array.from(
+        { length: bark.length / 3 },
+        (_, k) => new Triangle(bark[3 * k], bark[3 * k + 1], bark[3 * k + 2]),
+      )
+      const q = new Vector3()
+      const onBark = (p: Vector3) =>
+        tris.some((t) => t.closestPointToPoint(p, q).distanceTo(p) <= 0.05)
+      expect(cards.filter((c) => c.base.y > top / 3).length).toBeGreaterThanOrEqual(
+        cards.length * 0.9,
+      )
+      for (const c of cards) expect(onBark(c.base)).toBe(true)
     }
   })
 

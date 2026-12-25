@@ -608,45 +608,99 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
   return sink.geometry()
 }
 
-// Tre: a clump of jointed canes with narrow leaves along their upper half.
-export function bamboo(detail: number, variant: number): BufferGeometry {
+// Tre's canes, as curves from foot (0) to tip (1): slender, rising from a tight base, arching
+// outward and nodding at the tip. Outer canes lean further and stand lower, so the clump opens
+// like a fountain. They draw from their own random stream, so tests can rebuild them.
+export function bambooCanes(detail: number, variant: number): ((t: number) => Vector3)[] {
   const rand = mulberry32(2000 + variant * 31 + detail)
-  const sink = new Sink()
-  const canes = at(detail, [7, 8, 10, 11, 12])
-  const leaves = at(detail, [0, 30, 60, 100, 140])
-  const sides = at(detail, LIMB_SIDES)
-  for (let i = 0; i < canes; i++) {
+  return Array.from({ length: at(detail, [8, 10, 12, 14, 16]) }, () => {
     const a = rand() * Math.PI * 2
-    const r = rand() * 0.45
-    const base = new Vector3(Math.sin(a) * r, 0, Math.cos(a) * r)
-    const h = 3.4 + rand() * 1.2
-    const top = base.clone().add(new Vector3(base.x * 0.6, h, base.z * 0.6))
+    const out = new Vector3(Math.cos(a), 0, Math.sin(a))
+    const foot = out.clone().multiplyScalar(0.06 + rand() * 0.2)
+    const lean = rand()
+    const h = 5.1 - lean * 1.2
+    const arch = 0.85 + lean * 0.65 // metres the tip leans out past the foot
+    return (t: number) =>
+      foot
+        .clone()
+        .addScaledVector(out, arch * t ** 2.2)
+        .setY(h * (t - 0.24 * t ** 3))
+  })
+}
+
+// Tre: a clump of jointed canes with sprays of drooping leaves on branchlets from a third of the
+// way up to the tip.
+export function bamboo(detail: number, variant: number): BufferGeometry {
+  const rand = mulberry32(2500 + variant * 31 + detail)
+  const sink = new Sink()
+  const leaves = at(detail, [0, 150, 300, 450, 600])
+  const sides = at(detail, LIMB_SIDES)
+  const sprays: { at: Vector3; dir: Vector3 }[] = []
+  bambooCanes(detail, variant).forEach((cane, i) => {
+    const out = cane(1).setY(0).sub(cane(0).setY(0)).normalize()
+    const h = cane(1).y
     const green = shade(i % 2 ? '#7fa04e' : '#6b8f3f', 0.9 + rand() * 0.2)
-    const joints = Math.round(h / 0.45)
+    const joints = Math.round(h / 0.4)
+    const radius = (t: number) => 0.034 * (1 - 0.65 * t)
     for (let j = 0; j < joints; j++) {
-      const p = base.clone().lerp(top, j / joints)
-      const q = base.clone().lerp(top, (j + 1) / joints)
-      limb(sink, p, q, 0.05, 0.045, sides, green)
+      const [t0, t1] = [j / joints, (j + 1) / joints]
+      const [p, q] = [cane(t0), cane(t1)]
+      limb(sink, p, q, radius(t0), radius(t1), sides, green)
       sink.solid(
-        new CylinderGeometry(0.056, 0.056, 0.03, sides).translate(q.x, q.y, q.z),
+        new CylinderGeometry(radius(t1) * 1.15, radius(t1) * 1.15, 0.025, sides).translate(
+          q.x,
+          q.y,
+          q.z,
+        ),
         shade('#5f7f37', 1),
       )
-    }
-    for (let k = 0; k < leaves / canes; k++) {
-      const p = base.clone().lerp(top, 0.5 + rand() * 0.5)
-      const out = p.clone().setY(0).normalize().addScaledVector(randomUnit(rand), 0.6).normalize()
-      const up = out
+      if (t1 < 0.35) continue
+      // Branchlets alternate sides up the cane, shorter toward the tip, each holding a few sprays.
+      const side = new Vector3(-out.z, 0, out.x).multiplyScalar(j % 2 ? -1 : 1)
+      const dir = out
         .clone()
-        .add(new Vector3(0, 0.2, 0))
-        .normalize()
-      const side = new Vector3().crossVectors(up, UP).normalize()
-      const s = 0.5 + rand() * 0.2
-      const color = shade(
-        ['#5f8a3e', '#6f9a45', '#4f7a35'][Math.floor(rand() * 3)],
-        0.9 + rand() * 0.2,
-      )
-      sink.card({ at: p, up, side, width: s * 0.7, height: s, shape: 'narrow', color, normal: out })
+        .multiplyScalar(0.7)
+        .addScaledVector(side, 0.7)
+        .add(new Vector3(0, 0.1, 0))
+      dir.addScaledVector(randomUnit(rand), 0.3).normalize()
+      const end = q.clone().addScaledVector(dir, (0.25 + rand() * 0.25) * (1.25 - 0.7 * t1))
+      limb(sink, q, end, 0.01, 0.005, TWIG_SIDES, green)
+      for (const u of [0.35, 0.7, 1]) sprays.push({ at: q.clone().lerp(end, u), dir })
     }
+    // The nodding tip carries leaves too, so no cane ends bare.
+    for (const t of [0.92, 1])
+      sprays.push({
+        at: cane(t),
+        dir: cane(t)
+          .sub(cane(t - 0.05))
+          .normalize(),
+      })
+  })
+  for (let k = 0; k < leaves && sprays.length > 0; k++) {
+    const f = sprays[k % sprays.length]
+    // Sprays reach out along their branchlet and droop, lying in loose layers.
+    const up = f.dir
+      .clone()
+      .setY(0)
+      .normalize()
+      .addScaledVector(randomUnit(rand), 0.4)
+      .add(new Vector3(0, -0.35 - rand() * 0.5, 0))
+      .normalize()
+    const side = new Vector3()
+      .crossVectors(up, new Vector3(0, 1, 0).addScaledVector(randomUnit(rand), 0.6))
+      .normalize()
+    const s = 0.5 + rand() * 0.25
+    const color = shade(
+      ['#5f8a3e', '#6f9a45', '#4f7a35'][Math.floor(rand() * 3)],
+      0.9 + rand() * 0.2,
+    )
+    const normal = f.at
+      .clone()
+      .setY(0)
+      .normalize()
+      .add(new Vector3(0, 0.6, 0))
+      .normalize()
+    sink.card({ at: f.at, up, side, width: s * 0.8, height: s, shape: 'bamboo', color, normal })
   }
   return sink.geometry()
 }

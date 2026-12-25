@@ -495,7 +495,7 @@ export const FOOTPRINT: Record<string, { radius: number; height: number }> = {
   phuong: { radius: 3, height: 5 },
   mai: { radius: 2.3, height: 4.2 },
   dao: { radius: 2.3, height: 4.2 },
-  tre: { radius: 1.5, height: 5 },
+  tre: { radius: 2.7, height: 5 },
   banglang: { radius: 2.5, height: 4.5 },
   da: { radius: 3.5, height: 5.2 },
   thong: { radius: 1.8, height: 5.5 },

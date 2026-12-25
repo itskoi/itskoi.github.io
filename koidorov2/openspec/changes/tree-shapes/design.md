@@ -101,6 +101,7 @@ Values as built, tuned from the mockup's by the footprint, crown-shape and branc
 - **Canes.** `[8, 10, 12, 14, 16]` slender canes, radius 0.034 m tapering by 65%. Each foot lies 0.06–0.26 m from the centre. A random `lean` in 0–1 sets `h = 5.1 − 1.2·lean` and `arch = 0.85 + 0.65·lean` m, so outer canes stand lower and lean further. A cane at height share `t` sits at `foot + out·arch·t^2.2`, `y = h·(t − 0.24·t³)`, so it rises straight, leans out over its top and nods at the tip (about 3–3.9 m tall). Joints every 0.4 m keep today's rings.
 - **Branchlets.** At each joint from a third of the way up, one branchlet leaves to alternating sides, a little out and level, 0.25–0.5 m long and shortening toward the tip. Each carries sprays at 35%, 70% and 100% of its length, and every cane tip carries two more, so no cane ends bare.
 - **Leaves.** `[0, 150, 300, 450, 600]` `bamboo` cards, 0.5–0.75 m tall (today `[0, 30, 60, 100, 140]` `narrow` cards). Each reaches out along its branchlet and droops (`up` 0.35–0.85 below level), lying in loose layers. The user found the first fans too thin, then the bigger radial fans unnatural; small drooping sprays in quantity read as bamboo.
+- **Testable canes.** The exported `bambooCanes(detail, variant)` returns each cane's curve from its own random stream; `bamboo()` draws branchlets and leaves from a second stream.
 - **Footprint.** The arch puts leaves up to about 2.62 m out, so `FOOTPRINT.tre` grows to radius 2.7 m. Height stays within 5 m (about 4.05 m).
 
 ### 7. Dừa: full, tiered fronds (added 25 December 2026)

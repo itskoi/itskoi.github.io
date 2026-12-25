@@ -57,7 +57,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 3b. Tre and Dừa
 
-- [ ] 3.4 Rebuild `bamboo()` from level 2 as design §6, and grow `FOOTPRINT.tre` to radius 2.7 m. Verify in `models/models.test.ts`, at Detail 2–5, variants 0–3:
+- [x] 3.4 Rebuild `bamboo()` from level 2 as design §6, and grow `FOOTPRINT.tre` to radius 2.7 m. Verify in `models/models.test.ts`, at Detail 2–5, variants 0–3:
   - every cane's foot lies within 0.35 m of the centre and its tip at least 0.8 m further out;
   - at Detail 3, at least 90% of leaf cards have their base above a third of the height, within 0.05 m of bark;
   - every leaf card uses `bamboo`;
