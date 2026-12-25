@@ -45,10 +45,44 @@ From level 2, each broadleaf species' leaf cards SHALL show a sprig of that spec
 - **WHEN** the five species' leaves are drawn
 - **THEN** Phượng's sprig has at least 80 leaflets; Mai's leaf is 1.8 to 2.6 times as long as wide, with at least 12 teeth on each side; Đào's is at least 4 times as long as wide; Bằng lăng's is 2 to 2.8 times as long as wide and the largest of the five relative to its card; Đa's is 1.4 to 2 times as long as wide and narrows to a point over its last tenth
 
+### Requirement: Tre grows as an arching clump
+From level 2, Tre's canes SHALL rise from a tight base and arch outward toward their tips, and its leaves SHALL hang in fans of long, narrow leaves from short branchlets along the canes' upper half, so the clump reads as a fountain.
+
+#### Scenario: Arching canes
+- **WHEN** a Tre is built at Detail 2 to 5
+- **THEN** every cane's foot lies within 0.35 m of the clump's centre, and its tip lies at least 0.8 m further from the centre than its foot
+
+#### Scenario: Leaves up high
+- **WHEN** a Tre is built at Detail 3
+- **THEN** at least 90% of its leaf cards have their base in the upper half of its height, each within 0.05 m of a branchlet or cane
+
+#### Scenario: Bamboo leaf
+- **WHEN** a Tre is built at Detail 2 and at Detail 5
+- **THEN** its leaf cards all use the `bamboo` shape, a fan of at least 5 leaves each at least 5 times as long as wide
+
+### Requirement: Dừa has full, tiered fronds
+From level 2, each Dừa frond SHALL be lined along both sides with leaflets hanging in an upturned V. Young fronds SHALL stand up from the crown's middle and old ones droop below it. From level 3, a few dead brown fronds SHALL hang against the trunk.
+
+#### Scenario: Leaflets on both sides
+- **WHEN** a Dừa is built at Detail 3
+- **THEN** it has at least 140 `palmlet` cards, and each frond has as many on its left as on its right
+
+#### Scenario: Tiers
+- **WHEN** a Dừa is built at Detail 3
+- **THEN** some green leaflet card lies at least 0.5 m above the top of the trunk, and some lies at least 1 m below it
+
+#### Scenario: Dead fronds
+- **WHEN** a Dừa is built at Detail 3
+- **THEN** at least two fronds are brown (hue 25° to 45°) and all of their cards hang below the top of the trunk
+
+#### Scenario: Palm leaflets
+- **WHEN** the `palmlet` shape is drawn
+- **THEN** it has at least 9 leaflets, each at least 8 times as long as wide, all leaning the same way
+
 ### Requirement: Tree shapes approved
-The new crowns and leaves SHALL be approved by the user on the gallery and on a garden of all five broadleaf species, at the default level and at level 5, before this change is complete. This is checked by review, not by an automated test.
+The new crowns and leaves SHALL be approved by the user on the gallery and on a garden of the five broadleaf species, Tre and Dừa, at the default level and at level 5, before this change is complete. This is checked by review, not by an automated test.
 
 #### Scenario: Review
-- **GIVEN** screenshots of the gallery and of a garden with each broadleaf species, at the default level and at level 5, wide and close up
+- **GIVEN** screenshots of the gallery and of a garden with each broadleaf species, Tre and Dừa, at the default level and at level 5, wide and close up
 - **WHEN** the user compares them with the approved mockup
-- **THEN** the user approves each species' crown and leaf
+- **THEN** the user approves each tree's shape and leaf

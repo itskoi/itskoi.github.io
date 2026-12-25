@@ -8,20 +8,22 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 1. Mockup (gate)
 
-- [ ] 1.1 Publish an HTML artifact mockup with two parts. First, the five sprigs (feather, oval, lance, oblong, ficus) drawn by the draft layout and outline functions in a page canvas, beside today's `spray` and `frond`. Second, before-and-after screenshots from a throwaway spike of design §1–4: the five broadleaf trees in the gallery at Detail 3 and 5, wide, close up and from the side. Verify by **getting the user's approval before any later task starts**, with species values tuned there if asked
+- [ ] 1.1 Publish an HTML artifact mockup with two parts. First, the seven new sprigs (feather, oval, lance, oblong, ficus, bamboo, palmlet) drawn by the draft layout and outline functions, beside today's `spray` and `frond`. Second, before-and-after screenshots from a throwaway spike of design §1–4, 6 and 7: the five broadleaf trees, Tre and Dừa at Detail 3 and 5, wide, close up and from the side. Verify by **getting the user's approval before any later task starts**, with species values tuned there if asked
 
 ## 2. One leaf per species
 
-- [ ] 2.1 In `models/leaves.ts`, grow `ATLAS` to 1024×1024. Replace `spray` with `feather`, `oval`, `lance`, `oblong` and `ficus`, each a pure layout of blades drawn through a pure `outline()` (design §5). Verify in `models/leaves.test.ts`:
+- [ ] 2.1 In `models/leaves.ts`, grow `ATLAS` to 1024×1024. Replace `spray` with `feather`, `oval`, `lance`, `oblong`, `ficus`, `bamboo` and `palmlet`, each a pure layout of blades drawn through a pure `outline()` (design §5). Verify in `models/leaves.test.ts`:
   - every shape stays inside the atlas and no two overlap;
   - `feather` lays out at least 80 leaflets;
   - the `oval` outline is 1.8–2.6 times as long as wide, with at least 12 teeth per side;
   - `lance` is at least 4 times as long as wide;
   - `oblong` is 2–2.8 times as long as wide, and its leaf is the largest share of its cell of the five;
   - `ficus` is 1.4–2 times as long as wide, with its width falling to under 30% of its maximum over its last tenth;
+  - `bamboo` is a fan of at least 5 blades, each at least 5 times as long as wide;
+  - `palmlet` has at least 9 leaflets, each at least 8 times as long as wide, all at the same lean;
   - every blade is at least 6 px wide at its widest.
 
-  (Each species has its own leaf: Leaf outlines)
+  (Each species has its own leaf: Leaf outlines; Tre grows as an arching clump: Bamboo leaf; Dừa has full, tiered fronds: Palm leaflets)
 - [ ] 2.2 Set `TREE_STYLES[*].leaf` to each species' shape, and make `tree()` use `style.leaf` at every level, removing the `spray` switch. Verify in `models/models.test.ts`:
   - at Detail 2 and 5, each broadleaf species' leaf cards all use its own shape, and the five shapes differ;
   - the per-species shape test lists the new shapes;
@@ -53,12 +55,29 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
   (Each species has its own crown shape: all scenarios)
 
+## 3b. Tre and Dừa
+
+- [ ] 3.4 Rebuild `bamboo()` from level 2 as design §6, and grow `FOOTPRINT.tre` to radius 2.6 m. Verify in `models/models.test.ts`, at Detail 2–5, variants 0–3:
+  - every cane's foot lies within 0.35 m of the centre and its tip at least 0.8 m further out;
+  - at Detail 3, at least 90% of leaf cards have their base in the upper half of the height, within 0.05 m of bark;
+  - every leaf card uses `bamboo`;
+  - the footprint check passes, and the level-1 snapshot is unchanged.
+
+  (Tre grows as an arching clump: all scenarios)
+- [ ] 3.5 Rebuild the fronds of `palm()` from level 2 as design §7. Verify in `models/models.test.ts`, at Detail 3:
+  - at least 140 `palmlet` cards, as many on each side of every frond;
+  - some green leaflet card at least 0.5 m above the trunk top, and some at least 1 m below it;
+  - at least two brown fronds, all their cards below the trunk top;
+  - the existing Dừa trunk-curve check, the footprint check at levels 2–5 and the level-1 snapshot pass.
+
+  (Dừa has full, tiered fronds: Leaflets on both sides, Tiers, Dead fronds)
+
 ## 4. Integration and approval
 
 - [ ] 4.1 Run `bun run check`, `bun run lint`, `bun run test` and `bun run test:e2e ../tests/e2e/koidorov2.spec.ts` from the repo root, and verify they all pass
-- [ ] 4.2 Show the user the gallery and a garden with each broadleaf species, at the default level and at level 5, wide and close up, with screenshots. Tune species values within the spec's limits if asked. Verify by **the user's approval** (Tree shapes approved: Review)
+- [ ] 4.2 Show the user the gallery and a garden with each broadleaf species, Tre and Dừa, at the default level and at level 5, wide and close up, with screenshots. Tune species values within the spec's limits if asked. Verify by **the user's approval** (Tree shapes approved: Review)
 
 ## Workflow follow-up
 
-- Archive the change once 4.2 is approved, and verify `openspec/specs/garden-detail/spec.md` has the four new requirements.
+- Archive the change once 4.2 is approved, and verify `openspec/specs/garden-detail/spec.md` has the six new requirements.
 - The next changes are `baked-shade` (now darkening per clump as well as per crown) and `veined-leaves-and-paper-ui` (veins and per-species greens for tree leaves too).
