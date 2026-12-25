@@ -3,7 +3,19 @@ import brushes from './brushes.ts?raw'
 import detailed from './models/detailed.ts?raw'
 import leaves from './models/leaves.ts?raw'
 import models from './models/models.ts?raw'
-import { BAND, deepen, HEMI_INTENSITY, LAWN, paint, SHADE_FLOOR, SUN_INTENSITY } from './palette'
+import {
+  BAND,
+  deepen,
+  GROUND_LIGHT,
+  HEMI_INTENSITY,
+  LAWN,
+  paint,
+  SHADE_FLOOR,
+  SKY,
+  SKY_LIGHT,
+  SUN_INTENSITY,
+  SUN_LIGHT,
+} from './palette'
 import ground from './scene/ground.ts?raw'
 
 const HEXES = [
@@ -68,6 +80,13 @@ describe('lawn', () => {
 })
 
 describe('light', () => {
+  it('is white from the sun and sky, bounced paper from below, on a paper backdrop', () => {
+    expect(SUN_LIGHT).toBe('#ffffff')
+    expect(SKY_LIGHT).toBe('#ffffff')
+    expect(GROUND_LIGHT).toBe('#f5f1e7')
+    expect(SKY).toBe('#f5f1e7')
+  })
+
   // The sun stands at (12, 20, 6), so open ground faces it at about 0.83.
   const onGround = (hemi: number, sun: number) => hemi + sun * 0.83
 

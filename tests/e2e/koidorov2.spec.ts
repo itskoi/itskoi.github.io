@@ -66,6 +66,37 @@ async function changedShare(page: Page, a: Buffer, b: Buffer) {
   )
 }
 
+// RGB of one pixel of an element's screenshot, x and y in CSS pixels from its top left.
+async function pixelAt(page: Page, selector: string, x: number, y: number) {
+  const png = (await page.locator(selector).screenshot()).toString('base64')
+  return page.evaluate(
+    async ([png, x, y]) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${png}`
+      await img.decode()
+      const c = document.createElement('canvas')
+      c.width = img.width
+      c.height = img.height
+      const ctx = c.getContext('2d') as CanvasRenderingContext2D
+      ctx.drawImage(img, 0, 0)
+      return [...ctx.getImageData(x as number, y as number, 1, 1).data.slice(0, 3)]
+    },
+    [png, x, y] as const,
+  )
+}
+
+const PAPER = [0xf5, 0xf1, 0xe7]
+const isPaper = (rgb: number[]) => rgb.every((v, i) => Math.abs(v - PAPER[i]) <= 2)
+
+test('draws the garden on paper', async ({ page }) => {
+  await page.goto('/koidorov2/')
+  await expect(page.locator('.garden-view canvas')).toBeVisible()
+  await page.waitForTimeout(400)
+  const box = await page.locator('.garden-view canvas').boundingBox()
+  if (!box) throw new Error('no canvas')
+  expect(isPaper(await pixelAt(page, '.garden-view canvas', box.width / 2, 6))).toBe(true)
+})
+
 async function click(page: Page) {
   const box = await page.locator('.garden-view canvas').boundingBox()
   if (!box) throw new Error('no canvas')

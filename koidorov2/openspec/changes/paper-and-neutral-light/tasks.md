@@ -17,7 +17,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 3. Paper and white light
 
-- [ ] 3.1 Set `SKY #f5f1e7`, `SKY_LIGHT #ffffff`, `GROUND_LIGHT #f5f1e7` and `SUN_LIGHT #ffffff`, and keep the intensities (design §2). Verify in `palette.test.ts`: the sun and sky light are white, the ground light and `SKY` are the paper, and `HEMI_INTENSITY ≤ SUN_INTENSITY`. Verify in `../tests/e2e/koidorov2.spec.ts`: a canvas pixel above the garden on the v2 page is within 2 of `#f5f1e7` on each channel, and the existing soft-shadow and Light-slider tests pass unchanged (Paper backdrop: Background; Soft light: Shadow beside a tree, Default is softer)
+- [x] 3.1 Set `SKY #f5f1e7`, `SKY_LIGHT #ffffff`, `GROUND_LIGHT #f5f1e7` and `SUN_LIGHT #ffffff`, and keep the intensities (design §2). Verify in `palette.test.ts`: the sun and sky light are white, the ground light and `SKY` are the paper, and `HEMI_INTENSITY ≤ SUN_INTENSITY`. Verify in `../tests/e2e/koidorov2.spec.ts`: a canvas pixel above the garden on the v2 page is within 2 of `#f5f1e7` on each channel, and the existing soft-shadow and Light-slider tests pass unchanged (Paper backdrop: Background; Soft light: Shadow beside a tree, Default is softer)
 - [ ] 3.2 Check that the growing tree's background follows `SKY`. Verify in `../tests/e2e/koidorov2.spec.ts`: during a Work session, a corner pixel of the growing-tree canvas is within 2 of `#f5f1e7` on each channel (Paper backdrop: Timer tree; Growing tree matches: Light follows still passes)
 
 ## 4. Grid and slab

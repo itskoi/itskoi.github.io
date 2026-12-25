@@ -2,10 +2,10 @@ import { Color, SRGBColorSpace } from 'three'
 
 // The one place to tune the garden's look: every drawn colour passes through paint(),
 // and the scene and the growing tree share these lights.
-export const SKY = '#e6eef6'
-export const SKY_LIGHT = '#eef4ff'
-export const GROUND_LIGHT = '#efe4d2'
-export const SUN_LIGHT = '#fff3dc'
+export const SKY = '#f5f1e7'
+export const SKY_LIGHT = '#ffffff'
+export const GROUND_LIGHT = '#f5f1e7'
+export const SUN_LIGHT = '#ffffff'
 export const HEMI_INTENSITY = 1.2
 export const SUN_INTENSITY = 1.25
 export const SHADOW_INTENSITY = 1
