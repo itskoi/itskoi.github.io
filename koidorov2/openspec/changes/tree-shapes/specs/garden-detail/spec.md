@@ -65,7 +65,7 @@ From level 2, each Dừa frond SHALL be lined along both sides with leaflets han
 
 #### Scenario: Leaflets on both sides
 - **WHEN** a Dừa is built at Detail 3
-- **THEN** it has at least 140 `palmlet` cards, and each frond has as many on its left as on its right
+- **THEN** it has at least 190 `palmlet` cards, and each frond has as many on its left as on its right
 
 #### Scenario: Tiers
 - **WHEN** a Dừa is built at Detail 3

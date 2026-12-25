@@ -88,8 +88,8 @@ Starting values, to be tuned in the mockup:
   - `feather`: bipinnate. Six to eight side stalks off a central stalk, each carrying 14 or more pairs of tiny leaflets.
 - **Using them.** `TREE_STYLES[*].leaf` names the species' shape. `tree()` drops its `spray` switch and uses `style.leaf` at every level. `frond` stays for the fern and Dừa.
 
-- **`bamboo`**: a short twig ending in a fan of 6 `lance` blades about 7:1, spread over ±0.4 rad.
-- **`palmlet`**: one side of a stretch of frond. 11 `lance` leaflets about 15:1 rise from the cell's base line, all leaning 0.35 rad toward +x, so the frond's tip lies along the card's `side`.
+- **`bamboo`**: a short twig ending in a fan of 7 `lance` blades about 6:1, spread over ±0.65 rad.
+- **`palmlet`**: one side of a stretch of frond. 13 `lance` leaflets about 11:1 rise from the cell's base line, all leaning 0.3 rad toward +x, so the frond's tip lies along the card's `side`.
 
 *Alternative considered:* draw each leaf on its own card in place of a sprig. That would need about 5–10 times the cards for the same coverage, and break today's frame budget.
 
@@ -97,17 +97,17 @@ Starting values, to be tuned in the mockup:
 
 `bamboo()` is rebuilt from level 2; level 1 keeps its draft.
 
-- **Canes.** Each foot lies 0.08–0.3 m from the centre. A cane at height share `t` sits at `foot + out·arch·t^1.8`, `y = h·(t − 0.14·t³)`, with `h` 3.4–4.6 m and `arch` 0.85–1.35 m, so it rises straight and leans out over its top. Joints every 0.45 m keep today's rings.
+- **Canes.** Each foot lies 0.08–0.3 m from the centre. A cane at height share `t` sits at `foot + out·arch·t^1.8`, `y = h·(t − 0.14·t³)`, with `h` 3.4–4.6 m and `arch` 0.75–1.2 m, so it rises straight and leans out over its top. Joints every 0.45 m keep today's rings.
 - **Branchlets.** At each joint above half the cane, one branchlet of 0.22–0.4 m leaves to the side, a little out and up.
-- **Leaves.** `[0, 50, 100, 160, 220]` `bamboo` cards (today `[0, 30, 60, 100, 140]` `narrow` cards). Each hangs from a branchlet's end or middle, its `up` drooping outward.
-- **Footprint.** The arch puts leaves up to about 2.5 m out, so `FOOTPRINT.tre` grows to radius 2.6 m. Height stays within 5 m.
+- **Leaves.** `[0, 80, 160, 240, 320]` `bamboo` cards, 0.75–1 m tall (today `[0, 30, 60, 100, 140]` `narrow` cards). Each hangs from a branchlet's end or middle, its `up` drooping steeply outward. The user found the first, smaller and sparser fans too thin.
+- **Footprint.** The arch puts leaves up to about 2.65 m out, so `FOOTPRINT.tre` grows to radius 2.7 m. Height stays within 5 m.
 
 ### 7. Dừa: full, tiered fronds (added 25 December 2026)
 
 `palm()` keeps its trunk and coconuts. Its fronds are rebuilt from level 2:
 
-- **Count and tiers.** `[0, 10, 14, 16, 18]` fronds, turned 2.4 rad apart. Frond `f` of `n` has age share `f/n`. It rises at `−0.25 + 1.15·age` rad, so the first fronds droop and the last stand up, and its length is `1.9·(1 − 0.3·age)` m. The spine is `top + out·len·t·cos(rise) + y·len·(sin(rise)·t − 0.55·t²)`.
-- **Leaflets.** Each frond is cut into `[0, 4, 5, 6, 7]` stretches, each with a `palmlet` card on each side. A card's `up` is the frond's side, pointing down by 0.55 (an upturned V). Its height is `0.8·(1 − 0.5·t)` m and its width is the stretch's length plus 15%.
+- **Count and tiers.** `[0, 12, 16, 18, 20]` fronds, turned 2.4 rad apart. Frond `f` of `n` has age share `f/n`. It rises at `−0.25 + 1.15·age` rad, so the first fronds droop and the last stand up, and its length is `1.9·(1 − 0.3·age)` m. The spine is `top + out·len·t·cos(rise) + y·len·(sin(rise)·t − 0.55·t²)`.
+- **Leaflets.** Each frond is cut into `[0, 5, 6, 7, 8]` stretches, each with a `palmlet` card on each side. A card's `up` is the frond's side, pointing down by 0.55 (an upturned V). Its height is `1.05·(1 − 0.45·t)` m and its width is the stretch's length plus 50%, so neighbouring cards overlap and the frond reads full.
 - **Dead fronds.** From level 3, 2 brown (`#8a7048`) fronds rise at −1.1 rad and droop steeply against the trunk.
 - **Rachis.** Thinner than today, at 0.016 to 0.008 m.
 
@@ -117,7 +117,8 @@ Starting values, to be tuned in the mockup:
 - **[Big clumps on few branches look like separate balls on sticks.]** → A clump may overlap its neighbour by up to 30% of its radius, and the mockup shows all five species before any code. If it still looks that way, more branches (a lower `start`) is the lever, not bigger clumps.
 - **[Thin leaves, like `lance` and `feather`, vanish at a distance once mipmapped.]** → Draw blades at least 6 px wide in the 256 px cell. The mockup shows the gallery zoomed out.
 - **[The texture grows from 3 MB to 4 MB.]** → Accepted.
-- **[A wider Tre crowds its neighbours.]** → Its footprint grows to 2.6 m, so the selection ring shows the real reach. Arch can drop toward 0.7 m if the user finds it too wide.
+- **[Dừa's leaves reach 2.78 m, against a 2.8 m footprint.]** → Shorten fronds by up to 10% if the footprint test fails.
+- **[A wider Tre crowds its neighbours.]** → Its footprint grows to 2.7 m, so the selection ring shows the real reach. Arch can drop toward 0.7 m if the user finds it too wide.
 
 ## Migration Plan
 

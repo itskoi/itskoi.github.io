@@ -41,8 +41,8 @@ None.
   - `src/models/detailed.ts`: an exported `crownClumps()`; leaf-card placement and normals in `tree()`; `TREE_STYLES` gains clump size and squash, retunes branch values, and names each species' leaf.
   - `src/models/leaves.ts`: seven new shapes (five broadleaf leaves, `bamboo` and `palmlet`), `spray` removed, and the atlas grows from 1024×768 to 1024×1024.
   - `src/models/detailed.ts`: `bamboo()` and the fronds of `palm()` are rebuilt.
-  - `src/models/models.ts`: Tre's footprint radius grows from 1.5 m to 2.6 m, for its arching canes.
+  - `src/models/models.ts`: Tre's footprint radius grows from 1.5 m to 2.7 m, for its arching canes.
   - The timer tree and the gallery pick the new trees up with no edit.
 - Tests: `src/models/models.test.ts` (clumps, crown ratios, per-species shapes, and the existing footprint, variety and crown-normal checks) and `src/models/leaves.test.ts`.
-- No new dependencies. Saved data is unchanged. Leaf texture memory grows from 3 MB to 4 MB. Broadleaf triangle counts are unchanged; Tre gains leaf cards (140 to 220 at level 5) and Dừa draws fewer, larger ones.
+- No new dependencies. Saved data is unchanged. Leaf texture memory grows from 3 MB to 4 MB. Broadleaf triangle counts are unchanged; Tre gains leaf cards (140 to 320 at level 5) and Dừa draws fewer, larger ones.
 - Starts after `paper-and-neutral-light` is archived, so the mockup and approval screenshots show the trees on paper under white light.

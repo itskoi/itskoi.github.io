@@ -57,7 +57,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 3b. Tre and Dừa
 
-- [ ] 3.4 Rebuild `bamboo()` from level 2 as design §6, and grow `FOOTPRINT.tre` to radius 2.6 m. Verify in `models/models.test.ts`, at Detail 2–5, variants 0–3:
+- [ ] 3.4 Rebuild `bamboo()` from level 2 as design §6, and grow `FOOTPRINT.tre` to radius 2.7 m. Verify in `models/models.test.ts`, at Detail 2–5, variants 0–3:
   - every cane's foot lies within 0.35 m of the centre and its tip at least 0.8 m further out;
   - at Detail 3, at least 90% of leaf cards have their base in the upper half of the height, within 0.05 m of bark;
   - every leaf card uses `bamboo`;
@@ -65,7 +65,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
   (Tre grows as an arching clump: all scenarios)
 - [ ] 3.5 Rebuild the fronds of `palm()` from level 2 as design §7. Verify in `models/models.test.ts`, at Detail 3:
-  - at least 140 `palmlet` cards, as many on each side of every frond;
+  - at least 190 `palmlet` cards, as many on each side of every frond;
   - some green leaflet card at least 0.5 m above the trunk top, and some at least 1 m below it;
   - at least two brown fronds, all their cards below the trunk top;
   - the existing Dừa trunk-curve check, the footprint check at levels 2–5 and the level-1 snapshot pass.
