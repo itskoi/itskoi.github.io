@@ -15,7 +15,7 @@ import {
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Species } from '@/pomo/session'
-import { pastel } from '../palette'
+import { paint } from '../palette'
 import { mulberry32 } from '../random'
 import { at, bamboo as bambooClump, PLANTS, palm, pine, Sink, TREE_STYLES, tree } from './detailed'
 
@@ -53,7 +53,7 @@ function build(parts: Part[]): BufferGeometry {
     const g = geometry.index ? geometry.toNonIndexed() : geometry
     g.deleteAttribute('uv')
     g.deleteAttribute('normal')
-    const c = pastel(color)
+    const c = paint(color)
     const n = g.getAttribute('position').count
     g.setAttribute(
       'color',

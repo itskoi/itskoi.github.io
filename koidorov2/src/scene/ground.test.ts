@@ -40,7 +40,7 @@ describe('ground texture', () => {
   // From level 2 Grass lies under the lawn in deep olive, outside the band.
   const LEVELS = (g: number) => (g === GRASS ? [1] : [1, 3])
   it.each(GROUNDS.flatMap((b, g) => LEVELS(g).map((d) => [b.name, d, g, b.color] as const)))(
-    'draws plain %s at level %i in the pastel band, hue kept',
+    'draws plain %s at level %i in the botanical band, hue kept',
     (_, d, g, hex) => {
       const { size, data } = groundPixels(new Uint8Array(GRID * GRID).fill(g), [], d)
       const sum = [0, 0, 0]
@@ -56,8 +56,8 @@ describe('ground texture', () => {
       )
       const got = mean.getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace)
       const want = new Color(hex).getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace)
-      expect(got.l).toBeGreaterThanOrEqual(0.45)
-      expect(got.l).toBeLessThanOrEqual(0.9)
+      expect(got.l).toBeGreaterThanOrEqual(0.2)
+      expect(got.l).toBeLessThanOrEqual(0.92)
       expect(Math.min(Math.abs(got.h - want.h), 1 - Math.abs(got.h - want.h)) * 360).toBeLessThan(
         10,
       )
@@ -100,7 +100,7 @@ describe('ground texture', () => {
     for (let i = 0; i < GRID; i++)
       for (let w = -1; w <= 1; w++) if (i + w >= 0 && i + w < GRID) g[i * GRID + i + w] = PATH
     const { data } = groundPixels(g, [], 3)
-    // Both grounds are pastel, so tell the path by colour: it is far less green than grass.
+    // Both grounds are soft tones, so tell the path by colour: it is far less green than grass.
     const green = (i: number) => data[i * 4 + 1] - data[i * 4 + 2]
     const starts: number[] = []
     for (let py = 200; py < 312; py++) {

@@ -9,7 +9,7 @@ import {
   Quaternion,
   Vector3,
 } from 'three'
-import { deepen, pastel } from '../palette'
+import { deepen, paint } from '../palette'
 import { mulberry32, type Rand } from '../random'
 import { CENTRED, type Shape, uv } from './leaves'
 
@@ -34,7 +34,7 @@ export class Sink {
     c: Color,
     u: number,
     v: number,
-    soft = pastel(c),
+    soft = paint(c),
     flutter = 0,
   ) {
     this.pos.push(p.x, p.y, p.z)
@@ -59,7 +59,7 @@ export class Sink {
   }
 
   // Round wood: keeps the geometry's own smooth normals and shades each vertex after the
-  // pastel lift, so the shading is not lifted away again. `raw` keeps the colour and scales it.
+  // palette, so the shading is not clamped away again. `raw` keeps the colour and scales it.
   bark(
     geometry: BufferGeometry,
     color: Color,
@@ -69,7 +69,7 @@ export class Sink {
     const g = geometry.index ? geometry.toNonIndexed() : geometry
     const p = g.getAttribute('position')
     const n = g.getAttribute('normal')
-    const soft = pastel(color)
+    const soft = paint(color)
     const w = uv('white')
     for (let i = 0; i < p.count; i++) {
       const a = new Vector3().fromBufferAttribute(p, i)
@@ -81,7 +81,7 @@ export class Sink {
 
   // A flat card showing one shape. `up` runs from the shape's base to its top; every corner
   // shares `normal`, so a crown of cards lights as one soft volume rather than as paper.
-  // `raw` skips the pastel lift, `root` darkens the base corners, `flutter` lets the top sway.
+  // `raw` skips the palette, `root` darkens the base corners, `flutter` lets the top sway.
   card(o: {
     at: Vector3
     up: Vector3
@@ -108,7 +108,7 @@ export class Sink {
     ]
     const r = uv(o.shape)
     const n = o.normal
-    const tip = o.raw ? o.color : pastel(o.color)
+    const tip = o.raw ? o.color : paint(o.color)
     const foot = tip.clone().multiplyScalar(o.root ?? 1)
     const f = o.flutter ?? 0
     this.vertex(bl, n, o.color, r.u0, r.v0, foot)
@@ -247,7 +247,7 @@ type TreeStyle = {
   roots?: Levels<number> // aerial roots hanging from the outer branches
 }
 
-// jx3d's oak greens: broadleaf leaves are drawn raw in these, not lifted into the pastel band.
+// jx3d's oak greens: broadleaf leaves are drawn raw in these, not clamped into the band.
 const OAK = ['#728638', '#566928', '#889146', '#576629', '#66803d', '#869449']
 
 export const TREE_STYLES: Record<'phuong' | 'mai' | 'dao' | 'banglang' | 'da', TreeStyle> = {

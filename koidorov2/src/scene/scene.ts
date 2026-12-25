@@ -47,7 +47,7 @@ import {
   GROUND_LIGHT,
   HEMI_INTENSITY,
   LAWN,
-  pastel,
+  paint,
   SHADOW_INTENSITY,
   SKY,
   SKY_LIGHT,
@@ -202,7 +202,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   scene.add(ground)
   const slab = new Mesh(
     new BoxGeometry(HALF * 2, 1, HALF * 2),
-    new MeshLambertMaterial({ color: pastel('#8a6a48') }),
+    new MeshLambertMaterial({ color: paint('#8a6a48') }),
   )
   slab.position.y = -0.52 // its top sits under the ground plane, so they never fight for the same depth
   scene.add(slab)

@@ -2,11 +2,11 @@ import { Color, SRGBColorSpace } from 'three'
 import { brush } from '../brushes'
 import { CELL, GRID, HALF, type Item } from '../garden'
 import { FOOTPRINT } from '../models/models'
-import { pastel } from '../palette'
+import { paint } from '../palette'
 
 // The texture is sRGB, so texels hold sRGB bytes.
 const bytes = (hex: string, lift = true) => {
-  const { r, g, b } = (lift ? pastel(hex) : new Color(hex)).getRGB(
+  const { r, g, b } = (lift ? paint(hex) : new Color(hex)).getRGB(
     { r: 0, g: 0, b: 0 },
     SRGBColorSpace,
   )

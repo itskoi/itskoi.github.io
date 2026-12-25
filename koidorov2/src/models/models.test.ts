@@ -83,22 +83,20 @@ describe('models', () => {
 
   // From level 2 broadleaf trees take raw jx3d colours, leaves and bark alike.
   const broadleaf = (id: string) => id in TREE_STYLES
-  const pastelModels = everyModel.filter(([id, d]) => d === 1 || !broadleaf(id))
-  const pastelStages = everyTreeStage.filter(
-    ([s, stage, d]) => d === 1 || stage < 2 || !broadleaf(s),
-  )
+  const bandModels = everyModel.filter(([id, d]) => d === 1 || !broadleaf(id))
+  const bandStages = everyTreeStage.filter(([s, stage, d]) => d === 1 || stage < 2 || !broadleaf(s))
 
-  it.each(pastelModels)('%s at level %i (shape %i) is coloured in the pastel band', (id, d, v) => {
+  it.each(bandModels)('%s at level %i (shape %i) is coloured in the botanical band', (id, d, v) => {
     for (const l of lightnesses(model(id, d, v))) {
-      expect(l).toBeGreaterThanOrEqual(0.45)
-      expect(l).toBeLessThanOrEqual(0.9)
+      expect(l).toBeGreaterThanOrEqual(0.2 - 1e-6)
+      expect(l).toBeLessThanOrEqual(0.92 + 1e-6)
     }
   })
 
-  it.each(pastelStages)('timer %s at stage %i, level %i is in the pastel band', (s, stage, d) => {
+  it.each(bandStages)('timer %s at stage %i, level %i is in the botanical band', (s, stage, d) => {
     for (const l of lightnesses(treeModel(s, stage, d))) {
-      expect(l).toBeGreaterThanOrEqual(0.45)
-      expect(l).toBeLessThanOrEqual(0.9)
+      expect(l).toBeGreaterThanOrEqual(0.2 - 1e-6)
+      expect(l).toBeLessThanOrEqual(0.92 + 1e-6)
     }
   })
 
@@ -710,7 +708,7 @@ describe('broadleaf trees', () => {
   })
 
   it.each(levels(2))(
-    'draws %s bark dark brown, not lifted into the pastel band, at level %i',
+    'draws %s bark dark brown, raw, not clamped into the band, at level %i',
     (id, d) => {
       const g = model(id, d)
       const [col, uvs] = ['color', 'uv'].map((a) => g.getAttribute(a))
