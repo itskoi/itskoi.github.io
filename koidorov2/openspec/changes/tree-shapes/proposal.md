@@ -22,7 +22,7 @@ The user wants the broadleaf trees shaped the way dreamscape.garden shapes its t
 
   The species sprig is used at every level that draws leaf cards (2–5). The generic `spray` shape, which only trees use, is removed.
 - **Tre and Dừa get new shapes too** (added 25 December 2026 at the user's request):
-  - Tre: canes rise from a tight base and arch outward like a fountain, with fans of long, narrow leaves hanging from short branchlets along their upper half.
+  - Tre: slender canes rise from a tight base, arch outward like a fountain and nod at the tip, with sprays of long, narrow leaves drooping from branchlets along their upper two thirds.
   - Dừa: full fronds lined on both sides with leaflets hanging in an upturned V, young fronds standing up from the crown and old ones drooping below it, and a few dead brown fronds against the trunk.
 - **Unchanged:** broadleaf card counts, blossoms and their colours, leaf greens, sway and flutter, broadleaf trunks and roots, Thông, and level 1.
 - **Out of scope** (a later change): veins on leaves and per-species greens.
@@ -44,5 +44,5 @@ None.
   - `src/models/models.ts`: Tre's footprint radius grows from 1.5 m to 2.7 m, for its arching canes.
   - The timer tree and the gallery pick the new trees up with no edit.
 - Tests: `src/models/models.test.ts` (clumps, crown ratios, per-species shapes, and the existing footprint, variety and crown-normal checks) and `src/models/leaves.test.ts`.
-- No new dependencies. Saved data is unchanged. Leaf texture memory grows from 3 MB to 4 MB. Broadleaf triangle counts are unchanged; Tre gains leaf cards (140 to 320 at level 5) and Dừa draws fewer, larger ones.
+- No new dependencies. Saved data is unchanged. Leaf texture memory grows from 3 MB to 4 MB. Broadleaf triangle counts are unchanged; Tre gains canes (12 to 16) and leaf cards (140 to 600 at level 5) and Dừa draws fewer, larger ones.
 - Starts after `paper-and-neutral-light` is archived, so the mockup and approval screenshots show the trees on paper under white light.

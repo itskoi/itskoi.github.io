@@ -19,7 +19,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
   - `lance` is at least 4 times as long as wide;
   - `oblong` is 2–2.8 times as long as wide, and its leaf is the largest share of its cell of the five;
   - `ficus` is 1.4–2 times as long as wide, with its width falling to under 30% of its maximum over its last tenth;
-  - `bamboo` is a fan of at least 5 blades, each at least 5 times as long as wide;
+  - `bamboo` is a twig of at least 5 blades, each at least 7 times as long as wide and within 0.7 rad of the twig;
   - `palmlet` has at least 9 leaflets, each at least 8 times as long as wide, all at the same lean;
   - every blade is at least 6 px wide at its widest.
 
@@ -59,7 +59,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 - [ ] 3.4 Rebuild `bamboo()` from level 2 as design §6, and grow `FOOTPRINT.tre` to radius 2.7 m. Verify in `models/models.test.ts`, at Detail 2–5, variants 0–3:
   - every cane's foot lies within 0.35 m of the centre and its tip at least 0.8 m further out;
-  - at Detail 3, at least 90% of leaf cards have their base in the upper half of the height, within 0.05 m of bark;
+  - at Detail 3, at least 90% of leaf cards have their base above a third of the height, within 0.05 m of bark;
   - every leaf card uses `bamboo`;
   - the footprint check passes, and the level-1 snapshot is unchanged.
 

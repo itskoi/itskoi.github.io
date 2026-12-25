@@ -46,7 +46,7 @@ From level 2, each broadleaf species' leaf cards SHALL show a sprig of that spec
 - **THEN** Phượng's sprig has at least 80 leaflets; Mai's leaf is 1.8 to 2.6 times as long as wide, with at least 12 teeth on each side; Đào's is at least 4 times as long as wide; Bằng lăng's is 2 to 2.8 times as long as wide and the largest of the five relative to its card; Đa's is 1.4 to 2 times as long as wide and narrows to a point over its last tenth
 
 ### Requirement: Tre grows as an arching clump
-From level 2, Tre's canes SHALL rise from a tight base and arch outward toward their tips, and its leaves SHALL hang in fans of long, narrow leaves from short branchlets along the canes' upper half, so the clump reads as a fountain.
+From level 2, Tre's canes SHALL rise from a tight base and arch outward toward their tips, and its leaves SHALL droop in sprays of long, narrow leaves from branchlets along the canes' upper two thirds up to their tips, so the clump reads as a fountain.
 
 #### Scenario: Arching canes
 - **WHEN** a Tre is built at Detail 2 to 5
@@ -54,11 +54,11 @@ From level 2, Tre's canes SHALL rise from a tight base and arch outward toward t
 
 #### Scenario: Leaves up high
 - **WHEN** a Tre is built at Detail 3
-- **THEN** at least 90% of its leaf cards have their base in the upper half of its height, each within 0.05 m of a branchlet or cane
+- **THEN** at least 90% of its leaf cards have their base above a third of its height, each within 0.05 m of a branchlet or cane
 
 #### Scenario: Bamboo leaf
 - **WHEN** a Tre is built at Detail 2 and at Detail 5
-- **THEN** its leaf cards all use the `bamboo` shape, a fan of at least 5 leaves each at least 5 times as long as wide
+- **THEN** its leaf cards all use the `bamboo` shape, a twig of at least 5 leaves, each at least 7 times as long as wide and within 0.7 rad of the twig's direction
 
 ### Requirement: Dừa has full, tiered fronds
 From level 2, each Dừa frond SHALL be lined along both sides with leaflets hanging in an upturned V. Young fronds SHALL stand up from the crown's middle and old ones droop below it. From level 3, a few dead brown fronds SHALL hang against the trunk.

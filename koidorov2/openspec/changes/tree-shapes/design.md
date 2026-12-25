@@ -88,7 +88,7 @@ Starting values, to be tuned in the mockup:
   - `feather`: bipinnate. Six to eight side stalks off a central stalk, each carrying 14 or more pairs of tiny leaflets.
 - **Using them.** `TREE_STYLES[*].leaf` names the species' shape. `tree()` drops its `spray` switch and uses `style.leaf` at every level. `frond` stays for the fern and Dừa.
 
-- **`bamboo`**: a short twig ending in a fan of 7 `lance` blades about 6:1, spread over ±0.65 rad.
+- **`bamboo`**: a thin twig with 7 `lance` blades about 8:1 hanging off its outer part, alternating sides, each within 0.67 rad of the twig and pointing on toward its tip, like the fingers of a hand.
 - **`palmlet`**: one side of a stretch of frond. 13 `lance` leaflets about 11:1 rise from the cell's base line, all leaning 0.3 rad toward +x, so the frond's tip lies along the card's `side`.
 
 *Alternative considered:* draw each leaf on its own card in place of a sprig. That would need about 5–10 times the cards for the same coverage, and break today's frame budget.
@@ -97,10 +97,10 @@ Starting values, to be tuned in the mockup:
 
 `bamboo()` is rebuilt from level 2; level 1 keeps its draft.
 
-- **Canes.** Each foot lies 0.08–0.3 m from the centre. A cane at height share `t` sits at `foot + out·arch·t^1.8`, `y = h·(t − 0.14·t³)`, with `h` 3.4–4.6 m and `arch` 0.75–1.2 m, so it rises straight and leans out over its top. Joints every 0.45 m keep today's rings.
-- **Branchlets.** At each joint above half the cane, one branchlet of 0.22–0.4 m leaves to the side, a little out and up.
-- **Leaves.** `[0, 80, 160, 240, 320]` `bamboo` cards, 0.75–1 m tall (today `[0, 30, 60, 100, 140]` `narrow` cards). Each hangs from a branchlet's end or middle, its `up` drooping steeply outward. The user found the first, smaller and sparser fans too thin.
-- **Footprint.** The arch puts leaves up to about 2.65 m out, so `FOOTPRINT.tre` grows to radius 2.7 m. Height stays within 5 m.
+- **Canes.** `[8, 10, 12, 14, 16]` slender canes, radius 0.034 m tapering by 65%. Each foot lies 0.06–0.26 m from the centre. A random `lean` in 0–1 sets `h = 5.1 − 1.2·lean` and `arch = 0.85 + 0.65·lean` m, so outer canes stand lower and lean further. A cane at height share `t` sits at `foot + out·arch·t^2.2`, `y = h·(t − 0.24·t³)`, so it rises straight, leans out over its top and nods at the tip (about 3–3.9 m tall). Joints every 0.4 m keep today's rings.
+- **Branchlets.** At each joint from a third of the way up, one branchlet leaves to alternating sides, a little out and level, 0.25–0.5 m long and shortening toward the tip. Each carries sprays at 35%, 70% and 100% of its length, and every cane tip carries two more, so no cane ends bare.
+- **Leaves.** `[0, 150, 300, 450, 600]` `bamboo` cards, 0.5–0.75 m tall (today `[0, 30, 60, 100, 140]` `narrow` cards). Each reaches out along its branchlet and droops (`up` 0.35–0.85 below level), lying in loose layers. The user found the first fans too thin, then the bigger radial fans unnatural; small drooping sprays in quantity read as bamboo.
+- **Footprint.** The arch puts leaves up to about 2.62 m out, so `FOOTPRINT.tre` grows to radius 2.7 m. Height stays within 5 m (about 4.05 m).
 
 ### 7. Dừa: full, tiered fronds (added 25 December 2026)
 
@@ -118,7 +118,7 @@ Starting values, to be tuned in the mockup:
 - **[Thin leaves, like `lance` and `feather`, vanish at a distance once mipmapped.]** → Draw blades at least 6 px wide in the 256 px cell. The mockup shows the gallery zoomed out.
 - **[The texture grows from 3 MB to 4 MB.]** → Accepted.
 - **[Dừa's leaves reach 2.78 m, against a 2.8 m footprint.]** → Shorten fronds by up to 10% if the footprint test fails.
-- **[A wider Tre crowds its neighbours.]** → Its footprint grows to 2.7 m, so the selection ring shows the real reach. Arch can drop toward 0.7 m if the user finds it too wide.
+- **[A wider Tre crowds its neighbours.]** → Its footprint grows to 2.7 m, so the selection ring shows the real reach. Arch can drop by 0.15 m if the user finds it too wide; the arching-canes scenario still holds.
 
 ## Migration Plan
 
