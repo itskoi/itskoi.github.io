@@ -57,7 +57,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 4. Brushes
 
-- [ ] 4.1 Make `species` optional on tree brushes, and add the eleven garden-tree brushes after Đa with their unlock counts, level-1 drafts, footprints and four variants (design §1, §2, §8). Verify:
+- [x] 4.1 Make `species` optional on tree brushes, and add the eleven garden-tree brushes after Đa with their unlock counts, level-1 drafts, footprints and four variants (design §1, §2, §8). Verify:
   - in `models/models.test.ts`, the generic checks now cover them: coloured, upright and inside the footprint at Detail 1–5, four different shapes, more leaves per level; every garden tree is 2.5–5 m tall at Detail 3, Scots pine the tallest and Snowy mespilus the shortest; the timer trees' level-1 snapshot is unchanged;
   - in `unlocks.test.ts`, at 60 the first four garden trees are unlocked and the next unlock is Katsura tree in 2; at 52 the next is Snowy mespilus in 2; at 74 every brush is unlocked;
   - in `BrushBar.test.tsx`, the garden trees sit in the Trees group after Đa.
@@ -65,8 +65,8 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
   (Garden trees at every level: all scenarios; Garden tree milestones: all scenarios)
 
   Note: the spike's uncommitted edits to `models/leaves.ts`, `detailed.ts` and `models.ts` are reverted before 2.1 (kept as a patch for reference), and the throwaway `spike/` page is deleted once 5.2 is approved.
-- [ ] 4.2 Make the timer's tree picker skip tree brushes without a species. Verify in `App.test.tsx`: with unlock-all, exactly the eight timer trees are offered; the timer's species list in `../src/pomo/session.ts` is unchanged (Picking a tree: Garden trees not offered, Locked trees not offered)
-- [ ] 4.3 Lay out all nineteen trees in the gallery. Verify in `gallery/layout.test.ts` that no footprints overlap, every item lies inside the ground and trees keep brush-list order, and in `../tests/e2e/koidorov2.spec.ts` that the gallery labels all eleven garden trees (Grouped layout: Nineteen trees, No overlap)
+- [x] 4.2 Make the timer's tree picker skip tree brushes without a species. Verify in `App.test.tsx`: with unlock-all, exactly the eight timer trees are offered; the timer's species list in `../src/pomo/session.ts` is unchanged (Picking a tree: Garden trees not offered, Locked trees not offered)
+- [x] 4.3 Lay out all nineteen trees in the gallery. Verify in `gallery/layout.test.ts` that no footprints overlap, every item lies inside the ground and trees keep brush-list order, and in `../tests/e2e/koidorov2.spec.ts` that the gallery labels all eleven garden trees (Grouped layout: Nineteen trees, No overlap)
 
 ## 5. Integration and approval
 

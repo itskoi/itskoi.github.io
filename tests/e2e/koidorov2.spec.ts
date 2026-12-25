@@ -503,6 +503,14 @@ test.describe('the gallery', () => {
     expect(await stones()).toBe('0')
   })
 
+  test('labels all eleven garden trees', async ({ page }) => {
+    await openAt(page, '3')
+    const list = page.getByRole('list', { name: 'Brushes' })
+    const garden = BRUSHES.filter((b) => b.kind === 'tree' && !b.species)
+    expect(garden).toHaveLength(11)
+    for (const b of garden) await expect(list.getByText(b.name, { exact: true })).toBeVisible()
+  })
+
   test('shares the Light preference with the garden', async ({ page }) => {
     await openAt(page, '1')
     await page.evaluate(() => localStorage.setItem('koidorov2.light', '120'))

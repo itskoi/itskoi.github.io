@@ -97,6 +97,15 @@ describe('picking a tree', () => {
     expect(names).toEqual(['Phượng', 'Mai'])
   })
 
+  it('offers only the eight timer trees, never a garden tree', () => {
+    withSessions(80)
+    setup()
+    const names = within(picker())
+      .getAllByRole('button')
+      .map((b) => b.textContent)
+    expect(names).toEqual(['Phượng', 'Mai', 'Đào', 'Tre', 'Thông', 'Bằng lăng', 'Dừa', 'Đa'])
+  })
+
   it('preselects Phượng when the last tree is locked', () => {
     withSessions(5, 'dao')
     setup()
@@ -144,7 +153,7 @@ describe('progress', () => {
   })
 
   it('says when everything is unlocked', () => {
-    withSessions(52)
+    withSessions(74)
     setup()
     expect(screen.getByText(/Every brush is unlocked/)).toBeInTheDocument()
   })

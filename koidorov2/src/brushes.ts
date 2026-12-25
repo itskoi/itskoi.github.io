@@ -9,7 +9,7 @@ export type Brush = Base &
   (
     | { kind: 'ground'; ground: Ground }
     | { kind: 'plant' }
-    | { kind: 'tree'; species: Species }
+    | { kind: 'tree'; species?: Species } // garden-only trees have no timer species
     | { kind: 'decoration' }
     | { kind: 'animal' }
     | { kind: 'tool' }
@@ -62,6 +62,17 @@ export const BRUSHES: readonly Brush[] = [
   { id: 'dua', name: 'Dừa', kind: 'tree', species: 'dua', at: 48, color: '#7fae5e' },
   { id: 'cairn', name: 'Cairn', kind: 'decoration', at: 50, color: '#b4b5aa' },
   { id: 'da', name: 'Đa', kind: 'tree', species: 'da', at: 52, color: '#4f7a35' },
+  { id: 'mespilus', name: 'Snowy mespilus', kind: 'tree', at: 54, color: '#ece8dc' },
+  { id: 'birch', name: 'West Himalayan birch', kind: 'tree', at: 56, color: '#d9d4c7' },
+  { id: 'paperbark', name: 'Paperbark maple', kind: 'tree', at: 58, color: '#a5452a' },
+  { id: 'crabapple', name: 'Crab apple', kind: 'tree', at: 60, color: '#f2a7bd' },
+  { id: 'katsura', name: 'Katsura tree', kind: 'tree', at: 62, color: '#7a9450' },
+  { id: 'ironwood', name: 'Persian ironwood', kind: 'tree', at: 64, color: '#5d7430' },
+  { id: 'rowan', name: 'Rowan', kind: 'tree', at: 66, color: '#718b40' },
+  { id: 'scotspine', name: 'Scots pine', kind: 'tree', at: 68, color: '#c0703a' },
+  { id: 'cabbage', name: 'Cabbage tree', kind: 'tree', at: 70, color: '#7f9852' },
+  { id: 'datepalm', name: 'Canary Island date palm', kind: 'tree', at: 72, color: '#5a8a42' },
+  { id: 'screwpine', name: 'Screw pine', kind: 'tree', at: 74, color: '#628844' },
 ]
 
 const BY_ID = new Map(BRUSHES.map((b) => [b.id, b]))

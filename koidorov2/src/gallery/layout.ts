@@ -37,18 +37,38 @@ export function galleryLayout(brushes: readonly Brush[] = BRUSHES): {
     }
     if (row.length) rows.push(row)
   }
-  const reach = (row: readonly Brush[]) => Math.max(...row.map((b) => footprint(b).radius))
   const placed: { b: Brush; x: number; z: number }[] = []
   let z = 0
-  rows.forEach((row, r) => {
-    if (r > 0) z -= reach(rows[r - 1]) + reach(row) + GAP
+  for (const row of rows) {
     const xs = [0]
     for (let i = 1; i < row.length; i++)
       xs.push(xs[i - 1] + footprint(row[i - 1]).radius + footprint(row[i]).radius + GAP)
     const left = xs[0] - footprint(row[0]).radius
     const right = xs[xs.length - 1] + footprint(row[row.length - 1]).radius
-    for (const [i, b] of row.entries()) placed.push({ b, x: xs[i] - (left + right) / 2, z })
-  })
+    const centred = xs.map((x) => x - (left + right) / 2)
+    // Each row sits just clear of everything in front, pair by pair, so small items nestle
+    // beside big ones instead of every row making room for its widest item.
+    const behind = (shift: number) => {
+      let at = z - GAP
+      for (const p of placed)
+        for (const [i, b] of row.entries()) {
+          const need = footprint(p.b).radius + footprint(b).radius + GAP
+          const dx = Math.abs(centred[i] + shift - p.x)
+          if (dx < need) at = Math.min(at, p.z - Math.sqrt(need * need - dx * dx))
+        }
+      return at
+    }
+    // A row slides sideways, inside the floor, to where it can sit furthest forward.
+    const fits = (shift: number) =>
+      row.every((b, i) => Math.abs(centred[i] + shift) + footprint(b).radius < HALF - GAP)
+    let shift = 0
+    if (placed.length) {
+      for (let s = -HALF; s <= HALF; s += 0.1)
+        if (fits(s) && behind(s) > behind(shift) + 1e-9) shift = s
+      z = behind(shift)
+    }
+    for (const [i, b] of row.entries()) placed.push({ b, x: centred[i] + shift, z })
+  }
   const front = Math.max(...placed.map((p) => p.z + footprint(p.b).radius))
   const back = Math.min(...placed.map((p) => p.z - footprint(p.b).radius))
   for (const p of placed) {

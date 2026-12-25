@@ -77,8 +77,11 @@ export function App() {
     unlocksAll(window.location.search) ? Number.POSITIVE_INFINITY : 0,
   )
   const open = Math.max(usable, count)
-  const trees = BRUSHES.filter((b) => b.kind === 'tree' && isUnlocked(b, open))
-  const treeIds = trees.map((b) => (b.kind === 'tree' ? b.species : null))
+  // The timer grows only its own trees; garden-only trees have no species.
+  const trees = BRUSHES.flatMap((b) =>
+    b.kind === 'tree' && b.species && isUnlocked(b, open) ? [{ ...b, species: b.species }] : [],
+  )
+  const treeIds = trees.map((b) => b.species)
   const species: Species =
     pickedTree ?? (treeIds.includes(state.lastSpecies) ? state.lastSpecies : 'phuong')
   const kind = session ? kindAt(step) : (pickedKind ?? kindAt(step))
@@ -186,18 +189,16 @@ export function App() {
             </span>
             {/* biome-ignore lint/a11y/useSemanticElements: a <fieldset> would need its own reset styles for no benefit here */}
             <div className="chips" role="group" aria-labelledby="pick">
-              {trees.map((b) =>
-                b.kind === 'tree' ? (
-                  <button
-                    key={b.id}
-                    type="button"
-                    aria-pressed={b.species === species}
-                    onClick={() => setPickedTree(b.species)}
-                  >
-                    {b.name}
-                  </button>
-                ) : null,
-              )}
+              {trees.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  aria-pressed={b.species === species}
+                  onClick={() => setPickedTree(b.species)}
+                >
+                  {b.name}
+                </button>
+              ))}
             </div>
           </div>
         )}

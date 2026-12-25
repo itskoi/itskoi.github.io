@@ -24,7 +24,28 @@ describe('brush bar', () => {
     for (const name of ['Ground', 'Plants', 'Trees', 'Decorations', 'Animals', 'Tools'])
       expect(screen.getByRole('group', { name })).toBeInTheDocument()
     const trees = screen.getByRole('group', { name: 'Trees' })
-    expect(within(trees).getAllByRole('button')).toHaveLength(8)
+    expect(within(trees).getAllByRole('button')).toHaveLength(19)
+  })
+
+  it('puts the garden trees after Đa in the Trees group', () => {
+    render(<BrushBar {...props} count={80} />)
+    const names = within(screen.getByRole('group', { name: 'Trees' }))
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('aria-label') ?? b.textContent)
+    expect(names.slice(7)).toEqual([
+      'Đa',
+      'Snowy mespilus',
+      'West Himalayan birch',
+      'Paperbark maple',
+      'Crab apple',
+      'Katsura tree',
+      'Persian ironwood',
+      'Rowan',
+      'Scots pine',
+      'Cabbage tree',
+      'Canary Island date palm',
+      'Screw pine',
+    ])
   })
 
   it('disables locked brushes and says when they unlock', async () => {

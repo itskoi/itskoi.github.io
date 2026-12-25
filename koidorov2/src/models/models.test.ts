@@ -26,7 +26,8 @@ import {
 import { ATLAS, CENTRED, RECTS, type Shape, uv } from './leaves'
 import { FOOTPRINT, MODEL_IDS, model, tint, treeModel, variants } from './models'
 
-const TREES = BRUSHES.flatMap((b) => (b.kind === 'tree' ? [b.species] : []))
+const TREES = BRUSHES.flatMap((b) => (b.kind === 'tree' && b.species ? [b.species] : []))
+const GARDEN = BRUSHES.flatMap((b) => (b.kind === 'tree' && !b.species ? [b.id] : []))
 const PAINTED = BRUSHES.filter((b) => b.kind !== 'ground' && b.kind !== 'tool').map((b) => b.id)
 
 // Every atlas shape a geometry's triangles sample.
@@ -181,7 +182,42 @@ describe('models', () => {
     expect(cards('allium', 4)).toBeGreaterThan(cards('allium', 2))
   })
 
-  const SPECIES = ['phuong', 'mai', 'dao', 'tre', 'banglang', 'da', 'thong', 'dua']
+  const SPECIES = ['phuong', 'mai', 'dao', 'tre', 'banglang', 'da', 'thong', 'dua', ...GARDEN]
+
+  it('has the eleven garden trees, 2.5 to 5 m tall at level 3, Scots pine tallest and Snowy mespilus shortest', () => {
+    expect(GARDEN).toEqual([
+      'mespilus',
+      'birch',
+      'paperbark',
+      'crabapple',
+      'katsura',
+      'ironwood',
+      'rowan',
+      'scotspine',
+      'cabbage',
+      'datepalm',
+      'screwpine',
+    ])
+    const tops = Object.fromEntries(
+      GARDEN.map((id) => [
+        id,
+        [0, 1, 2, 3].map(
+          (v) =>
+            new Box3().setFromBufferAttribute(model(id, 3, v).getAttribute('position') as never).max
+              .y,
+        ),
+      ]),
+    )
+    for (const ts of Object.values(tops))
+      for (const t of ts) {
+        expect(t).toBeGreaterThanOrEqual(2.5)
+        expect(t).toBeLessThanOrEqual(5)
+      }
+    for (const id of GARDEN.filter((x) => x !== 'scotspine'))
+      expect(Math.max(...tops[id])).toBeLessThan(Math.min(...tops.scotspine))
+    for (const id of GARDEN.filter((x) => x !== 'mespilus'))
+      expect(Math.min(...tops[id])).toBeGreaterThan(Math.max(...tops.mespilus))
+  })
 
   function shapesUsed(id: string, d: number) {
     return shapesUsedBy(model(id, d))
@@ -302,7 +338,8 @@ describe('models', () => {
     )
   })
 
-  it.each(SPECIES.filter((s) => s !== 'tre'))(
+  // Tre's leaves and the rosettes' strap leaves are flat cards on the solid patch, not bark.
+  it.each(SPECIES.filter((s) => !['tre', 'cabbage', 'screwpine'].includes(s)))(
     '%s bark turns smoothly round its girth at level 2',
     (id) => {
       const bark = solidVertices(model(id, 2))
@@ -428,10 +465,13 @@ describe('models', () => {
         "banglang@2": 372,
         "banglang@3": 372,
         "bench": 216,
+        "birch": 372,
         "boulder": 108,
+        "cabbage": 216,
         "cairn": 432,
         "cone": 168,
         "corgi": 396,
+        "crabapple": 372,
         "da": 372,
         "da@0": 168,
         "da@1": 168,
@@ -442,6 +482,7 @@ describe('models', () => {
         "dao@1": 168,
         "dao@2": 372,
         "dao@3": 372,
+        "datepalm": 216,
         "dua": 216,
         "dua@0": 168,
         "dua@1": 168,
@@ -452,6 +493,8 @@ describe('models', () => {
         "fescue": 96,
         "fountain": 504,
         "hydrangea": 240,
+        "ironwood": 372,
+        "katsura": 372,
         "lantern": 204,
         "lavender": 600,
         "mai": 372,
@@ -459,12 +502,17 @@ describe('models', () => {
         "mai@1": 168,
         "mai@2": 372,
         "mai@3": 372,
+        "mespilus": 372,
+        "paperbark": 372,
         "phuong": 372,
         "phuong@0": 168,
         "phuong@1": 168,
         "phuong@2": 372,
         "phuong@3": 372,
         "rocks": 324,
+        "rowan": 372,
+        "scotspine": 180,
+        "screwpine": 216,
         "thong": 180,
         "thong@0": 168,
         "thong@1": 168,
@@ -1396,7 +1444,7 @@ describe('broadleaf trees', () => {
         const { stilts } = rosettePlan(SCREW_PINE, d, v)
         expect(stilts.length).toBeGreaterThanOrEqual(4)
         for (const { foot } of stilts) {
-          expect(foot.y).toBeLessThanOrEqual(0.05)
+          expect(foot.y).toBeLessThanOrEqual(0.08) // the root's centre; its rim is on the ground
           expect(Math.hypot(foot.x, foot.z)).toBeGreaterThanOrEqual(0.3)
         }
       }

@@ -357,10 +357,10 @@ export const TREE_STYLES: Record<
   },
   // Garden trees: each with its own trunk form, tuned in the add-garden-trees mockup.
   mespilus: {
-    height: 2.2,
+    height: 1.9,
     spread: 0.9,
     trunkRadius: 0.14,
-    start: [0.35, 0.45],
+    start: [0.4, 0.5],
     rise: [0.3, 0.5],
     arch: [0.2, 0.38],
     bark: '#6b5a4c',
@@ -376,7 +376,7 @@ export const TREE_STYLES: Record<
     tilt: [0.25, 0.45],
   },
   birch: {
-    height: 4.3,
+    height: 3.5,
     spread: 0.75,
     trunkRadius: 0.12,
     start: [0.3, 0.38],
@@ -434,7 +434,7 @@ export const TREE_STYLES: Record<
     tilt: [0.5, 0.75],
   },
   katsura: {
-    height: 4.0,
+    height: 3.6,
     spread: 1.0,
     trunkRadius: 0.16,
     start: [0.12, 0.2],
@@ -471,7 +471,7 @@ export const TREE_STYLES: Record<
     tilt: [0.45, 0.7],
   },
   rowan: {
-    height: 3.5,
+    height: 3.0,
     spread: 0.65,
     trunkRadius: 0.14,
     start: [0.4, 0.5],
@@ -591,8 +591,9 @@ export function branches(style: TreeStyle, spine: Spine, rand: Rand) {
 // The tree's stem or stems, each with its branches. Several stems rise from the ground or, with
 // `forkAt`, from one short trunk `fork` metres high, each thinner and leaning out.
 export function stems(style: TreeStyle, detail: number, variant: number, rand: Rand) {
-  // The stems' layout draws from its own stream, so a one-stem tree reads `rand` as it always did.
-  const own = mulberry32(7000 + variant * 97 + detail)
+  // The stems' layout draws from its own stream, so a one-stem tree reads `rand` as it always did;
+  // it ignores the level, so a tree keeps its stems at every level.
+  const own = mulberry32(7000 + variant * 97)
   const count = style.stems ? Math.round(pick(own, style.stems)) : 1
   const fork = count > 1 && style.forkAt ? pick(own, style.forkAt) : 0
   const each =
@@ -611,7 +612,9 @@ export function stems(style: TreeStyle, detail: number, variant: number, rand: R
       const outward = new Vector3(Math.cos(az), 0, Math.sin(az))
       const tilt = Math.tan(pick(own, style.tilt ?? [0.15, 0.3]))
       const apart = fork ? 0.02 : 0.1 + own() * 0.1
-      for (const p of spine.points) p.addScaledVector(outward, apart + p.y * tilt).y += fork
+      // A leaning stem's foot rim dips by its radius times the lean: lift it clear of the ground.
+      const lift = fork + each.trunkRadius * 1.17 * Math.sin(Math.atan(tilt))
+      for (const p of spine.points) p.addScaledVector(outward, apart + p.y * tilt).y += lift
     }
     return { spine, limbs: branches(each, spine, rand) }
   })
@@ -974,7 +977,7 @@ export const THONG: ConiferStyle = {
 
 // Scots pine: a younger tree, a rounded, uneven crown over the orange upper trunk.
 export const SCOTS_PINE: ConiferStyle = {
-  height: [4.7, 5.0],
+  height: [4.95, 5.2],
   trunkRadius: 0.15,
   bark: '#5a4636',
   barkTop: '#c0703a',
@@ -998,7 +1001,7 @@ export const SCOTS_PINE: ConiferStyle = {
 export function coniferTrunk(style: ConiferStyle, detail: number, variant: number) {
   const rand = mulberry32(style.seed + variant * 59 + detail)
   const height = pick(rand, style.height)
-  const lean = new Vector3((rand() - 0.5) * 0.06, 1, (rand() - 0.5) * 0.06)
+  const lean = new Vector3((rand() - 0.5) * 0.05, 1, (rand() - 0.5) * 0.05)
   return { rand, height, axis: (y: number) => new Vector3(lean.x * y, y, lean.z * y) }
 }
 
@@ -1248,13 +1251,12 @@ export function palm(detail: number, variant: number, style: PalmStyle = DUA): B
       )
   }
   const top = at01(1)
-  if (style.knob)
-    sink.solid(
-      new IcosahedronGeometry((style.radius - style.taper) * 1.45, 1)
-        .scale(1, 1.1, 1)
-        .translate(top.x, top.y - 0.12, top.z),
-      shade(style.ring, 1.1),
-    )
+  if (style.knob) {
+    const r = style.radius - style.taper
+    const knob = (y: number) => top.clone().setY(top.y + y)
+    limb(sink, knob(-0.4), knob(-0.12), r, r * 1.45, sides, shade(style.ring, 1.1))
+    limb(sink, knob(-0.12), knob(0.12), r * 1.45, r * 0.9, sides, shade(style.ring, 1.1))
+  }
   const fronds = at(detail, style.fronds)
   // palmlet cards along each side of a frond; wider leaflets come in more stretches
   const stretches = at(detail, style.leaflet ? [0, 8, 10, 11, 13] : [0, 5, 6, 7, 8])
@@ -1690,7 +1692,8 @@ type Strap = { base: Vector3; out: Vector3; len: number; droop: number; color: C
 
 // Where a rosette tree's wood, leaves and roots go, before any of it is drawn.
 export function rosettePlan(style: RosetteStyle, detail: number, variant: number) {
-  const rand = mulberry32(style.seed + variant * 61 + detail)
+  // Seeded by shape alone, so a tree keeps its branches at every level.
+  const rand = mulberry32(style.seed + variant * 61)
   const wood: (Piece & { grooves: boolean })[] = []
   const height = pick(rand, style.height)
   const forkY = height * pick(rand, style.fork)
@@ -1700,7 +1703,8 @@ export function rosettePlan(style: RosetteStyle, detail: number, variant: number
   const lean = new Vector3(Math.cos(az0) * sl, Math.cos(style.lean), Math.sin(az0) * sl)
   // A trunk in three pieces with a gentle bend, so it never reads as a pole.
   const bend = new Vector3((rand() - 0.5) * 0.12, 0, (rand() - 0.5) * 0.12)
-  let from = new Vector3(0, 0.02, 0)
+  // The foot's rim tilts with the trunk's lean: start high enough that it clears the ground.
+  let from = new Vector3(0, 0.02 + 1.15 * R * Math.sin(style.lean + 0.12), 0)
   for (let k = 1; k <= 3; k++) {
     const to = lean
       .clone()
@@ -1787,7 +1791,7 @@ export function rosettePlan(style: RosetteStyle, detail: number, variant: number
       .clone()
       .addScaledVector(out, reach * 0.55)
       .setY(h * 0.45)
-    return { top, mid, foot: out.multiplyScalar(reach).setY(0.03) }
+    return { top, mid, foot: out.multiplyScalar(reach).setY(0.06) }
   })
   return { wood, tufts, stilts }
 }

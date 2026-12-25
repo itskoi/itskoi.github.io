@@ -188,10 +188,8 @@ const crown = (o: {
   return parts
 }
 
-const TREES: Record<
-  'phuong' | 'mai' | 'dao' | 'banglang' | 'da',
-  { top: string; under: string; bark: string; w: number; h: number; trunk: number }
-> = {
+type BallTree = { top: string; under: string; bark: string; w: number; h: number; trunk: number }
+const TREES: Record<'phuong' | 'mai' | 'dao' | 'banglang' | 'da', BallTree> = {
   phuong: { top: '#d9533b', under: '#5f8a3e', bark: '#7a5636', w: 1.9, h: 0.9, trunk: 2.3 },
   mai: { top: '#f0c040', under: '#c4921f', bark: '#5b3e26', w: 1.2, h: 1.0, trunk: 1.4 },
   dao: { top: '#f2a7bb', under: '#c9718b', bark: '#5b3e26', w: 1.3, h: 1.05, trunk: 1.5 },
@@ -200,19 +198,18 @@ const TREES: Record<
 }
 
 // Low-poly Thông: three stacked cones on a short trunk.
-const pineDraft = (): Part[] => [
-  trunk(1.2, 0.14, '#55443a'),
-  placed(new ConeGeometry(1.2, 1.8, 6), '#4a7544', { y: 1.6 }),
-  placed(new ConeGeometry(0.95, 1.6, 6), '#52804a', { y: 2.6 }),
-  placed(new ConeGeometry(0.65, 1.4, 6), '#5c8a52', { y: 3.6 }),
+const pineDraft = (bark = '#55443a', greens = ['#4a7544', '#52804a', '#5c8a52']): Part[] => [
+  trunk(1.2, 0.14, bark),
+  placed(new ConeGeometry(1.2, 1.8, 6), greens[0], { y: 1.6 }),
+  placed(new ConeGeometry(0.95, 1.6, 6), greens[1], { y: 2.6 }),
+  placed(new ConeGeometry(0.65, 1.4, 6), greens[2], { y: 3.6 }),
 ]
 
 // Low-poly Dừa: a leaning trunk with flat fronds fanned out from its top.
-function palmDraft(): Part[] {
-  const lean = 0.15
-  const top = new Vector3(-Math.sin(lean) * 4, Math.cos(lean) * 4, 0)
+function palmDraft(bark = '#8a7a62', green = '#7fae5e', height = 4, lean = 0.15): Part[] {
+  const top = new Vector3(-Math.sin(lean) * height, Math.cos(lean) * height, 0)
   const parts = [
-    placed(new CylinderGeometry(0.1, 0.14, 4, 6), '#8a7a62', {
+    placed(new CylinderGeometry(0.1, 0.14, height, 6), bark, {
       x: top.x / 2,
       y: top.y / 2 + 0.03,
       rz: lean,
@@ -224,7 +221,7 @@ function palmDraft(): Part[] {
     const dir = new Vector3(-Math.sin(rz) * Math.cos(a), Math.cos(rz), Math.sin(rz) * Math.sin(a))
     const at = top.clone().addScaledVector(dir, 0.9)
     parts.push(
-      placed(new ConeGeometry(0.25, 1.8, 4), '#7fae5e', {
+      placed(new ConeGeometry(0.25, 1.8, 4), green, {
         x: at.x,
         y: at.y,
         z: at.z,
@@ -264,6 +261,30 @@ function bamboo(seed: number) {
     )
   }
   return parts
+}
+
+// The garden trees' level-1 drafts, in their own colours.
+const GARDEN_TREES: Record<string, BallTree> = {
+  mespilus: { top: '#ece8dc', under: '#6f8a3c', bark: '#6b5a4c', w: 1.3, h: 1.1, trunk: 1.2 },
+  birch: { top: '#8aa04a', under: '#7d9440', bark: '#d9d4c7', w: 1.0, h: 1.5, trunk: 2.6 },
+  paperbark: { top: '#6b8540', under: '#5f7a35', bark: '#a5452a', w: 1.5, h: 1.1, trunk: 1.6 },
+  crabapple: { top: '#f2a7bd', under: '#6f8a3c', bark: '#5a4232', w: 1.7, h: 0.9, trunk: 1.3 },
+  katsura: { top: '#7a9450', under: '#6f8a4a', bark: '#5e5046', w: 1.3, h: 1.6, trunk: 2.2 },
+  ironwood: { top: '#6a8038', under: '#5d7430', bark: '#6e6258', w: 2.2, h: 1.1, trunk: 1.5 },
+  rowan: { top: '#718b40', under: '#647e36', bark: '#6a625a', w: 1.1, h: 1.4, trunk: 2.1 },
+}
+
+const ballTree = (t: BallTree): Part[] => [
+  trunk(t.trunk, 0.14, t.bark),
+  ...crown({ y: t.trunk + t.h * 0.4, w: t.w, h: t.h, top: t.top, under: t.under, seed: 9 }),
+]
+
+function gardenTree(id: string): Part[] {
+  if (id === 'scotspine') return pineDraft('#c0703a', ['#3d6650', '#476f56', '#507a5c'])
+  if (id === 'datepalm') return palmDraft('#7a6650', '#5a8a42', 3.6, 0)
+  if (id === 'cabbage') return palmDraft('#7a6a58', '#7f9852', 3.6, 0.06)
+  if (id === 'screwpine') return palmDraft('#857460', '#628844', 3.0, 0.18)
+  return ballTree(GARDEN_TREES[id])
 }
 
 function matureTree(species: Species): Part[] {
@@ -385,6 +406,12 @@ const BUILDERS: Record<string, (detail: number) => Part[]> = {
   da: () => matureTree('da'),
   thong: () => matureTree('thong'),
   dua: () => matureTree('dua'),
+  ...Object.fromEntries(
+    [...Object.keys(GARDEN_TREES), 'scotspine', 'cabbage', 'datepalm', 'screwpine'].map((id) => [
+      id,
+      () => gardenTree(id),
+    ]),
+  ),
   rocks: (d) => [
     placed(new DodecahedronGeometry(0.4, at(d, [0, 0, 1, 1, 2])), '#a9aa9f', { y: 0.27, sy: 0.65 }),
     placed(new DodecahedronGeometry(0.26, at(d, [0, 0, 1, 1, 2])), '#8b8c82', {
@@ -515,6 +542,17 @@ export const FOOTPRINT: Record<string, { radius: number; height: number }> = {
   da: { radius: 3.5, height: 5.2 },
   thong: { radius: 2.4, height: 5.5 },
   dua: { radius: 2.8, height: 5.6 },
+  mespilus: { radius: 2.6, height: 3.2 },
+  birch: { radius: 2.1, height: 4.8 },
+  paperbark: { radius: 2.9, height: 4.1 },
+  crabapple: { radius: 3.0, height: 3.7 },
+  katsura: { radius: 2.4, height: 4.9 },
+  ironwood: { radius: 4.4, height: 4.3 },
+  rowan: { radius: 2.1, height: 4.5 },
+  scotspine: { radius: 2.2, height: 5.3 },
+  cabbage: { radius: 2.0, height: 4.0 },
+  datepalm: { radius: 2.5, height: 4.6 },
+  screwpine: { radius: 2.7, height: 3.4 },
   rocks: { radius: 0.8, height: 0.6 },
   fern: { radius: 0.55, height: 0.4 },
   lavender: { radius: 0.35, height: 0.8 },
@@ -526,7 +564,11 @@ export const FOOTPRINT: Record<string, { radius: number; height: number }> = {
   corgi: { radius: 0.6, height: 0.6 },
 }
 
-const TREE_IDS = ['phuong', 'mai', 'dao', 'tre', 'banglang', 'da', 'thong', 'dua']
+const TREE_IDS = [
+  ...['phuong', 'mai', 'dao', 'tre', 'banglang', 'da', 'thong', 'dua'],
+  ...['mespilus', 'birch', 'paperbark', 'crabapple', 'katsura', 'ironwood', 'rowan'],
+  ...['scotspine', 'cabbage', 'datepalm', 'screwpine'],
+]
 
 // Trees past level 1 come in a few shapes, picked per item by its seed.
 export const variants = (id: string, detail: number) =>

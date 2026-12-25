@@ -56,11 +56,17 @@ describe('gallery layout', () => {
       )
   })
 
-  it('wraps the eight trees into more than one row, all inside the garden', () => {
-    const trees = labels.filter((l) => brush(l.id).kind === 'tree')
-    expect(trees).toHaveLength(8)
+  it.each([
+    ['eight timer', BRUSHES.filter((b) => b.kind !== 'tree' || b.species), 8],
+    ['nineteen', BRUSHES, 19],
+  ] as const)('wraps the %s trees into more than one row, all inside the garden', (_, list, n) => {
+    const trees = galleryLayout(list).labels.filter((l) => brush(l.id).kind === 'tree')
+    expect(trees).toHaveLength(n)
     expect(new Set(trees.map((l) => l.z)).size).toBeGreaterThan(1)
-    for (const t of trees) expect(Math.abs(t.x) + radius(t.id)).toBeLessThan(HALF)
+    for (const t of trees) {
+      expect(Math.abs(t.x) + radius(t.id)).toBeLessThan(HALF)
+      expect(Math.abs(t.z) + radius(t.id)).toBeLessThan(HALF)
+    }
   })
 
   it('never overlaps two footprints, and keeps everything inside the garden', () => {
