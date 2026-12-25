@@ -33,4 +33,4 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 ## Workflow follow-up
 
 - Archive the change once 5.2 is approved, and verify `openspec/specs/garden-look/spec.md` has "Botanical palette", "Paper backdrop", "Grid on the paper" and "Thin soil slab", and no "Pastel palette".
-- Next changes from the report: `baked-shade` (darken leaf cards by depth in the crown and nearness to the ground), then `veined-leaves-and-paper-ui` (veins, crisp edges, new shapes, Instrument Sans and IBM Plex Mono, ink and leaf green).
+- Next changes: `tree-shapes` (crown shapes, clumps and a leaf per broadleaf species), then `baked-shade`, then `veined-leaves-and-paper-ui`.

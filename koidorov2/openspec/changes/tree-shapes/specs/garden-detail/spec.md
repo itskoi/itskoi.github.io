@@ -1,0 +1,54 @@
+## ADDED Requirements
+
+### Requirement: Leaves gather in clumps
+From level 2, each branch of a broadleaf tree (Phượng, Mai, Đào, Bằng lăng, Đa) SHALL carry one rounded clump of leaf cards. Cards SHALL crowd toward the clump's surface, so it reads as a mass with a leafy edge, and SHALL face out from their clump's centre, so each clump is lit like a ball.
+
+#### Scenario: Cards stay in their clump
+- **WHEN** any broadleaf tree is built at Detail 2 to 5
+- **THEN** every leaf and blossom card's centre lies within 1.2 clump radii of its own clump's centre
+
+#### Scenario: Leafy edge
+- **WHEN** any broadleaf tree is built at Detail 3
+- **THEN** at least 70% of its leaf cards lie in the outer half of their clump's radius
+
+#### Scenario: Lit like a ball
+- **WHEN** any broadleaf tree is built at Detail 3
+- **THEN** at least 90% of its leaf cards have normals pointing away from their own clump's centre
+
+### Requirement: Each species has its own crown shape
+From level 2, the leaf cards of each broadleaf species SHALL fill a crown of that species' shape: Phượng a wide, flat-topped umbrella; Đa a broad dome; Bằng lăng an upright oval; Mai a small, open crown; Đào a spreading vase.
+
+#### Scenario: Width over height
+- **WHEN** each broadleaf species is built at Detail 3, variants 0 to 3, and the width and height of its leaf cards' extent are averaged
+- **THEN** width over height is at least 2.0 for Phượng, at least 1.5 for Đa, at most 1.0 for Bằng lăng, and between 1.0 and 1.6 for Mai and Đào
+
+#### Scenario: Flat top
+- **WHEN** a Phượng is built at Detail 3
+- **THEN** the leaf cards in the top 20% of its crown's height span at least 60% of its crown's width
+
+#### Scenario: Vase
+- **WHEN** a Đào is built at Detail 3
+- **THEN** its crown is wider in the upper half of its height than in the lower half
+
+#### Scenario: Open Mai
+- **WHEN** the five broadleaf species are built at Detail 3
+- **THEN** Mai's clumps are the smallest of the five
+
+### Requirement: Each species has its own leaf
+From level 2, each broadleaf species' leaf cards SHALL show a sprig of that species' own leaf, and no two species SHALL share a leaf shape. Phượng's leaf is twice divided into tiny leaflets; Mai's is oval with a finely toothed edge; Đào's is long, narrow and pointed; Bằng lăng's is large and oblong; Đa's is a thick oval ending in a short point.
+
+#### Scenario: Shapes differ
+- **WHEN** the five broadleaf species are built at Detail 2 and at Detail 5
+- **THEN** each species' leaf cards all use one shape, and no two species use the same one
+
+#### Scenario: Leaf outlines
+- **WHEN** the five species' leaves are drawn
+- **THEN** Phượng's sprig has at least 80 leaflets; Mai's leaf is 1.8 to 2.6 times as long as wide, with at least 12 teeth on each side; Đào's is at least 4 times as long as wide; Bằng lăng's is 2 to 2.8 times as long as wide and the largest of the five relative to its card; Đa's is 1.4 to 2 times as long as wide and narrows to a point over its last tenth
+
+### Requirement: Tree shapes approved
+The new crowns and leaves SHALL be approved by the user on the gallery and on a garden of all five broadleaf species, at the default level and at level 5, before this change is complete. This is checked by review, not by an automated test.
+
+#### Scenario: Review
+- **GIVEN** screenshots of the gallery and of a garden with each broadleaf species, at the default level and at level 5, wide and close up
+- **WHEN** the user compares them with the approved mockup
+- **THEN** the user approves each species' crown and leaf
