@@ -38,6 +38,10 @@ Items SHALL be laid out on a grid grouped by kind (grounds, plants, trees, decor
 - **WHEN** the gallery lays out all eight trees
 - **THEN** they fill as many tree rows as they need, every tree lies inside the ground, and the trees stay in brush-list order reading row by row
 
+#### Scenario: Nineteen trees
+- **WHEN** the gallery lays out all nineteen trees, the eight timer trees and the eleven garden trees
+- **THEN** they fill as many tree rows as they need, every tree lies inside the ground, and the trees stay in brush-list order reading row by row
+
 ### Requirement: Labels
 Each item SHALL carry a visible label with its brush name, kept next to its model as the camera moves. Labels SHALL be readable by assistive technology as a list of the shown brushes.
 
