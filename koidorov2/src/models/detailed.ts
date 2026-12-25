@@ -929,78 +929,212 @@ export function bamboo(detail: number, variant: number): BufferGeometry {
   return sink.geometry()
 }
 
-// Thông: a tapering trunk with tiers of down-angled branches that shorten toward the top,
-// each covered in narrow needle cards.
-export function pine(detail: number, variant: number): BufferGeometry {
-  const rand = mulberry32(3000 + variant * 53 + detail)
+// A pine: a straight trunk with whorls of limbs, each limb carrying flat shelves of needle twigs.
+type ConiferStyle = {
+  height: Span
+  trunkRadius: number
+  bark: string
+  barkTop?: string // bark blends to this from 30% to 60% of the height
+  crown: Span // share of the height where the lowest whorl leaves the trunk
+  tiers: Levels<number>
+  perTier: Span
+  profile: 'cone' | 'round' // how a whorl's reach changes up the crown
+  reach: number // metres: the longest limb
+  lift: Span // radians a limb climbs, lower whorls taking the lower end
+  crook: number // how far a limb's middle joint strays
+  pad: Span // metres: the radius of a needle shelf
+  padFlat: number // a shelf's dome height over its radius
+  split: boolean // long limbs fork into two shelves at different heights
+  cards: Levels<number> // needle cards per shelf, before scaling for its size
+  greens: string[]
+  leader: boolean // the trunk runs on above the top whorl as a spire
+  seed: number
+}
+
+// Thông: a full cone of layered shelves down to a third of the height.
+export const THONG: ConiferStyle = {
+  height: [4.5, 4.8],
+  trunkRadius: 0.15,
+  bark: '#55443a',
+  crown: [0.28, 0.34],
+  tiers: [0, 6, 8, 9, 10],
+  perTier: [3, 5],
+  profile: 'cone',
+  reach: 1.25,
+  lift: [0.0, 0.3],
+  crook: 0.12,
+  pad: [0.34, 0.46],
+  padFlat: 0.35,
+  split: false,
+  cards: [0, 10, 16, 20, 24],
+  greens: ['#3f6a3a', '#4a7544', '#365f33', '#52804a'],
+  leader: true,
+  seed: 8000,
+}
+
+// Scots pine: a younger tree, a rounded, uneven crown over the orange upper trunk.
+export const SCOTS_PINE: ConiferStyle = {
+  height: [4.7, 5.0],
+  trunkRadius: 0.15,
+  bark: '#5a4636',
+  barkTop: '#c0703a',
+  crown: [0.45, 0.5],
+  tiers: [0, 5, 6, 7, 8],
+  perTier: [2, 4],
+  profile: 'round',
+  reach: 1.15,
+  lift: [0.2, 0.5],
+  crook: 0.3,
+  pad: [0.38, 0.5],
+  padFlat: 0.4,
+  split: true,
+  cards: [0, 11, 16, 20, 24],
+  greens: ['#3d6650', '#476f56', '#365c48', '#507a5c'],
+  leader: false,
+  seed: 8300,
+}
+
+// A pine's height and the line of its trunk, read first from its random stream.
+export function coniferTrunk(style: ConiferStyle, detail: number, variant: number) {
+  const rand = mulberry32(style.seed + variant * 59 + detail)
+  const height = pick(rand, style.height)
+  const lean = new Vector3((rand() - 0.5) * 0.06, 1, (rand() - 0.5) * 0.06)
+  return { rand, height, axis: (y: number) => new Vector3(lean.x * y, y, lean.z * y) }
+}
+
+export function conifer(style: ConiferStyle, detail: number, variant: number): BufferGeometry {
+  const { rand, height: H, axis } = coniferTrunk(style, detail, variant)
+  // Bark is raw and streaked, like a broadleaf's, from its own stream so it never reshapes the tree.
+  const streak = mulberry32(style.seed + 500 + variant * 59 + detail)
   const sink = new Sink()
   const sides = at(detail, LIMB_SIDES)
-  const bark = new Color('#55443a')
-  const height = 4.4 + rand() * 0.5
-  const lean = new Vector3((rand() - 0.5) * 0.1, 0, (rand() - 0.5) * 0.1)
-  const axis = (y: number) => new Vector3(lean.x * y, y, lean.z * y)
-  const pieces = 6
+  const low = new Color(style.bark)
+  const high = new Color(style.barkTop ?? style.bark)
+  const barkAt = (y: number) =>
+    low.clone().lerp(high, Math.min(1, Math.max(0, (y / H - 0.3) / 0.3)))
+  const top = style.leader ? H : H * 0.93
+  const pieces = 10
+  const R = (y: number) => style.trunkRadius * (1 - (y / H) * 0.8)
   for (let k = 0; k < pieces; k++) {
-    const [y0, y1] = [(height * k) / pieces, (height * (k + 1)) / pieces]
-    const r = (y: number) => 0.15 * (1 - (y / height) * 0.85)
-    limb(sink, axis(y0 + 0.02), axis(y1), r(y0), r(y1), sides, bark, detail >= GROOVES_FROM)
+    const [y0, y1] = [(top * k) / pieces, (top * (k + 1)) / pieces]
+    limb(
+      sink,
+      axis(y0 + 0.02),
+      axis(y1),
+      R(y0),
+      R(y1),
+      sides,
+      barkAt(y0),
+      detail >= GROOVES_FROM,
+      streak,
+    )
   }
-  const tiers = at(detail, [0, 5, 7, 9, 11])
-  const perTier = at(detail, [0, 6, 7, 8, 9])
-  const needles = at(detail, [0, 8, 10, 12, 14])
-  const greens = ['#3f6a3a', '#4a7544', '#365f33', '#52804a']
-  const lowest = 0.9
-  for (let t = 0; t < tiers; t++) {
-    const y = lowest + ((height - 0.5 - lowest) * t) / tiers
-    const up = (y - lowest) / (height - lowest)
-    const length = 0.15 + 0.85 * (1 - up) ** 0.9
-    const az0 = rand() * Math.PI * 2
-    for (let b = 0; b < perTier; b++) {
-      const az = az0 + (b / perTier) * Math.PI * 2 + (rand() - 0.5) * 0.4
-      const dir = new Vector3(Math.cos(az), -0.25 - rand() * 0.1, Math.sin(az)).normalize()
-      const from = axis(y)
-      const to = from.clone().addScaledVector(dir, length * (0.85 + rand() * 0.3))
-      limb(sink, from, to, 0.03, 0.012, sides, bark)
-      const out = new Vector3(Math.cos(az), 0.35, Math.sin(az)).normalize()
-      for (let n = 0; n < needles; n++) {
-        const p = from.clone().lerp(to, 0.25 + (0.75 * (n + rand())) / needles)
-        const cardUp = dir
-          .clone()
-          .addScaledVector(randomUnit(rand), 0.5)
-          .add(new Vector3(0, 0.25, 0))
-          .normalize()
-        const side = new Vector3().crossVectors(cardUp, randomUnit(rand)).normalize()
-        const s = 0.5 * (0.8 + rand() * 0.4) * (0.7 + 0.3 * (1 - up))
-        const lit = 0.75 + 0.35 * up
-        const color = shade(greens[Math.floor(rand() * greens.length)], lit * (0.9 + rand() * 0.2))
-        sink.card({
-          at: p,
-          up: cardUp,
-          side,
-          width: s * 0.8,
-          height: s,
-          shape: 'narrow',
-          color,
-          normal: out,
-        })
-      }
+  // Root flare, smaller than a broadleaf's.
+  const flare = at(detail, ROOTS)
+  for (let k = 0; k < flare; k++) {
+    const az = (k / flare) * Math.PI * 2 + rand() * 0.4
+    const to = new Vector3(Math.cos(az), 0, Math.sin(az))
+      .multiplyScalar(style.trunkRadius * (1.6 + rand() * 0.8))
+      .setY(0.05)
+    const foot = new Vector3(0, 1.6 * style.trunkRadius, 0)
+    limb(sink, foot, to, 0.6 * style.trunkRadius, 0.022, sides, low, false, streak)
+  }
+
+  // A shelf: needle cards lying almost flat in a low dome, all pointing out from its centre, in an
+  // ellipse `length` metres longer along `toward` than across, with cards scaled for its area.
+  const pad = (centre: Vector3, radius: number, toward: Vector3, light: number, length = 0) => {
+    const n = Math.round(at(detail, style.cards) * (1 + length / radius) * 1.6)
+    const across = new Vector3(-toward.z, 0, toward.x).normalize()
+    const along = toward.clone().setY(0).normalize()
+    for (let i = 0; i < n; i++) {
+      const phi = rand() * Math.PI * 2
+      const q = Math.sqrt(rand())
+      const dome = style.padFlat * radius * (1 - q) * (0.4 + 0.6 * rand())
+      const radial = new Vector3(Math.cos(phi), 0, Math.sin(phi))
+      const p = centre
+        .clone()
+        .addScaledVector(along, Math.cos(phi) * q * (radius + length / 2))
+        .addScaledVector(across, Math.sin(phi) * q * radius)
+        .add(new Vector3(0, dome - 0.04, 0))
+      const up = radial
+        .clone()
+        .lerp(toward, 0.35)
+        .setY(0.28 + rand() * 0.2)
+        .normalize()
+      const side = new Vector3().crossVectors(up, UP).normalize()
+      const normal = new Vector3().crossVectors(side, up).normalize()
+      if (normal.y < 0) normal.negate()
+      const s = 0.36 + rand() * 0.14
+      const lit = light * (0.78 + 0.32 * (dome / (style.padFlat * radius + 1e-6)))
+      const green = style.greens[Math.floor(rand() * style.greens.length)]
+      sink.card({
+        at: p.addScaledVector(up, -s * 0.25),
+        up,
+        side,
+        width: s * 0.75,
+        height: s,
+        shape: 'needles',
+        color: shade(green, lit * (0.92 + rand() * 0.16)),
+        normal,
+      })
     }
   }
-  // The leader: a tuft of needles standing up from the very top.
-  for (let n = 0; n < needles; n++) {
-    const cardUp = UP.clone().addScaledVector(randomUnit(rand), 0.4).normalize()
-    const side = new Vector3().crossVectors(cardUp, randomUnit(rand)).normalize()
-    sink.card({
-      at: axis(height - 0.5),
-      up: cardUp,
-      side,
-      width: 0.18,
-      height: 0.4,
-      shape: 'narrow',
-      color: shade(greens[n % greens.length], 1.05),
-      normal: cardUp,
-    })
+
+  const tiers = at(detail, style.tiers)
+  const y0 = H * pick(rand, style.crown)
+  const span = top - 0.25 - y0
+  const az0 = rand() * Math.PI * 2
+  for (let t = 0; t < tiers; t++) {
+    const u = tiers === 1 ? 0 : t / (tiers - 1)
+    const yt = y0 + span * u + (rand() - 0.5) * (span / tiers) * 0.6
+    const size =
+      style.profile === 'cone' ? 0.22 + 0.78 * (1 - u) ** 0.9 : Math.sin(Math.PI * (0.2 + 0.65 * u))
+    const count = Math.round(pick(rand, style.perTier))
+    for (let b = 0; b < count; b++) {
+      // A whorl can lose a limb, so tiers never look stamped out.
+      if (rand() < 0.15) continue
+      const az = az0 + t * 2.4 + (b / count) * Math.PI * 2 + (rand() - 0.5) * 0.7
+      const out = new Vector3(Math.cos(az), 0, Math.sin(az))
+      const lift = style.lift[0] + (style.lift[1] - style.lift[0]) * (u * 0.6 + rand() * 0.4)
+      const len = style.reach * size * (0.8 + rand() * 0.4)
+      const dir = out.clone().multiplyScalar(Math.cos(lift)).setY(Math.sin(lift))
+      const from = axis(yt)
+      const stray = new Vector3(
+        (rand() - 0.5) * 2,
+        rand() - 0.5,
+        (rand() - 0.5) * 2,
+      ).multiplyScalar(style.crook * len * 0.4)
+      const mid = from
+        .clone()
+        .addScaledVector(dir, len * 0.5)
+        .add(stray)
+      // The outer half levels off, so shelves sit flat.
+      const level = out
+        .clone()
+        .setY(Math.sin(lift) * 0.3)
+        .normalize()
+      const end = mid.clone().addScaledVector(level, len * 0.5)
+      const r = Math.max(0.02, R(yt) * 0.45)
+      limb(sink, from, mid, r, r * 0.75, sides, barkAt(yt), false, streak)
+      limb(sink, mid, end, r * 0.75, r * 0.45, sides, barkAt(yt), false, streak)
+      const light = 0.85 + 0.3 * u
+      const radius = pick(rand, style.pad) * (0.7 + 0.3 * size)
+      const length = len * 0.45
+      if (style.split && detail >= 3 && len > 0.6) {
+        const across = new Vector3(-out.z, 0, out.x)
+        for (const s of [-1, 1]) {
+          const c = end
+            .clone()
+            .addScaledVector(across, s * radius * 0.7)
+            .add(new Vector3(0, s * 0.1 * rand(), 0))
+          limb(sink, mid, c, r * 0.6, r * 0.3, sides, barkAt(yt), false, streak)
+          const toward = c.clone().sub(mid).normalize()
+          pad(mid.clone().lerp(c, 0.6), radius * 0.85, toward, light, length * 0.8)
+        }
+      } else pad(mid.clone().lerp(end, 0.55), radius, out, light, length)
+    }
   }
+  if (style.leader) pad(axis(H - 0.15), 0.22, new Vector3(1, 0, 0), 1.15)
   return sink.geometry()
 }
 

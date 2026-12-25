@@ -32,7 +32,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
   - at Detail 5, white flower cards on Snowy mespilus and Rowan, and pink ones on Crab apple.
 
   (Garden broadleaf trees grow clump crowns: Clumps, On twigs, Trunk forms, Trunk forms vary; Garden tree leaves, bark and flowers: Bark, Flowers)
-- [ ] 3.3 Add `conifer()` with Thông's and Scots pine's styles (design §5), route `thong` to it, and delete `pine()`. Rewrite Thông's tests that describe the old shape (its `narrow` leaf, its leaf-count snapshot) to the new spec. Verify in `models/models.test.ts`, at Detail 2–5, variants 0–3, for Thông and Scots pine:
+- [x] 3.3 Add `conifer()` with Thông's and Scots pine's styles (design §5), route `thong` to it, and delete `pine()`. Rewrite Thông's tests that describe the old shape (its `narrow` leaf, its leaf-count snapshot) to the new spec. Verify in `models/models.test.ts`, at Detail 2–5, variants 0–3, for Thông and Scots pine:
   - the trunk top is within 0.2 m of straight above its foot;
   - no needle card lies below 20% of Thông's height or 40% of Scots pine's;
   - each shelf from `pad()` rises less than 0.4 times its spread;

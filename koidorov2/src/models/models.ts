@@ -17,7 +17,18 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Species } from '@/pomo/session'
 import { paint } from '../palette'
 import { mulberry32 } from '../random'
-import { at, bamboo as bambooClump, PLANTS, palm, pine, Sink, TREE_STYLES, tree } from './detailed'
+import {
+  at,
+  bamboo as bambooClump,
+  conifer,
+  PLANTS,
+  palm,
+  SCOTS_PINE,
+  Sink,
+  THONG,
+  TREE_STYLES,
+  tree,
+} from './detailed'
 
 type Part = { geometry: BufferGeometry; color: string }
 type Place = {
@@ -498,7 +509,7 @@ export const FOOTPRINT: Record<string, { radius: number; height: number }> = {
   tre: { radius: 2.7, height: 5 },
   banglang: { radius: 2.5, height: 4.5 },
   da: { radius: 3.5, height: 5.2 },
-  thong: { radius: 1.8, height: 5.5 },
+  thong: { radius: 2.4, height: 5.5 },
   dua: { radius: 2.8, height: 5.6 },
   rocks: { radius: 0.8, height: 0.6 },
   fern: { radius: 0.55, height: 0.4 },
@@ -524,7 +535,8 @@ export function model(id: string, detail = 1, variant = 0): BufferGeometry {
   if (detail === 1) return build(BUILDERS[id](1))
   if (id in TREE_STYLES) return tree(TREE_STYLES[id as keyof typeof TREE_STYLES], detail, variant)
   if (id === 'tre') return bambooClump(detail, variant)
-  if (id === 'thong') return pine(detail, variant)
+  if (id === 'thong') return conifer(THONG, detail, variant)
+  if (id === 'scotspine') return conifer(SCOTS_PINE, detail, variant)
   if (id === 'dua') return palm(detail, variant)
   if (id in PLANTS) return PLANTS[id](detail)
   const sink = new Sink()

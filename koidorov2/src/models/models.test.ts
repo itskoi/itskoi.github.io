@@ -6,11 +6,14 @@ import {
   bambooCanes,
   branches,
   type Clump,
+  coniferTrunk,
   crownClumps,
   fieldSpray,
   palmTrunk,
+  SCOTS_PINE,
   Sink,
   stems,
+  THONG,
   TREE_STYLES,
   TWIGS,
   tree,
@@ -110,8 +113,8 @@ describe('models', () => {
     LEVELS.flatMap((d) => [0, 1, 2, 3].map((stage) => [s, stage, d] as const)),
   )
 
-  // From level 2 broadleaf trees take raw jx3d colours, leaves and bark alike.
-  const broadleaf = (id: string) => id in TREE_STYLES
+  // From level 2 broadleaf trees take raw jx3d colours, leaves and bark alike; pines' bark too.
+  const broadleaf = (id: string) => id in TREE_STYLES || id === 'thong' || id === 'scotspine'
   const bandModels = everyModel.filter(([id, d]) => d === 1 || !broadleaf(id))
   const bandStages = everyTreeStage.filter(([s, stage, d]) => d === 1 || stage < 2 || !broadleaf(s))
 
@@ -200,7 +203,7 @@ describe('models', () => {
     ['tre', ['bamboo']],
     ['banglang', ['oblong', 'blossom']],
     ['da', ['ficus']],
-    ['thong', ['narrow']],
+    ['thong', ['needles']],
     ['dua', ['palmlet']],
   ])('%s at level 5 shows %j', (id, shapes) => {
     const used = shapesUsed(id, 5)
@@ -379,19 +382,6 @@ describe('models', () => {
       (v) => v.y < 1 && Math.hypot(v.p.x, v.p.z) > 1.5,
     )
     expect(roots.length).toBeGreaterThan(0)
-  })
-
-  it('draws Thông as a narrow cone, widest low down', () => {
-    const pos = model('thong', 4).getAttribute('position')
-    const top = new Box3().setFromBufferAttribute(pos as never).max.y
-    const bands = Array.from({ length: 20 }, () => 0)
-    for (let i = 0; i < pos.count; i++) {
-      const b = Math.min(19, Math.floor((pos.getY(i) / top) * 20))
-      bands[b] = Math.max(bands[b], Math.hypot(pos.getX(i), pos.getZ(i)))
-    }
-    const widest = bands.indexOf(Math.max(...bands))
-    expect(widest).toBeLessThan(10)
-    expect(bands[17]).toBeLessThan(bands[widest] / 2)
   })
 
   it('curves the Dừa trunk and droops its fronds', () => {
@@ -611,6 +601,26 @@ describe('broadleaf trees', () => {
     return { bark, cards }
   }
   const centred = (c: Card) => !!c.shape && CENTRED.includes(c.shape)
+  // A geometry's pieces in order: 'bark' for each bark triangle, a card's base for each card.
+  function walk(g: BufferGeometry) {
+    const [pos, uvs] = ['position', 'uv'].map((a) => g.getAttribute(a))
+    const seq: ('bark' | Vector3)[] = []
+    for (let i = 0; i < pos.count; ) {
+      if (uvs.getX(i) === w.u0 && uvs.getY(i) === w.v0) {
+        seq.push('bark')
+        i += 3
+        continue
+      }
+      seq.push(
+        new Vector3()
+          .fromBufferAttribute(pos, i)
+          .add(new Vector3().fromBufferAttribute(pos, i + 1))
+          .multiplyScalar(0.5),
+      )
+      i += 6
+    }
+    return seq
+  }
   const leaves = (cards: Card[]) => cards.filter((c) => !centred(c))
 
   // tree() grows its clumps from their own random stream, after the branches.
@@ -984,6 +994,88 @@ describe('broadleaf trees', () => {
       expect(near(c.base)).toBe(true)
       expect(hsl(c.foot).l).toBeLessThan(hsl(c.tip).l)
     }
+  })
+
+  describe('pines', () => {
+    const PINES = { thong: THONG, scotspine: SCOTS_PINE }
+    const both = (Object.keys(PINES) as (keyof typeof PINES)[]).flatMap((id) =>
+      [2, 3, 4, 5].flatMap((d) => [0, 1, 2, 3].map((v) => [id, d, v] as const)),
+    )
+    const needleCards = (g: BufferGeometry) => parts(g).cards.filter((c) => c.shape === 'needles')
+    const topOf = (g: BufferGeometry) =>
+      new Box3().setFromBufferAttribute(g.getAttribute('position') as never).max.y
+    const out = (p: Vector3) => Math.hypot(p.x, p.z)
+    // How far a band of needles, by share of the tree's height, reaches from the trunk.
+    const reach = (g: BufferGeometry, from: number, to: number) => {
+      const top = topOf(g)
+      return Math.max(
+        0,
+        ...needleCards(g)
+          .flatMap((c) => c.corners)
+          .filter((p) => p.y >= from * top && p.y < to * top)
+          .map(out),
+      )
+    }
+
+    it.each(both)('stands a %s on a straight trunk (level %i, shape %i)', (id, d, v) => {
+      const { height, axis } = coniferTrunk(PINES[id], d, v)
+      expect(out(axis(height))).toBeLessThan(0.2)
+    })
+
+    it.each(both)('keeps the lower trunk of a %s bare (level %i, shape %i)', (id, d, v) => {
+      const g = model(id, d, v)
+      const low = Math.min(...needleCards(g).flatMap((c) => c.corners.map((p) => p.y)))
+      expect(low / topOf(g)).toBeGreaterThanOrEqual(id === 'thong' ? 0.2 : 0.4)
+    })
+
+    it.each(both)('lays %s needles in flat shelves (level %i, shape %i)', (id, d, v) => {
+      // A shelf's cards come in one run between pieces of bark; the top run also holds the leader's.
+      const runs: Vector3[][] = [[]]
+      for (const c of walk(model(id, d, v)))
+        if (c === 'bark') runs.push([])
+        else runs[runs.length - 1].push(c)
+      const shelves = runs.filter((r) => r.length > 0).slice(0, -1)
+      expect(shelves.length).toBeGreaterThan(3)
+      for (const bases of shelves) {
+        const ys = bases.map((b) => b.y)
+        const spread = Math.max(
+          ...bases.flatMap((a) => bases.map((b) => Math.hypot(a.x - b.x, a.z - b.z))),
+        )
+        expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.4 * spread)
+      }
+    })
+
+    it.each([2, 3, 4, 5])('grows Thông as a cone at level %i', (d) => {
+      for (const v of [0, 1, 2, 3]) {
+        const g = model('thong', d, v)
+        const [lower, upper, top] = [reach(g, 0, 0.5), reach(g, 0.5, 0.75), reach(g, 0.75, 1.01)]
+        expect(lower).toBeGreaterThan(upper)
+        expect(top).toBeLessThanOrEqual(0.85 * lower)
+      }
+    })
+
+    it.each([2, 3, 4, 5])('rounds the Scots pine crown at level %i', (d) => {
+      for (const v of [0, 1, 2, 3]) {
+        const g = model('scotspine', d, v)
+        expect(reach(g, 0.75, 1.01)).toBeGreaterThanOrEqual(0.8 * reach(g, 0, 1.01))
+      }
+    })
+
+    it('turns the Scots pine trunk orange high up', () => {
+      const g = model('scotspine', 3)
+      const top = topOf(g)
+      const [pos, col, uvs] = ['position', 'color', 'uv'].map((a) => g.getAttribute(a))
+      const [high, low]: { h: number; l: number }[][] = [[], []]
+      for (let i = 0; i < pos.count; i++) {
+        if (uvs.getX(i) !== w.u0 || uvs.getY(i) !== w.v0) continue
+        const c = hsl(new Color(col.getX(i), col.getY(i), col.getZ(i)))
+        if (pos.getY(i) > 0.6 * top) high.push(c)
+        if (pos.getY(i) < 0.3 * top) low.push(c)
+      }
+      const orange = high.filter((c) => c.h * 360 >= 15 && c.h * 360 <= 35)
+      expect(orange.length).toBeGreaterThan(high.length / 2)
+      expect(mean(low.map((c) => c.l))).toBeLessThan(mean(high.map((c) => c.l)))
+    })
   })
 
   describe('garden trees', () => {

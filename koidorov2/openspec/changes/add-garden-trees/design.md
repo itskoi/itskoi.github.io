@@ -92,7 +92,7 @@ Each is a pure sprig layout drawn through `outline()`, as in `tree-shapes`:
 
 `conifer(style, detail, variant)` builds both pines:
 
-- **Trunk.** Straight, in 10 pieces, with small root flares and, for Thông, a leader at the top. Bark colour blends to `barkTop` up the trunk.
+- **Trunk.** Straight, in 10 pieces, with small root flares and, for Thông, a leader at the top. Bark colour blends to `barkTop` up the trunk. Bark is drawn raw and streaked, like a broadleaf's, from its own random stream.
 - **Limbs.** Whorls (tiers) of limbs from `crown` share of the height up. Each limb runs out to a midpoint, with a crook, then levels out to its end; each may be skipped (15% chance) so whorls look uneven. A size profile sets each tier's reach: `cone` (Thông) or `round` (Scots pine).
 - **Shelves.** Over the outer part of each limb, `pad()` lays an elliptical shelf of `needles` cards, almost flat in a low dome. With `split`, long limbs get two shelves at different heights. Card count per shelf scales with the shelf's size.
 
@@ -101,7 +101,7 @@ Each is a pure sprig layout drawn through `outline()`, as in `tree-shapes`:
 | Thông (`THONG`) | 4.5–4.8 | 0.28–0.34 | `[0, 6, 8, 9, 10]` | 3–5 | cone | 1.25 | 0–0.3 | 0.12 | 0.34–0.46 | 0.35 | no | `[0, 10, 16, 20, 24]` | yes | Thông's today |
 | Scots pine (`SCOTS_PINE`) | 4.7–5.0 | 0.45–0.5 | `[0, 5, 6, 7, 8]` | 2–4 | round | 1.15 | 0.2–0.5 | 0.3 | 0.38–0.5 | 0.4 | yes | `[0, 11, 16, 20, 24]` | no | `#5a4636` → `#c0703a` |
 
-`pine()` and its style are deleted. Thông's level-1 draft and its footprint stay; its height falls within today's footprint.
+`pine()` and its style are deleted. Thông's level-1 draft stays; its footprint radius grows from 1.8 m to 2.4 m, since its lowest shelves reach about 2.3 m out at Detail 5.
 
 *Alternatives considered (both rejected by the user in the mockup):* `pine()` with a style, which gave ladder-like tiers; and needle clumps on the broadleaf `tree()` frame, which gave fuzzy balls.
 
@@ -144,7 +144,7 @@ Nineteen trees wrap into more tree rows. The floor is 32 m; the trees' footprint
 - **[The gallery overflows its floor.]** → The layout test fails first; tighten `GAP` or give the gallery a bigger floor.
 - **[Trunk settings change `tree()` for every broadleaf.]** → Stems use their own random stream and `straight` scales existing draws, so without the new settings `tree()` takes exactly today's path. A byte-identical hash test of the five timer broadleaf trees guards it.
 - **[Sharing `palm()` disturbs Dừa.]** → Defaults reproduce today's values with no new random draws; Dừa's hash test catches drift.
-- **[Thông changes.]** → Wanted by the user. Its tests that describe the old shape (leaf shape `narrow`, per-level card counts in the leaf snapshot) are rewritten to the new spec; its level-1 draft and footprint stay.
+- **[Thông changes.]** → Wanted by the user. Its tests that describe the old shape (leaf shape `narrow`, the narrow-cone check) are rewritten to the new spec; its level-1 draft stays and its footprint widens to 2.4 m.
 - **[Persian ironwood is wide.]** → About 4.5 m across at Detail 5 in the spike; its footprint is set from measurement, and the gallery test decides if it fits.
 - **[Draw cost.]** → A garden full of the new trees costs about the same as one of timer trees. Leaf texture memory grows from 4 MB to 6 MB.
 - **[Close unlocks.]** → Milestones are two sessions apart, as most are today; the unlock dialog already names several at once.
