@@ -1,0 +1,118 @@
+## ADDED Requirements
+
+### Requirement: Botanical palette
+Every colour the garden draws with (models, grounds, per-item tints, swatches) SHALL keep the lightness it was authored with, clamped to between 20% and 92% HSL lightness, measured before lighting. From level 2, the grass sprays, the Grass ground under them, tree leaf and blossom cards, and broadleaf bark stay exempt as before: they follow the jx3d colours and dark-bark requirements.
+
+#### Scenario: Authored colour kept
+- **WHEN** a colour authored at 30% HSL lightness, such as a dark green, is drawn
+- **THEN** it is drawn at 30% lightness, not lifted
+
+#### Scenario: Extremes clamped
+- **WHEN** a colour authored darker than 20% or lighter than 92% HSL lightness is drawn
+- **THEN** it is drawn at 20% or 92% respectively, with its hue kept
+
+#### Scenario: Every model
+- **WHEN** any model is built at any level from 1 to 5
+- **THEN** every vertex colour has HSL lightness between 20% and 92%, except the exempt parts from level 2
+
+#### Scenario: Open soil reads light
+- **WHEN** open Soil is drawn at Detail 3 or higher
+- **THEN** its colour has at least 55% HSL lightness and is still brown
+
+### Requirement: Paper backdrop
+Behind the garden, the scene SHALL show warm paper (`#f5f1e7`) in place of a sky, and distant parts of the scene SHALL fade into that same paper. The growing tree beside the timer SHALL stand on the same paper.
+
+#### Scenario: Background
+- **WHEN** the garden is drawn with nothing in front of the camera's upper edge
+- **THEN** the background pixels are paper `#f5f1e7`
+
+#### Scenario: Timer tree
+- **WHEN** a Work session is running
+- **THEN** the growing tree's background is paper `#f5f1e7`
+
+### Requirement: Grid on the paper
+A faint grid of lines, a little darker than the paper, SHALL lie on the paper around the garden and fade into the paper with distance.
+
+#### Scenario: Grid outside the garden
+- **WHEN** the camera is zoomed out so that paper shows beside the garden
+- **THEN** grid lines are visible on the paper there, darker than the paper by no more than 15% brightness
+
+#### Scenario: Grid fades
+- **WHEN** a grid line runs away from the camera
+- **THEN** it is fainter far from the garden than near it
+
+### Requirement: Thin soil slab
+The garden SHALL sit on a slab no thicker than 0.25 m, coloured soil-tan, so it reads as a model on a table.
+
+#### Scenario: Slab edge
+- **WHEN** the garden is viewed from the side
+- **THEN** the slab under the ground is at most 0.25 m tall and brown
+
+## REMOVED Requirements
+
+### Requirement: Pastel palette
+**Reason**: The user chose dreamscape.garden's look, which needs real darks; a 45% floor rules them out.
+**Migration**: Replaced by "Botanical palette". Colours keep their authored lightness within 20–92%; the level-2 exemptions carry over unchanged.
+
+## MODIFIED Requirements
+
+### Requirement: Colourful, hue kept
+The palette SHALL keep each colour's hue within 10 degrees and SHALL NOT change its HSL saturation. Greys SHALL stay near-grey.
+
+#### Scenario: Species stay recognisable
+- **WHEN** the garden is drawn
+- **THEN** Phượng blooms are still orange-red, Mai yellow, Đào pink, Allium purple, Water blue and Grass green
+
+#### Scenario: Saturation kept
+- **WHEN** any authored colour is drawn
+- **THEN** its HSL saturation is the same as authored
+
+### Requirement: Soft light
+The garden SHALL be lit by a white ambient light and a white sun, at every Detail level, with the ambient light no stronger than the sun so that rounded forms show their shape. Where shadows are drawn (level 4 and up), a shadowed ground spot SHALL be between 60% and 80% as bright as the same spot in sun, at every Light setting.
+
+#### Scenario: Shadow beside a tree
+- **GIVEN** a Mai on soil at Detail 4
+- **WHEN** the ground on its shadow side is compared with the same spot at Detail 3
+- **THEN** it is darker, but at least 60% as bright
+
+#### Scenario: Default is softer
+- **GIVEN** a fresh device
+- **WHEN** the garden is lit at the default Light
+- **THEN** the sun and the sky light are white, and the light bounced from below is paper-coloured
+
+### Requirement: Growing tree matches
+The growing tree beside the timer SHALL use the same palette, light and Light setting as the garden.
+
+#### Scenario: Timer tree
+- **WHEN** a Work session is running
+- **THEN** the growing tree's colours lie in the botanical band, with the same exemptions as the garden's trees
+
+#### Scenario: Light follows
+- **GIVEN** a Work session is running
+- **WHEN** the user moves Light
+- **THEN** the growing tree is relit at the new setting
+
+### Requirement: Look approval
+The paper-and-neutral-light look SHALL be approved by the user on the gallery and on a garden at the default level and at level 5, before this change is complete. This is checked by review, not by an automated test.
+
+#### Scenario: Review
+- **GIVEN** screenshots of the gallery and of a garden at the default level and at level 5
+- **WHEN** the user compares them with the approved mockup
+- **THEN** the user approves the look as paper, neutral light and authored colour
+
+### Requirement: Round bark
+From level 2, every tree trunk and branch SHALL be shaded as round wood: smooth shading around its girth, darker toward its base and on the underside of each limb, and from level 3 visible lengthwise bark grooves. Bark colours SHALL stay inside the botanical band, except broadleaf bark from level 2, which follows the dark-bark requirement. Level 1 trunks are unchanged.
+
+#### Scenario: Trunk at level 4
+- **GIVEN** a Phượng at Detail 4
+- **WHEN** its trunk's vertex colours are read
+- **THEN** they are not all one colour, the darkest sit nearer the ground than the lightest, and every one is brown with HSL lightness at most 92%
+
+#### Scenario: Smooth girth
+- **GIVEN** a tree at Detail 2
+- **WHEN** the normals of one limb ring are read
+- **THEN** neighbouring vertices around the ring share a smoothly turning normal rather than one flat normal per face
+
+#### Scenario: Level 1 unchanged
+- **WHEN** a tree is built at Detail 1
+- **THEN** its trunk is the same single-colour low-poly cylinder as before this change
