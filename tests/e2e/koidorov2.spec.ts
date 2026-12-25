@@ -436,6 +436,40 @@ test.describe('the gallery', () => {
     await expect(page.locator('.garden-view canvas')).toBeVisible()
   }
 
+  test('lays a faint grid on the paper that fades with distance', async ({ page }) => {
+    await openAt(page, '3')
+    const canvas = page.locator('.garden-view canvas')
+    const box = await canvas.boundingBox()
+    if (!box) throw new Error('no canvas')
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 400)
+    await page.waitForTimeout(800)
+    const png = (await canvas.screenshot()).toString('base64')
+    // Darkest brightness in a band of rows of the left strip, as a share of the paper's.
+    const darkest = await page.evaluate(async (png) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${png}`
+      await img.decode()
+      const c = document.createElement('canvas')
+      c.width = img.width
+      c.height = img.height
+      const ctx = c.getContext('2d') as CanvasRenderingContext2D
+      ctx.drawImage(img, 0, 0)
+      const paper = 0xf5 + 0xf1 + 0xe7
+      return [0.02, 0.3].map((top) => {
+        const y0 = Math.floor(img.height * top)
+        const d = ctx.getImageData(0, y0, Math.floor(img.width * 0.15), 20).data
+        let min = paper
+        for (let i = 0; i < d.length; i += 4) min = Math.min(min, d[i] + d[i + 1] + d[i + 2])
+        return min / paper
+      })
+    }, png)
+    const [far, near] = darkest
+    expect(near).toBeGreaterThanOrEqual(0.85)
+    expect(near).toBeLessThanOrEqual(0.98)
+    expect(far).toBeGreaterThan(near)
+  })
+
   test('shows every brush on a fresh device, even ones unlocked at 52 sessions', async ({
     page,
   }) => {

@@ -22,7 +22,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 4. Grid and slab
 
-- [ ] 4.1 Change the fog to `Fog(SKY, 60, 150)`, and add `GridHelper(240, 120, '#c9bfa8', '#d9d1bf')` at `y −0.22` (design §3). Verify in `../tests/e2e/koidorov2.spec.ts`: on the gallery zoomed fully out, the paper beside the garden has pixels darker than the paper by 2–15% brightness (grid lines). Along one line, a sample near the garden is darker than a sample at the canvas edge (Grid on the paper: Grid outside the garden, Grid fades)
+- [x] 4.1 Change the fog to `Fog(SKY, 60, 150)`, and add `GridHelper(240, 120, '#c9bfa8', '#d9d1bf')` at `y −0.22` (design §3). Verify in `../tests/e2e/koidorov2.spec.ts`: on the gallery zoomed fully out, the paper beside the garden has pixels darker than the paper by 2–15% brightness (grid lines). Along one line, a sample near the garden is darker than a sample at the canvas edge (Grid on the paper: Grid outside the garden, Grid fades)
 - [ ] 4.2 Export `SLAB = { height: 0.2, color: '#b89a72' }` from `scene/scene.ts`, and build the slab from it at `y = −(0.02 + height/2)` (design §4). Verify in a new `scene/slab.test.ts`: `SLAB.height ≤ 0.25`, `paint(SLAB.color)` has a hue of 20°–45°, and the slab's top sits 0.02 m under the ground plane (Thin soil slab: Slab edge)
 
 ## 5. Integration and approval

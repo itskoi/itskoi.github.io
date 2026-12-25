@@ -6,6 +6,7 @@ import {
   DirectionalLight,
   DoubleSide,
   Fog,
+  GridHelper,
   HemisphereLight,
   InstancedMesh,
   Line,
@@ -166,7 +167,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   renderer.shadowMap.autoUpdate = false
   const scene = new Scene()
   scene.background = new Color(SKY)
-  scene.fog = new Fog(SKY, 45, 90)
+  scene.fog = new Fog(SKY, 60, 150)
   const camera = new PerspectiveCamera(40, 1, 0.1, 200)
   camera.position.set(20, 18, 20)
   const hemi = new HemisphereLight(SKY_LIGHT, GROUND_LIGHT, HEMI_INTENSITY)
@@ -206,6 +207,10 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   )
   slab.position.y = -0.52 // its top sits under the ground plane, so they never fight for the same depth
   scene.add(slab)
+  // 2 m cells on the paper around the garden; fog fades the lines into the paper with distance.
+  const grid = new GridHelper(240, 120, '#c9bfa8', '#d9d1bf')
+  grid.position.y = -0.22
+  scene.add(grid)
 
   const time = { value: 0 }
   const leaves = leafTexture()
