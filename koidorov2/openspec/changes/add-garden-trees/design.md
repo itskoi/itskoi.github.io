@@ -13,13 +13,14 @@ See proposal.md for why. What the code does today:
 ## Goals / Non-Goals
 
 **Goals:**
-- Eleven garden trees built from the existing pipelines with new styles, plus one new builder for the two rosette trees.
-- The timer, its species list and saved timer data stay exactly as they are. The timer trees look exactly as they do now.
+- Eleven garden trees built from the existing pipelines with new styles, plus new builders for the pines and the two rosette trees.
+- Thông redrawn with the pines' builder, as the user asked in the mockup.
+- The timer, its species list and saved timer data stay exactly as they are. Every timer tree except Thông looks exactly as it does now.
 
 **Non-Goals:**
 - No autumn colours, seasons or fruit.
 - No growth stages or timer use for the new trees.
-- No change to the timer trees, grass, plants or decorations.
+- No change to the other timer trees, grass, plants or decorations.
 
 ## Decisions
 
@@ -33,14 +34,14 @@ See proposal.md for why. What the code does today:
 
 | id | name | `at` | height (m) | built by |
 |---|---|---|---|---|
-| `mespilus` | Snowy mespilus | 54 | 2.6 | `tree()`, 4 stems |
+| `mespilus` | Snowy mespilus | 54 | 2.6 | `tree()`, 4–6 stems |
 | `birch` | West Himalayan birch | 56 | 4.5 | `tree()` |
 | `paperbark` | Paperbark maple | 58 | 3.1 | `tree()` |
 | `crabapple` | Crab apple | 60 | 2.9 | `tree()` |
 | `katsura` | Katsura tree | 62 | 4.3 | `tree()` |
-| `ironwood` | Persian ironwood | 64 | 3.4 | `tree()`, 3 stems |
+| `ironwood` | Persian ironwood | 64 | 3.4 | `tree()`, 3–5 stems |
 | `rowan` | Rowan | 66 | 3.7 | `tree()` |
-| `scotspine` | Scots pine | 68 | 5.0 | `pine(style)` |
+| `scotspine` | Scots pine | 68 | 5.0 | `conifer(style)` |
 | `cabbage` | Cabbage tree | 70 | 4.0 | `rosette(style)` |
 | `datepalm` | Canary Island date palm | 72 | 4.6 | `palm(style)` |
 | `screwpine` | Screw pine | 74 | 3.3 | `rosette(style)` |
@@ -49,72 +50,92 @@ Heights keep the real trees' order of size, squeezed into 2.5–5 m. "Height" is
 
 ### 3. Broadleaf garden trees join `TREE_STYLES`
 
-The seven join `TREE_STYLES`, so every broadleaf test (clumps, twigs, roots, footprints, flutter, triangle growth) covers them with no new test code. Starting values, tuned in the mockup:
+The seven join `TREE_STYLES`, so every broadleaf test (clumps, twigs, roots, footprints, flutter, triangle growth) covers them with no new test code.
 
-| Species | `spread` | `start` | `rise` | `clump` | `squash` | `peak` | bark | leaf | bloom |
-|---|---|---|---|---|---|---|---|---|---|
-| Snowy mespilus | 0.9 | 0.35–0.45 | 0.3–0.5 | 0.22–0.3 | 0.9 | 0.5 | `#6b5a4c` | `oval` | `blossom`, white, 0.5 |
-| West Himalayan birch | 0.7 | 0.3–0.4 | 0.35–0.6 | 0.25–0.32 | 1.4 | 0.45 | `#ece8de`, dark streaks | `toothed` | none |
-| Paperbark maple | 1.0 | 0.35–0.45 | 0.25–0.45 | 0.32–0.42 | 0.8 | 0.45 | `#a5452a` | `trifoliate` | none |
-| Crab apple | 1.1 | 0.3–0.4 | 0.2–0.35 | 0.28–0.36 | 0.7 | 0.5 | `#5a4232` | `oval` | `blossom`, pink, 0.5 |
-| Katsura tree | 0.75 | 0.3–0.4 | 0.45–0.7 | 0.3–0.38 | 1.5 | 0.4 | `#5e5046` | `heart` | none |
-| Persian ironwood | 1.3 | 0.3–0.4 | 0.3–0.5 | 0.35–0.45 | 0.7 | 0.7 | `#6e6258` | `oblong` | none |
-| Rowan | 0.8 | 0.35–0.45 | 0.4–0.6 | 0.28–0.36 | 1.2 | 0.45 | `#6a625a` | `pinnate` | `floret`, white, 0.3 |
+**Trunk settings.** `TreeStyle` gains four optional settings, tuned in the mockup:
 
-- **Several stems.** `TreeStyle` gains optional `stems: Span` (default one). With `stems`, `tree()` grows that many thinner spines (radius ÷ √stems) from points 0.1–0.2 m apart, each leaning 0.15–0.3 rad outward, and shares the branches among them. Branches, clumps and twigs then work as now.
+- `stems: Span`: how many stems leave the ground (default one). Each stem gets the trunk radius ÷ √stems (× 1.25 when forked), the crown's spread × 0.8, and leans out by `tilt`.
+- `forkAt: Span`: with `stems`, the share of the height where one common trunk splits into the stems. Without it, the stems rise from the ground, 0.1–0.2 m apart, each with its own root flare.
+- `tilt: Span`: how far each stem leans out, in radians (default 0.15–0.3).
+- `straight: number`: scales the trunk's lean, bow and wobble (default 1). It multiplies the same random draws, so the draw sequence is unchanged.
+
+Stems draw from their own random stream (`mulberry32(7000 + variant·97 + detail)`), so a style without these settings takes exactly today's path and the five timer broadleaf trees come out byte-identical.
+
+`barkTop` (a second bark colour blended in up the trunk) also joins `TreeStyle`, for the pines' shared bark code.
+
+**Values from the mockup** (ranges are `[lo, hi]`; anything not listed keeps the default):
+
+| Species | height | trunk form | crown | leaf | bloom |
+|---|---|---|---|---|---|
+| Snowy mespilus | 2.2 | stems 4–6, tilt 0.25–0.45 | default | `oval` | white blossom |
+| West Himalayan birch | 4.3 | one trunk, straight 0.2 | spread 0.75, start 0.3–0.38, rise 0.06–0.16, clump 0.22–0.28, squash 1.6; bark `#ece8de` with dark streaks | `toothed` | none |
+| Paperbark maple | default | stems 2–4, forkAt 0.45–0.8, tilt 0.2–0.4 | peak 0.6; bark `#a5452a` | `trifoliate` | none |
+| Crab apple | 2.4 | stems 3–5, forkAt 0.6–0.9, tilt 0.5–0.75 | rise 0.08–0.2, squash 0.6 | `oval` | pink blossom |
+| Katsura tree | 4.0 | one trunk, straight 0.35 | spread 1.0, start 0.12–0.2, rise 0.15–0.3, peak 0.1, clump 0.26–0.34, squash 1.1 | `heart` | none |
+| Persian ironwood | 3.0 | stems 3–5, tilt 0.45–0.7 | spread 1.3, rise 0.1–0.25, squash 0.55, peak 0.75 | `oblong` | none |
+| Rowan | 3.5 | one trunk, straight 0.35 | spread 0.65, start 0.4–0.5, rise 0.5–0.75 | `pinnate` | white `floret` |
+
 - **Bark colour.** Birch and maple bark are drawn raw, like all bark, so they keep their light and red values. Birch keeps the existing bark streaks, darkened, for its dark bands.
-- **The five timer broadleaf trees** keep their values, so their tests and looks are unchanged. Each species still has a leaf of its own among the timer trees; garden trees may reuse a timer tree's leaf (`oval`, `oblong`).
+- **The five timer broadleaf trees** keep their values. Garden trees may reuse a timer tree's leaf (`oval`, `oblong`).
 
-### 4. Four new leaves; the atlas grows to 1024×1280
+### 4. Five new leaves; the atlas grows to 1024×1536
 
 Each is a pure sprig layout drawn through `outline()`, as in `tree-shapes`:
 
-- **`heart`** (Katsura): a new `heart` outline, about as long as wide, with a notch at the base. The sprig holds 5–6 leaves in opposite pairs along a stalk.
-- **`trifoliate`** (Paperbark maple): three `oval`-like leaflets from one point, the middle one longest. The sprig holds three such leaves.
-- **`toothed`** (Birch): a new small outline about 1.6:1 with a pointed tip and 10 teeth per side. The sprig holds 7 leaves alternating along a stalk.
-- **`pinnate`** (Rowan): 6 pairs of `leaflet` blades along a stalk plus one at its tip. The sprig holds two such leaves.
+- **`heart`** (Katsura): a new `heart` outline from the parametric heart curve, about as long as wide, with the notch at the stalk. The sprig holds 4 leaves along a stalk.
+- **`trifoliate`** (Paperbark maple): three leaves of three `toothed` leaflets from one point, the middle one longest.
+- **`toothed`** (Birch): a new outline, widest a third of the way up, with a pointed tip and 10 teeth per side. The sprig holds 7 leaves along a stalk.
+- **`pinnate`** (Rowan): two leaves of 6 pairs of leaflets along a stalk plus one at its tip.
+- **`needles`** (Thông and Scots pine): a stalk with 34 thin `leaflet` blades swept toward its tip.
 
-`SHAPES` grows from 16 to 20, so `ATLAS` becomes 1024×1280 (a fifth row of four). UV maths already reads `ATLAS.height`.
+`SHAPES` grows from 16 to 21, so `ATLAS` becomes 1024×1536 (six rows of four, three cells spare). UV maths already reads `ATLAS.height`.
 
-### 5. Scots pine: `pine()` takes a style
+### 5. Pines: a new `conifer()` builder replaces `pine()`
 
-`pine(detail, variant, style = THONG)` keeps Thông's values as the default. The default must not add random draws, so Thông's shapes stay the same.
+`conifer(style, detail, variant)` builds both pines:
 
-Scots pine's style:
-- `height` 4.8–5.1.
-- Bark `#5a4636` below 30% of the height, blending to `#c0703a` above 60%.
-- Branches only from 55% of the height.
-- Branch length rising with height to a peak at 85%, so the top spreads flat (Thông's taper downward).
-- Branches about level, not drooping, and slightly bluer greens.
+- **Trunk.** Straight, in 10 pieces, with small root flares and, for Thông, a leader at the top. Bark colour blends to `barkTop` up the trunk.
+- **Limbs.** Whorls (tiers) of limbs from `crown` share of the height up. Each limb runs out to a midpoint, with a crook, then levels out to its end; each may be skipped (15% chance) so whorls look uneven. A size profile sets each tier's reach: `cone` (Thông) or `round` (Scots pine).
+- **Shelves.** Over the outer part of each limb, `pad()` lays an elliptical shelf of `needles` cards, almost flat in a low dome. With `split`, long limbs get two shelves at different heights. Card count per shelf scales with the shelf's size.
+
+| Style | height | crown | tiers | per tier | profile | reach | lift | crook | pad | padFlat | split | cards | leader | bark |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Thông (`THONG`) | 4.5–4.8 | 0.28–0.34 | `[0, 6, 8, 9, 10]` | 3–5 | cone | 1.25 | 0–0.3 | 0.12 | 0.34–0.46 | 0.35 | no | `[0, 10, 16, 20, 24]` | yes | Thông's today |
+| Scots pine (`SCOTS_PINE`) | 4.7–5.0 | 0.45–0.5 | `[0, 5, 6, 7, 8]` | 2–4 | round | 1.15 | 0.2–0.5 | 0.3 | 0.38–0.5 | 0.4 | yes | `[0, 11, 16, 20, 24]` | no | `#5a4636` → `#c0703a` |
+
+`pine()` and its style are deleted. Thông's level-1 draft and its footprint stay; its height falls within today's footprint.
+
+*Alternatives considered (both rejected by the user in the mockup):* `pine()` with a style, which gave ladder-like tiers; and needle clumps on the broadleaf `tree()` frame, which gave fuzzy balls.
 
 ### 6. Canary Island date palm: `palm()` takes a style
 
-`palm(detail, variant, style = DUA)` keeps Dừa's values as the default, with no new random draws.
+`palm(detail, variant, style = DUA)` keeps Dừa's values as the default, with no new random draws. `PalmStyle` gains optional `ringOut`, `leaflet`, `nuts` and `knob`.
 
 Date palm's style:
-- Trunk radius 0.26 → 0.22, about 1.7× Dừa's 0.15 at the foot.
-- Lean offset 0 (straight).
-- Rings every 0.25 m for leaf scars.
-- `[0, 24, 30, 34, 38]` fronds of length 1.5.
-- Rise spread from −0.6 to 0.9 rad, so fronds fill a ball around the top.
-- Droop 0.3 in place of 0.55 (stiff).
-- Leaflet cards turned up less (`−0.35`).
-- Darker greens.
-- No dead fronds.
+- Height 3.0–3.3; trunk radius 0.27 → 0.24, about 1.8× Dừa's at the foot; no lean.
+- Rings flush with the trunk (`ringOut` 1.03), alternating shade 0.95 / 1.05.
+- A knob of leaf bases at the top (a sphere of 1.45× the top radius).
+- `[0, 30, 38, 44, 50]` fronds of length 2.2, shortening 0.15, rising from −0.1 to 1.5 rad, droop 0.45, so long fronds arch out into a round crown.
+- Wider leaflets (`leaflet` 0.5: width × 1.7), no coconuts, no dead fronds; greens `#4f7a3a`, `#5a8a42`, `#46703a`; trunk `#7a6650`, rings `#6c5a46`.
 
 ### 7. Rosette trees: a new `rosette()` builder
 
 `rosette(style, detail, variant)` serves Cabbage tree and Screw pine:
 
-- **Trunk.** A trunk to the first fork at `fork` share of the height, then `branches` (Cabbage tree 3–4, Screw pine 3–5) leaning 0.3–0.6 rad out. Each branch may fork once more above level 3 (Cabbage tree only).
-- **Leaf balls.** Each branch tip carries a ball of `narrow` cards radiating in all directions, the lower ones drooping. Cabbage tree has thin, long leaves (0.6–0.8 m). Screw pine has wider, stiffer leaves in a spiral, using `lance`.
-- **Stilt roots** (Screw pine). `[0, 4, 5, 6, 7]` straight roots from 0.4–0.9 m up the trunk to the ground, 0.35–0.6 m out.
-- **Counts.** Leaf cards `[0, 60, 120, 180, 220]` per tree, so it costs about what Tre did before `tree-shapes`.
+- **Candelabra.** A trunk to the first fork at `fork` share of the height, then `branches` limbs leaning out by `spreadAngle`, each forking again up to `forks` times. Limbs bend back toward upright, like a candelabra.
+- **Strap leaves.** A `strap()` helper chains `white` cards along a curve and ends in a `petal` tip, so each leaf is a long, arching strap. Each tip carries a tuft whose leaves spiral from upright to level, drooping more toward the outside.
+- **Dead leaves** (Cabbage tree). Brown straps hang below each tuft.
+- **Stilt roots** (Screw pine). Each root bows out from the trunk to the ground in two limbs.
+
+| Style | fork | branches | forks | spreadAngle | lean | leaf length | width | droop | leaves | extra |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Cabbage tree | 0.4–0.5 | 2–3 | 2 | 0.55 | 0 | 0.8–1.0 | 0.045 | 0.3 | `[0, 34, 46, 54, 62]` per tuft | dead leaves |
+| Screw pine | 0.4–0.5 | 2–3 | 2 | 0.95 | 0.18 | 1.1–1.4 | 0.11 | 0.6 | `[0, 30, 38, 44, 50]` per tuft | stilts `[0, 5, 6, 8, 9]` |
 
 ### 8. Level 1 and routing
 
-- **Level-1 drafts.** Each new id gets a draft in `BUILDERS` from a look table keyed by brush id. Broadleaf trees use the same ball-on-trunk draft as `matureTree`, in their colours. Scots pine uses Thông's cone draft, recoloured. The palms and rosettes use Dừa's draft, recoloured.
-- **Routing.** `model()` routes `scotspine` to `pine()`, `datepalm` to `palm()`, and `cabbage` and `screwpine` to `rosette()`. `TREE_IDS` gains the eleven ids, so they get four variants.
+- **Level-1 drafts.** Each new id gets a draft in `BUILDERS` from a look table keyed by brush id. Broadleaf trees use the same ball-on-trunk draft as `matureTree`, in their colours. Scots pine uses Thông's cone draft, recoloured; Thông keeps its own. The palms and rosettes use Dừa's draft, recoloured.
+- **Routing.** `model()` routes `thong` and `scotspine` to `conifer()`, `datepalm` to `palm()`, and `cabbage` and `screwpine` to `rosette()`. `TREE_IDS` gains the eleven ids, so they get four variants.
 
 ### 9. Gallery
 
@@ -123,9 +144,11 @@ Nineteen trees wrap into more tree rows. The floor is 32 m; the trees' footprint
 ## Risks / Trade-offs
 
 - **[The gallery overflows its floor.]** → The layout test fails first; tighten `GAP` or give the gallery a bigger floor.
-- **[Several stems change `tree()` for every broadleaf.]** → With no `stems`, `tree()` must take exactly the path it takes today, so the timer trees' tests (and their random sequences) are untouched.
-- **[Sharing `pine()` and `palm()` disturbs Thông and Dừa.]** → Defaults reproduce today's values with no new random draws. The existing Thông and Dừa tests and the level-1 snapshot catch any drift.
-- **[Draw cost.]** → A garden full of the new trees costs about the same as one of timer trees. Leaf texture memory grows from 4 MB to 5 MB.
+- **[Trunk settings change `tree()` for every broadleaf.]** → Stems use their own random stream and `straight` scales existing draws, so without the new settings `tree()` takes exactly today's path. A byte-identical hash test of the five timer broadleaf trees guards it.
+- **[Sharing `palm()` disturbs Dừa.]** → Defaults reproduce today's values with no new random draws; Dừa's hash test catches drift.
+- **[Thông changes.]** → Wanted by the user. Its tests that describe the old shape (leaf shape `narrow`, per-level card counts in the leaf snapshot) are rewritten to the new spec; its level-1 draft and footprint stay.
+- **[Persian ironwood is wide.]** → About 4.5 m across at Detail 5 in the spike; its footprint is set from measurement, and the gallery test decides if it fits.
+- **[Draw cost.]** → A garden full of the new trees costs about the same as one of timer trees. Leaf texture memory grows from 4 MB to 6 MB.
 - **[Close unlocks.]** → Milestones are two sessions apart, as most are today; the unlock dialog already names several at once.
 
 ## Migration Plan
