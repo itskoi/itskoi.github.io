@@ -97,6 +97,14 @@ test('draws the garden on paper', async ({ page }) => {
   expect(isPaper(await pixelAt(page, '.garden-view canvas', box.width / 2, 6))).toBe(true)
 })
 
+test('stands the growing tree on paper during Work', async ({ page }) => {
+  await page.goto('/koidorov2/')
+  await page.getByRole('button', { name: 'Start Work' }).click()
+  await expect(page.locator('canvas.growing-tree')).toBeVisible()
+  await page.waitForTimeout(400)
+  expect(isPaper(await pixelAt(page, 'canvas.growing-tree', 14, 14))).toBe(true)
+})
+
 async function click(page: Page) {
   const box = await page.locator('.garden-view canvas').boundingBox()
   if (!box) throw new Error('no canvas')
