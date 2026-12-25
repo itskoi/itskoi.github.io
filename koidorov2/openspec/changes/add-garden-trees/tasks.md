@@ -70,7 +70,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 5. Integration and approval
 
-- [ ] 5.1 Run `bun run check`, `bun run lint`, `bun run test` and `bun run test:e2e ../tests/e2e/koidorov2.spec.ts` from the repo root, and verify they all pass
+- [x] 5.1 Run `bun run check`, `bun run lint`, `bun run test` and `bun run test:e2e ../tests/e2e/koidorov2.spec.ts` from the repo root, and verify they all pass
 - [ ] 5.2 Show the user the gallery with all nineteen trees (Thông included) at the default level and at level 5, wide and close up, with screenshots. Tune style values within the spec's limits if asked. Verify by **the user's approval** (Garden trees approved: Review)
 
 ## Workflow follow-up

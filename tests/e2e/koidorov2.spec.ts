@@ -106,6 +106,8 @@ test('stands the growing tree on paper during Work', async ({ page }) => {
 })
 
 async function click(page: Page) {
+  // Picking a brush low in the bar scrolls the page; bring the canvas back as a user would.
+  await page.locator('.garden-view canvas').scrollIntoViewIfNeeded()
   const box = await page.locator('.garden-view canvas').boundingBox()
   if (!box) throw new Error('no canvas')
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
