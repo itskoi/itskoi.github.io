@@ -4,7 +4,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 0. Before starting
 
-- [ ] 0.1 Confirm `paper-and-neutral-light` is approved and archived. Verify with `openspec list`: it no longer shows as active, and `openspec validate tree-shapes --strict` passes
+- [x] 0.1 Confirm `paper-and-neutral-light` is approved and archived. Verify with `openspec list`: it no longer shows as active, and `openspec validate tree-shapes --strict` passes
 
 ## 1. Mockup (gate)
 
