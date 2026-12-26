@@ -4,6 +4,13 @@ import { Color, SRGBColorSpace } from 'three'
 // and the scene and the growing tree share these lights.
 export const SKY = '#f5f1e7'
 export const SKY_LIGHT = '#ffffff'
+
+// What lies behind the garden: paper and its grid, dark paper with a lighter grid in a dark theme.
+// The lights stay the same in both, so plants look the same; only the backdrop changes.
+export const backdrop = (dark: boolean): { paper: string; grid: [string, string] } =>
+  dark
+    ? { paper: '#1a1f26', grid: ['#48515d', '#363d47'] }
+    : { paper: SKY, grid: ['#c9bfa8', '#d9d1bf'] }
 export const GROUND_LIGHT = '#f5f1e7'
 export const SUN_LIGHT = '#ffffff'
 export const HEMI_INTENSITY = 1.2

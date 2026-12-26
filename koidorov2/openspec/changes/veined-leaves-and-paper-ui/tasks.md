@@ -16,7 +16,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 - [x] 3.1 Override the v2 tokens and fonts in `styles.css` and `index.html`; style the pressed brush and mode buttons as ink pills; Delete in clay; dark block. Verify in `tests/e2e/koidorov2.spec.ts`: "Fonts", "Colours", "Delete in clay", "Pressed mode", "Dark theme" (by emulating the colour scheme), and "v1 unchanged" on `/pomo/`
 
-- [ ] 3.2 Add `backdrop(dark)` to `palette.ts`, and have the scene and the growing tree follow `prefers-color-scheme` live for background, fog and grid. Verify in `palette.test.ts` (the two backdrops, with the grid's brightness difference within 15% on paper and 20% on dark paper), and in `tests/e2e/koidorov2.spec.ts`: "Dark background" and "Theme changes" by emulating the colour scheme
+- [x] 3.2 Add `backdrop(dark)` to `palette.ts`, and have the scene and the growing tree follow `prefers-color-scheme` live for background, fog and grid. Verify in `palette.test.ts` (the two backdrops, with the grid's brightness difference within 15% on paper and 20% on dark paper), and in `tests/e2e/koidorov2.spec.ts`: "Dark background" and "Theme changes" by emulating the colour scheme
 
 ## 4. Checks and review
 

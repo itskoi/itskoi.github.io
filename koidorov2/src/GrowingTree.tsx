@@ -16,7 +16,14 @@ import {
 import type { Species } from '@/pomo/session'
 import { leafTexture } from './models/leaves'
 import { treeModel } from './models/models'
-import { GROUND_LIGHT, HEMI_INTENSITY, SKY, SKY_LIGHT, SUN_INTENSITY, SUN_LIGHT } from './palette'
+import {
+  backdrop,
+  GROUND_LIGHT,
+  HEMI_INTENSITY,
+  SKY_LIGHT,
+  SUN_INTENSITY,
+  SUN_LIGHT,
+} from './palette'
 
 const SPIN = 0.25 // radians a second
 
@@ -59,7 +66,13 @@ export function GrowingTree({
     const camera = new PerspectiveCamera(35, el.clientWidth / el.clientHeight || 1, 0.05, 50)
     camera.position.set(top * 1.6, top * 0.9, top * 1.6)
     camera.lookAt(0, top * 0.45, 0)
-    scene.background = new Color(SKY)
+    // Stands on the same paper as the garden, light or dark with the system theme.
+    const darkQuery = window.matchMedia('(prefers-color-scheme: dark)')
+    const paper = new Color()
+    scene.background = paper
+    const showBackdrop = () => paper.set(backdrop(darkQuery.matches).paper)
+    showBackdrop()
+    darkQuery.addEventListener('change', showBackdrop)
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0
     const start = performance.now()
@@ -71,6 +84,7 @@ export function GrowingTree({
     tick()
     return () => {
       cancelAnimationFrame(frame)
+      darkQuery.removeEventListener('change', showBackdrop)
       geometry.dispose()
       material.dispose()
       leaves?.dispose()

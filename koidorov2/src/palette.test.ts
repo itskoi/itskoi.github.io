@@ -5,6 +5,7 @@ import leaves from './models/leaves.ts?raw'
 import models from './models/models.ts?raw'
 import {
   BAND,
+  backdrop,
   deepen,
   GROUND_LIGHT,
   HEMI_INTENSITY,
@@ -110,5 +111,27 @@ describe('deepen', () => {
     const dark = deepen(bark, 0)
     expect(SHADE_FLOOR).toBe(BAND.min)
     expect(hueGap(hsl(dark).h, hsl(bark).h)).toBeLessThan(1)
+  })
+})
+
+describe('backdrop', () => {
+  const sum = (c: string) => {
+    const n = Number.parseInt(c.slice(1), 16)
+    return (n >> 16) + ((n >> 8) & 255) + (n & 255)
+  }
+
+  it('is warm paper with a darker grid in the light theme', () => {
+    const b = backdrop(false)
+    expect(b.paper).toBe('#f5f1e7')
+    for (const g of b.grid) expect(sum(g)).toBeLessThan(sum(b.paper))
+  })
+
+  it('is dark paper with a lighter grid in the dark theme', () => {
+    const b = backdrop(true)
+    expect(b.paper).toBe('#1a1f26')
+    for (const g of b.grid) {
+      expect(sum(g)).toBeGreaterThan(sum(b.paper))
+      expect((sum(g) - sum(b.paper)) / 765).toBeLessThanOrEqual(0.2)
+    }
   })
 })

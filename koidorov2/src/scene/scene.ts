@@ -45,6 +45,7 @@ import { fieldSpray, stone } from '../models/detailed'
 import { leafTexture } from '../models/leaves'
 import { FOOTPRINT, MODEL_IDS, model, tint, variantOf, variants } from '../models/models'
 import {
+  backdrop,
   GROUND_LIGHT,
   HEMI_INTENSITY,
   LAWN,
@@ -169,8 +170,11 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   // or the level changes; leaves swaying in it is not worth a second full pass every frame.
   renderer.shadowMap.autoUpdate = false
   const scene = new Scene()
-  scene.background = new Color(SKY)
-  scene.fog = new Fog(SKY, 60, 150)
+  const darkQuery = window.matchMedia('(prefers-color-scheme: dark)')
+  const paper = new Color(SKY)
+  scene.background = paper
+  const fog = new Fog(SKY, 60, 150)
+  scene.fog = fog
   const camera = new PerspectiveCamera(40, 1, 0.1, 200)
   camera.position.set(20, 18, 20)
   const hemi = new HemisphereLight(SKY_LIGHT, GROUND_LIGHT, HEMI_INTENSITY)
@@ -211,9 +215,20 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   slab.position.y = SLAB.y
   scene.add(slab)
   // 2 m cells on the paper around the garden; fog fades the lines into the paper with distance.
-  const grid = new GridHelper(240, 120, '#c9bfa8', '#d9d1bf')
-  grid.position.y = -0.22
-  scene.add(grid)
+  let grid = new GridHelper(240, 120)
+  // The paper, its fog and its grid follow the system's light or dark theme as it changes.
+  const showBackdrop = () => {
+    const b = backdrop(darkQuery.matches)
+    paper.set(b.paper)
+    fog.color.set(b.paper)
+    scene.remove(grid)
+    grid.dispose()
+    grid = new GridHelper(240, 120, b.grid[0], b.grid[1])
+    grid.position.y = -0.22
+    scene.add(grid)
+  }
+  showBackdrop()
+  darkQuery.addEventListener('change', showBackdrop)
 
   const time = { value: 0 }
   const leaves = leafTexture()
@@ -566,6 +581,8 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     },
     destroy() {
       cancelAnimationFrame(frame)
+      darkQuery.removeEventListener('change', showBackdrop)
+      grid.dispose()
       observer.disconnect()
       controls.dispose()
       canvas.removeEventListener('pointerdown', down)

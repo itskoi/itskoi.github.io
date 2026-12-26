@@ -710,3 +710,76 @@ test.describe('paper page style', () => {
     expect(await style(page, 'body', 'font-family')).toMatch(/^"?Alegreya Sans/)
   })
 })
+
+test.describe('dark garden backdrop', () => {
+  const DARK = [0x1a, 0x1f, 0x26]
+  const isDark = (rgb: number[]) => rgb.every((v, i) => Math.abs(v - DARK[i]) <= 2)
+  const top = async (page: Page) => {
+    const box = await page.locator('.garden-view canvas').boundingBox()
+    if (!box) throw new Error('no canvas')
+    return pixelAt(page, '.garden-view canvas', box.width / 2, 6)
+  }
+
+  test('draws the garden and the growing tree on dark paper', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.goto('/koidorov2/')
+    await expect(page.locator('.garden-view canvas')).toBeVisible()
+    await page.waitForTimeout(400)
+    expect(isDark(await top(page))).toBe(true)
+    await page.getByRole('button', { name: 'Start Work' }).click()
+    await expect(page.locator('canvas.growing-tree')).toBeVisible()
+    await page.waitForTimeout(400)
+    expect(isDark(await pixelAt(page, 'canvas.growing-tree', 14, 14))).toBe(true)
+  })
+
+  test('turns dark when the theme changes, without a reload', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.goto('/koidorov2/')
+    await expect(page.locator('.garden-view canvas')).toBeVisible()
+    await page.waitForTimeout(400)
+    expect(isPaper(await top(page))).toBe(true)
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.waitForTimeout(400)
+    expect(isDark(await top(page))).toBe(true)
+  })
+
+  test('lays a light grid on the dark paper', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.goto('/koidorov2/gallery/')
+    await page.evaluate(() => {
+      localStorage.clear()
+      localStorage.setItem('koidorov2.detail', '3')
+    })
+    await page.reload()
+    await expect(page.locator('.garden-view canvas')).toBeVisible()
+    const canvas = page.locator('.garden-view canvas')
+    const box = await canvas.boundingBox()
+    if (!box) throw new Error('no canvas')
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 400)
+    await page.waitForTimeout(800)
+    const png = (await canvas.screenshot()).toString('base64')
+    // Brightest pixel in a band of the left strip, above the dark paper, as a share of white.
+    const lift = await page.evaluate(async (png) => {
+      const img = new Image()
+      img.src = `data:image/png;base64,${png}`
+      await img.decode()
+      const c = document.createElement('canvas')
+      c.width = img.width
+      c.height = img.height
+      const ctx = c.getContext('2d') as CanvasRenderingContext2D
+      ctx.drawImage(img, 0, 0)
+      const d = ctx.getImageData(
+        0,
+        Math.floor(img.height * 0.3),
+        Math.floor(img.width * 0.15),
+        20,
+      ).data
+      let max = 0
+      for (let i = 0; i < d.length; i += 4) max = Math.max(max, d[i] + d[i + 1] + d[i + 2])
+      return (max - (0x1a + 0x1f + 0x26)) / 765
+    }, png)
+    expect(lift).toBeGreaterThan(0.01)
+    expect(lift).toBeLessThanOrEqual(0.2)
+  })
+})
