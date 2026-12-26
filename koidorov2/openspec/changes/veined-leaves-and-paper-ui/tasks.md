@@ -21,8 +21,8 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 ## 4. Checks and review
 
 - [x] 4.1 Run `bun run check`, `bun run test`, `bun run lint` and the koidorov2 e2e suite. All must pass, except for known failures unrelated to this change, which are named in the commit
-- [ ] 4.2 Take before and after screenshots of the page in light and dark, and of the gallery at levels 3 and 5. Verify by **the user's approval** (page-look "Paper UI approval")
-- [ ] 4.3 Delete the throwaway spike. Verify that `openspec validate veined-leaves-and-paper-ui --strict` passes
+- [x] 4.2 Take before and after screenshots of the page in light and dark, and of the gallery at levels 3 and 5. Verify by **the user's approval** (page-look "Paper UI approval")
+- [x] 4.3 Delete the throwaway spike. Verify that `openspec validate veined-leaves-and-paper-ui --strict` passes
 
 ## Workflow follow-up
 
