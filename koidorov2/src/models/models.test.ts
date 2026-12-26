@@ -583,6 +583,11 @@ describe('leaf cards', () => {
     for (const v of vs) expect(v.flutter).toBeCloseTo(v.top ? 0.3 : 0)
   })
 
+  it('keeps a lawn spray low', () => {
+    const box = new Box3().setFromBufferAttribute(fieldSpray().getAttribute('position') as never)
+    expect(box.max.y).toBeLessThanOrEqual(0.2)
+  })
+
   it('draws a lawn spray as one tuft card, dark at the root and fluttering at the tip', () => {
     const g = fieldSpray()
     const [pos, nor, col, uvs, flt] = ['position', 'normal', 'color', 'uv', 'flutter'].map((a) =>

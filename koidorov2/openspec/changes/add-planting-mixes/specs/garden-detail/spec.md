@@ -57,3 +57,31 @@ From level 2, each Grass cell SHALL grow twice as many sprays as before, each no
 - **GIVEN** a large Grass patch at Detail 3
 - **WHEN** the ground texture is built
 - **THEN** neighbouring pixels of grass vary in brightness, and the patch holds both lighter and darker areas than its average
+
+## MODIFIED Requirements
+
+### Requirement: Grass field
+From level 2 up, every Grass ground cell SHALL grow grass sprays spread across the cell around one or more clump centres, each spray a cut-out showing a fan of blades that leans out from its own clump's centre, and each level SHALL grow more sprays than the level below. Other grounds SHALL grow none. Spray tips SHALL sway with a breeze that rolls across the garden while their roots stay still, and SHALL stand still under reduced motion.
+
+#### Scenario: Painting grass
+- **GIVEN** Detail is 3
+- **WHEN** the user paints Grass on soil
+- **THEN** sprays appear on the painted cells and nowhere else
+
+#### Scenario: Paving over grass
+- **WHEN** the user paints Path over Grass cells
+- **THEN** their sprays are gone
+
+#### Scenario: Clumps
+- **GIVEN** a Grass cell at Detail 3
+- **WHEN** its sprays are laid out
+- **THEN** each spray belongs to one of the cell's clump centres and is turned to face away from it
+
+#### Scenario: Breeze travels
+- **GIVEN** two spray tips a few metres apart at the same moment
+- **WHEN** the breeze is computed for both
+- **THEN** they are at different points of the sway, and a spray's root does not move
+
+#### Scenario: Reduced motion
+- **WHEN** the system asks for reduced motion
+- **THEN** the grass sprays and leaves do not move

@@ -21,7 +21,7 @@ const GRASS = 1
 const GRAVEL = 4
 // From level 2 the lawn grows on Grass, and the soil between its sprays reads as deep olive shade.
 const LAWN_FROM = 2
-const UNDER_LAWN = bytes('#4f5e18', false)
+const UNDER_LAWN = bytes('#566a1c', false)
 const underLawn = (colors: number[][]) => colors.map((c, i) => (i === GRASS ? UNDER_LAWN : c))
 const FLAT_LAWN = underLawn(COLORS)
 const RICH_LAWN = underLawn(RICH)
@@ -121,8 +121,13 @@ export function groundPixels(
       const t = Math.min(1, (weights[first] - weights[second]) / total / 0.12) * 0.5 + 0.5
       const [a, b] = [RICH_LAWN[second], RICH_LAWN[first]]
       const patch = 0.92 + mottle(px / 24, py / 24) * 0.1 + mottle(px / 6, py / 6) * 0.04
-      // Gravel gets a coarse grain of light and dark stones on top of the usual mottle.
-      const grain = first === GRAVEL ? 0.8 + hash(px * 3 + 11, py * 7 + 5) * 0.35 : 1
+      // Gravel and grass get a fine per-pixel grain; grass adds soft 10-pixel patches too.
+      const grain =
+        first === GRAVEL
+          ? 0.8 + hash(px * 3 + 11, py * 7 + 5) * 0.35
+          : first === GRASS
+            ? 0.8 + hash(px * 5 + 3, py * 11 + 7) * 0.4 + (mottle(px / 10, py / 10) - 0.5) * 0.25
+            : 1
       const k =
         Math.max(DARKEST, light[py * size + px]) * patch * grain * (0.95 + hash(px, py) * 0.08)
       const o = (py * size + px) * 4

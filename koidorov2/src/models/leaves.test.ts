@@ -319,6 +319,13 @@ describe('fern and grass', () => {
     }
   })
 
+  it('draws the lawn tuft as at least 14 fine blades', () => {
+    const blades = tuftLayout(mulberry32(7))
+    expect(blades.length).toBeGreaterThanOrEqual(14)
+    // The old blades were 5.5% of the cell's drawing height wide, over 5% of the cell.
+    for (const b of blades) expect(b.w).toBeLessThan(CELL * 0.045)
+  })
+
   it('gives every lawn grass blade a lighter centre line, inside its cell', () => {
     const blades = tuftLayout(mulberry32(7))
     expect(blades.length).toBeGreaterThan(0)

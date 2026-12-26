@@ -39,7 +39,7 @@ None.
 
 - `garden-painting`: adds "Mix brushes", "Mix strokes paint in layers" and "A mix leaves ordinary plants".
 - `brush-unlocks`: adds "Border plant and mix milestones" (76 to 98), and changes "Everything unlocked" from 74 to 98 in "Garden tree milestones".
-- `garden-detail`: adds "Colourful border plants" (how the nine new plants look), "Finer bed grasses" and "A denser, lower lawn".
+- `garden-detail`: adds "Colourful border plants" (how the nine new plants look), "Finer bed grasses" and "A denser, lower lawn", and modifies "Grass field" so sprays spread over the cell instead of gathering close round their clump.
 
 ## Impact
 

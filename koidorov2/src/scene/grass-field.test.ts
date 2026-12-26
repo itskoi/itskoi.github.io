@@ -52,6 +52,22 @@ describe('grass field', () => {
     expect(new Set(counts).size).toBe(4)
   })
 
+  it('grows twice the sprays it used to in each Grass cell', () => {
+    expect(SPRAYS_PER_CELL).toEqual([0, 10, 18, 26, 34])
+    const one = new Uint8Array(GRID * GRID).fill(SOIL)
+    one[10 * GRID + 10] = GRASS
+    expect([2, 3, 4, 5].map((d) => blades(one, d).length)).toEqual([10, 18, 26, 34])
+  })
+
+  it('reaches into all four quarters of a cell, and stays inside it', () => {
+    const cell = 10 * GRID + 10
+    const [cx, cz] = [-HALF + (10 + 0.5) * CELL, -HALF + (10 + 0.5) * CELL]
+    const sprays = blades(patchy(), 5).filter(inCell(cell))
+    expect(sprays).toHaveLength(SPRAYS_PER_CELL[4])
+    const quarters = new Set(sprays.map((b) => `${b.x > cx},${b.z > cz}`))
+    expect(quarters.size).toBe(4)
+  })
+
   it('leaves a cell alone when another cell turns to grass', () => {
     const before = patchy()
     const after = patchy()
@@ -81,20 +97,17 @@ describe('grass field', () => {
   // A spray turned by `turn` about the vertical leans toward (cos turn, -sin turn) on x and z.
   const facing = (b: Blade) => new Vector3(Math.cos(b.turn), 0, -Math.sin(b.turn))
 
-  it("gathers each cell's sprays around clumps, every spray facing away from its centre", () => {
+  it("turns every spray to face away from its own clump's centre", () => {
     const cell = 10 * GRID + 10
+    // A cell's sprays are appended clump by clump: the second clump's start where it first appears.
+    const second = SPRAYS_PER_CELL[CLUMPS.indexOf(2) - 1]
+    const centres = clumpCentres(cell).map(([x, z]) => new Vector3(x, 0, z))
     for (const d of [2, 3, 4, 5]) {
       const sprays = blades(patchy(), d).filter(inCell(cell))
-      const centres = clumpCentres(cell)
-        .slice(0, CLUMPS[d - 1])
-        .map(([x, z]) => new Vector3(x, 0, z))
-      for (const b of sprays) {
-        const p = new Vector3(b.x, 0, b.z)
-        const centre = centres.reduce((n, c) => (c.distanceTo(p) < n.distanceTo(p) ? c : n))
-        const out = p.clone().sub(centre)
-        expect(out.length()).toBeLessThan(0.15)
+      sprays.forEach((b, k) => {
+        const out = new Vector3(b.x, 0, b.z).sub(centres[k >= second ? 1 : 0])
         if (out.length() > 0.03) expect(facing(b).angleTo(out)).toBeLessThan(0.6)
-      }
+      })
     }
   })
 

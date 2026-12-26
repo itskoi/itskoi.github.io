@@ -102,6 +102,27 @@ describe('ground texture', () => {
     expect(groundPixels(new Uint8Array(GRID * GRID).fill(GRAVEL), [], 2).size).toBe(GRID)
   })
 
+  it('gives grass ground a fine grain and soft light and dark patches from level 3', () => {
+    const { size, data } = groundPixels(grass(), [], 3)
+    const at = (x: number, y: number) => brightness(data, y * size + x)
+    let step = 0
+    let n = 0
+    for (let y = size / 4; y < (size * 3) / 4; y++)
+      for (let x = size / 4; x < (size * 3) / 4; x++, n++) step += Math.abs(at(x + 1, y) - at(x, y))
+    expect(step / n).toBeGreaterThan(8)
+    // Mean brightness of 16-pixel blocks: some well above the patch's average, some well below.
+    const blocks: number[] = []
+    for (let by = size / 4; by < (size * 3) / 4; by += 16)
+      for (let bx = size / 4; bx < (size * 3) / 4; bx += 16) {
+        let sum = 0
+        for (let y = by; y < by + 16; y++) for (let x = bx; x < bx + 16; x++) sum += at(x, y)
+        blocks.push(sum / 256)
+      }
+    const mean = blocks.reduce((a, b) => a + b, 0) / blocks.length
+    expect(Math.max(...blocks)).toBeGreaterThan(mean * 1.04)
+    expect(Math.min(...blocks)).toBeLessThan(mean * 0.96)
+  })
+
   it('is drawn at 8 pixels a cell from level 3', () => {
     expect(groundPixels(grass(), [], 3).size).toBe(SIZE)
   })

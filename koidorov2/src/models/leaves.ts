@@ -279,17 +279,18 @@ export type GrassBlade = {
 
 // The lawn tuft within its cell; each blade is filled a little dark so its centre line shows.
 export function tuftLayout(rand: Rand): GrassBlade[] {
-  return Array.from({ length: 8 }, (_, i) => {
-    const angle = (i / 7 - 0.5) * 1.3 + (rand() - 0.5) * 0.15
+  // spike: finer, fuller lawn tuft
+  return Array.from({ length: 14 }, (_, i) => {
+    const angle = (i / 13 - 0.5) * 1.4 + (rand() - 0.5) * 0.2
     const shade = 215 + Math.floor(rand() * 40)
     // Long blades in the middle would leave the cell when tilted, so the outer ones are shorter.
     const l = H * (0.62 + rand() * 0.38) * (1 - Math.abs(angle) * 0.6)
     return {
-      x: BASE.x + (i / 7 - 0.5) * H * 0.1,
+      x: BASE.x + (i / 13 - 0.5) * H * 0.12,
       y: BASE.y,
       angle,
-      l,
-      w: H * 0.055,
+      l: l * (0.75 + rand() * 0.25),
+      w: H * 0.036,
       fill: shade - 30,
       line: shade,
     }

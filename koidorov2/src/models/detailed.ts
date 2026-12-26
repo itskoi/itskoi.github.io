@@ -1967,7 +1967,7 @@ export function fieldSpray(): BufferGeometry {
     up: new Vector3(Math.sin(lean), Math.cos(lean), 0),
     side: new Vector3(0, 0, 1),
     width: 0.3,
-    height: 0.32,
+    height: 0.2,
     shape: 'tuft',
     color: new Color('#ffffff'),
     normal: new Vector3(0.51, 0.87, 0).normalize(),
