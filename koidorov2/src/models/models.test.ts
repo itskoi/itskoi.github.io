@@ -1185,8 +1185,9 @@ describe('broadleaf trees', () => {
       },
     )
 
+    // Without baked shade: bark colour is checked as authored, as the band is before lighting.
     const barkColours = (id: string) => {
-      const g = model(id, 3)
+      const g = model(id, 3, 0, false)
       const [col, uvs] = ['color', 'uv'].map((a) => g.getAttribute(a))
       const out: { h: number; s: number; l: number }[] = []
       for (let i = 0; i < col.count; i++)
@@ -1545,6 +1546,28 @@ describe('baked shade', () => {
       )
     },
   )
+
+  it.each([...TREES, ...GARDEN])('darkens the bark inside the crown of %s', (id) => {
+    const [on, off] = pair(id)
+    const p = on.getAttribute('position')
+    const all = Array.from({ length: p.count }, (_, i) => i)
+    const leaves = all.filter((i) => !isBark(on, i))
+    const mid = new Vector3()
+    for (const i of leaves) mid.add(new Vector3().fromBufferAttribute(p, i))
+    mid.divideScalar(leaves.length)
+    const reach = Math.max(
+      ...leaves.map((i) => new Vector3().fromBufferAttribute(p, i).distanceTo(mid)),
+    )
+    const low = Math.max(0.6, Math.min(...leaves.map((i) => p.getY(i))))
+    const inside = all.filter(
+      (i) =>
+        isBark(on, i) &&
+        p.getY(i) > low &&
+        Math.hypot(p.getX(i) - mid.x, p.getZ(i) - mid.z) < 0.3 * reach,
+    )
+    expect(inside.length).toBeGreaterThan(0)
+    expect(mean(inside.map((i) => lightness(on, i) / lightness(off, i)))).toBeLessThanOrEqual(0.8)
+  })
 
   const everyShaded = SHADED.flatMap((id) =>
     [2, 3, 4, 5].flatMap((d) =>

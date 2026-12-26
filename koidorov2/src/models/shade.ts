@@ -10,12 +10,12 @@ const smooth = (t: number) => {
   return x * x * (3 - 2 * x)
 }
 
-// Darkens a built tree or plant where light can't reach it: near the ground and, with depth,
-// leaves deep inside it. Band-exempt models (raw) are multiplied; the rest move toward the
+// Darkens a built tree or plant where light can't reach it: near the ground, with depth the
+// leaves deep inside it, and on a tree the bark inside its crown. Band-exempt models (raw) are multiplied; the rest move toward the
 // botanical band's floor and never past it.
 export function bake(
   g: BufferGeometry,
-  { raw, depth }: { raw: boolean; depth: boolean },
+  { raw, depth, tree }: { raw: boolean; depth: boolean; tree: boolean },
 ): BufferGeometry {
   const pos = g.getAttribute('position')
   const col = g.getAttribute('color')
@@ -27,10 +27,12 @@ export function bake(
   const mid = new Vector3()
   let top = 0
   let leaves = 0
+  let low = Number.POSITIVE_INFINITY
   for (let i = 0; i < pos.count; i++) {
     top = Math.max(top, pos.getY(i))
     if (bark(i)) continue
     mid.add(v.fromBufferAttribute(pos, i))
+    low = Math.min(low, v.y)
     leaves++
   }
   if (leaves) mid.divideScalar(leaves)
@@ -44,6 +46,10 @@ export function bake(
     let k = SHADE.ground + (1 - SHADE.ground) * smooth(v.y / band)
     if (depth && !bark(i))
       k *= SHADE.depth + (1 - SHADE.depth) * Math.min(1, v.distanceTo(mid) / reach) ** 1.2
+    if (tree && bark(i) && v.y > low) {
+      const out = Math.hypot(v.x - mid.x, v.z - mid.z) / reach
+      k *= SHADE.bark + (1 - SHADE.bark) * smooth((out - 0.3) / 0.6)
+    }
     if (k >= 1) continue
     c.fromBufferAttribute(col, i)
     const out = raw ? c.multiplyScalar(k) : deepen(c, k)

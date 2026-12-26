@@ -588,6 +588,7 @@ export function model(id: string, detail = 1, variant = 0, shade = true): Buffer
     raw: id in TREE_STYLES || id === 'thong' || id === 'scotspine',
     // Broadleaf crowns shade clump by clump in tree() instead.
     depth: !(id in TREE_STYLES),
+    tree: TREE_IDS.includes(id),
   })
 }
 
