@@ -6,8 +6,8 @@
 
 ## 2. Leaf shapes
 
-- [ ] 2.1 Capture a test of every existing cell's drawing calls (a recording `ctx` proxy, as "samples solid parts" does) while the texture is still 24 cells, and keep it passing through this group. Verify "Existing shapes unchanged" in `models/leaves.test.ts`
-- [ ] 2.2 Grow `ATLAS` to 1024 × 1792, add the `arrow` and `paddle` outlines and the `monstera`, `arrow`, `banded` and `paddle` cells at the end of `SHAPES`, each from a pure layout function. Verify in `models/leaves.test.ts`: "Monstera holes and splits", "Arrow lobes and veins", "Bands", "Paddle", the updated "seven rows of four cells", and the existing "keeps every shape inside the texture" and "never overlaps two shapes"
+- [x] 2.1 Capture a test of every existing cell's drawing calls (a recording `ctx` proxy, as "samples solid parts" does) while the texture is still 24 cells, and keep it passing through this group. Verify "Existing shapes unchanged" in `models/leaves.test.ts`
+- [x] 2.2 Grow `ATLAS` to 1024 × 1792, add the `arrow` and `paddle` outlines and the `monstera`, `arrow`, `banded` and `paddle` cells at the end of `SHAPES`, each from a pure layout function. Verify in `models/leaves.test.ts`: "Monstera holes and splits", "Arrow lobes and veins", "Bands", "Paddle", the updated "seven rows of four cells", and the existing "keeps every shape inside the texture" and "never overlaps two shapes"
 
 ## 3. Plants
 

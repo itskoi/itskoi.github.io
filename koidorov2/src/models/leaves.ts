@@ -25,11 +25,15 @@ export const SHAPES = [
   'toothed',
   'pinnate',
   'needles',
+  'monstera',
+  'arrow',
+  'banded',
+  'paddle',
 ] as const
 export type Shape = (typeof SHAPES)[number]
 export type Rect = { x: number; y: number; w: number; h: number }
 
-export const ATLAS = { width: 1024, height: 1536 }
+export const ATLAS = { width: 1024, height: 1792 }
 const CELL = 256
 const PAD = 6
 
@@ -188,7 +192,16 @@ function tuft(ctx: Ctx, r: Rect, rand: Rand) {
     })
 }
 
-export type Outline = 'oval' | 'lance' | 'oblong' | 'ficus' | 'leaflet' | 'toothed' | 'heart'
+export type Outline =
+  | 'oval'
+  | 'lance'
+  | 'oblong'
+  | 'ficus'
+  | 'leaflet'
+  | 'toothed'
+  | 'heart'
+  | 'arrow'
+  | 'paddle'
 type Point = { x: number; y: number }
 
 // Half-width at t (0 at the base, 1 at the tip), as a share of the blade's widest half-width.
@@ -206,6 +219,9 @@ const PROFILE: Record<Outline, (t: number) => number> = {
   // Birch: widest a third of the way up, drawn out to a long point.
   toothed: (t) => (t < 0.35 ? (t / 0.35) ** 0.6 : ((1 - t) / 0.65) ** 1.3),
   heart: () => 1, // drawn by its own curve in outline()
+  arrow: () => 1, // drawn by its own curve in outline()
+  // Blunt at both ends with long straight sides, like a banana leaf.
+  paddle: (t) => Math.min(1, (t / 0.1) ** 0.5, ((1 - t) / 0.2) ** 0.6),
 }
 const TEETH: Partial<Record<Outline, number>> = { oval: 14, toothed: 10 } // per side
 
@@ -219,6 +235,15 @@ export function outline(kind: Outline, l: number, w: number): Point[] {
       const hy = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)
       return { x: (hx / 32) * w, y: (-(5 - hy) / 20) * l * 0.82 }
     })
+  if (kind === 'arrow') {
+    // Right half from the tip down round a back lobe to the notch, mirrored, then smoothed.
+    const half = ARROW_HALF.map(([x, y]) => ({ x: (x * w) / 2, y: y * l }))
+    const left = half
+      .slice(1, -1)
+      .reverse()
+      .map((p) => ({ x: -p.x, y: p.y }))
+    return chaikin([...half, ...left], 3)
+  }
   const teeth = TEETH[kind] ?? 0
   const n = teeth ? teeth * 4 : 40
   const half = Array.from({ length: n + 1 }, (_, i) => {
@@ -303,7 +328,7 @@ type Curve = { from: Point; ctrl: Point; to: Point }
 // A blade's veins in its own frame (base at 0,0, tip up at 0,-l), and the grey offsets its two
 // halves are filled with. Veins are drawn paler than the blade so they read on deep greens.
 export type Veins = { midrib: { from: Point; to: Point }; side: Curve[]; halves: [number, number] }
-const VEIN_LIGHT = 12
+export const VEIN_LIGHT = 12
 
 // The right-hand edge of a left-right symmetric outline at height y.
 function halfWidth(pts: Point[], y: number) {
@@ -324,17 +349,19 @@ export function veins(b: Blade): Veins | null {
   const side: Curve[] = []
   if (b.w >= 18 && b.l < b.w * 4) {
     const pts = outline(b.kind, b.l, b.w)
-    const n = b.l > 70 ? 6 : 4
+    const paddle = b.kind === 'paddle'
+    const n = paddle ? 18 : b.l > 70 ? 6 : 4
+    const rise = paddle ? 0.08 : 0.85 // how far up a vein runs per unit out
     for (let i = 0; i < n; i++) {
       const y = base + (tip - base) * (0.14 + (i / n) * 0.72)
       // Each vein runs up and out toward the edge, stopping short of it where it ends.
       const first = 0.82 * halfWidth(pts, y)
-      const reach = Math.min(first, 0.82 * halfWidth(pts, y - first * 0.85))
+      const reach = Math.min(first, 0.82 * halfWidth(pts, y - first * rise))
       for (const s of [-1, 1])
         side.push({
           from: { x: 0, y },
-          ctrl: { x: s * reach * 0.5, y: y - reach * 0.35 },
-          to: { x: s * reach, y: y - reach * 0.85 },
+          ctrl: { x: s * reach * 0.5, y: y - reach * (paddle ? rise * 0.41 : 0.35) },
+          to: { x: s * reach, y: y - reach * rise },
         })
     }
   }
@@ -378,7 +405,19 @@ function alongStalk(
 export function sprig(
   shape: Exclude<
     Shape,
-    'leaf' | 'frond' | 'blossom' | 'floret' | 'plume' | 'narrow' | 'white' | 'petal' | 'tuft'
+    | 'leaf'
+    | 'frond'
+    | 'blossom'
+    | 'floret'
+    | 'plume'
+    | 'narrow'
+    | 'white'
+    | 'petal'
+    | 'tuft'
+    | 'monstera'
+    | 'arrow'
+    | 'banded'
+    | 'paddle'
   >,
   rand: Rand,
 ): Sprig {
@@ -575,7 +614,8 @@ function drawSprig(ctx: Ctx, r: Rect, sp: Sprig, rand: Rand) {
       ctx.moveTo(v.midrib.from.x, v.midrib.from.y)
       ctx.lineTo(v.midrib.to.x, v.midrib.to.y)
       ctx.stroke()
-      ctx.lineWidth = Math.max(0.9, b.w / 30)
+      // The paddle's many side veins stay hairline; its card is squashed sideways, not up.
+      ctx.lineWidth = b.kind === 'paddle' ? 1.6 : Math.max(0.9, b.w / 30)
       ctx.beginPath()
       for (const c of v.side) {
         ctx.moveTo(c.from.x, c.from.y)
@@ -615,6 +655,11 @@ export function drawLeaves(ctx: Ctx) {
   const w = RECTS.white
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(w.x, w.y, w.w, w.h)
+  // Drawn last, so every older cell keeps its slice of the random stream.
+  drawMonstera(ctx, RECTS.monstera)
+  drawArrow(ctx, RECTS.arrow)
+  drawBanded(ctx, RECTS.banded)
+  drawSprig(ctx, RECTS.paddle, { stalks: [], blades: [paddleBlade()] }, rand)
 }
 
 export function leafTexture() {
@@ -628,4 +673,257 @@ export function leafTexture() {
   texture.minFilter = LinearMipmapLinearFilter
   texture.anisotropy = 4
   return texture
+}
+
+// Tropical leaves: one big leaf per cell, so one card is one leaf on its own stalk.
+
+const grey = (g: number) => `rgb(${g},${g},${g})`
+
+function trace(ctx: Ctx, pts: Point[]) {
+  ctx.beginPath()
+  ctx.moveTo(pts[0].x, pts[0].y)
+  for (const p of pts.slice(1)) ctx.lineTo(p.x, p.y)
+  ctx.closePath()
+}
+
+// Corner cutting on a closed outline: each pass rounds every corner a little more.
+function chaikin(pts: Point[], passes: number): Point[] {
+  let out = pts
+  for (let k = 0; k < passes; k++)
+    out = out.flatMap((p, i) => {
+      const q = out[(i + 1) % out.length]
+      return [
+        { x: p.x * 0.75 + q.x * 0.25, y: p.y * 0.75 + q.y * 0.25 },
+        { x: p.x * 0.25 + q.x * 0.75, y: p.y * 0.25 + q.y * 0.75 },
+      ]
+    })
+  return out
+}
+
+export function inside(pts: Point[], p: Point) {
+  let hit = false
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [a, b] = [pts[i], pts[j]]
+    if (a.y > p.y !== b.y > p.y && p.x < a.x + ((p.y - a.y) * (b.x - a.x)) / (b.y - a.y)) hit = !hit
+  }
+  return hit
+}
+
+// How far a ray from `o` along unit `d` runs before it leaves the outline, to the pixel.
+function edge(pts: Point[], o: Point, d: Point) {
+  let t = 0
+  while (inside(pts, { x: o.x + d.x * (t + 1), y: o.y + d.y * (t + 1) })) t++
+  return t
+}
+
+// The arrow (sagittate) leaf's right half as shares of half-width and length, from the tip
+// down round the back lobe to the notch where the stalk joins.
+const ARROW_HALF: [number, number][] = [
+  [0, -1],
+  [0.3, -0.8],
+  [0.7, -0.55],
+  [0.97, -0.3],
+  [0.95, -0.14],
+  [0.75, -0.03],
+  [0.5, 0],
+  [0.26, -0.12],
+  [0.06, -0.27],
+  [0, -0.29],
+]
+export const ARROW_NOTCH = 0.29 // share of the leaf's length the lobes reach back below the stalk
+// Arrow leaves are mid-grey with near-white veins, so a pale tint gives a dark leaf with pale veins.
+export const ARROW_GREY = { blade: 150, vein: 250 }
+export const ARROW = { l: H * 0.98, w: H * 0.66 }
+
+export function arrowLayout() {
+  const { l, w } = ARROW
+  const pts = outline('arrow', l, w)
+  const notch = { x: 0, y: -ARROW_NOTCH * l }
+  const tip = -0.95 * l
+  const side: Curve[] = []
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+      const y = notch.y + (tip - notch.y) * (0.1 + i * 0.17)
+      const d = { x: s * 0.8, y: -0.6 }
+      const reach = 0.85 * edge(pts, { x: 0, y }, d)
+      side.push({
+        from: { x: 0, y },
+        ctrl: { x: d.x * reach * 0.55, y: y + d.y * reach * 0.35 },
+        to: { x: d.x * reach, y: y + d.y * reach },
+      })
+    }
+    // Two veins run back from the notch into each lobe.
+    for (const [x, y] of [
+      [0.45, -0.04],
+      [0.8, -0.16],
+    ])
+      side.push({
+        from: notch,
+        ctrl: { x: (s * x * w) / 4, y: (notch.y + y * l) / 2 - 4 },
+        to: { x: (s * x * w) / 2, y: y * l },
+      })
+  }
+  return { outline: pts, midrib: { from: notch, to: { x: 0, y: tip } }, side }
+}
+
+function drawArrow(ctx: Ctx, r: Rect) {
+  const { outline: pts, midrib, side } = arrowLayout()
+  at(ctx, r.x + BASE.x, r.y + BASE.y, 0, () => {
+    trace(ctx, pts)
+    ctx.fillStyle = grey(ARROW_GREY.blade)
+    ctx.fill()
+    ctx.save()
+    ctx.clip()
+    ctx.strokeStyle = grey(ARROW_GREY.vein)
+    ctx.lineCap = 'round'
+    ctx.lineWidth = 4
+    ctx.beginPath()
+    ctx.moveTo(midrib.from.x, midrib.from.y)
+    ctx.lineTo(midrib.to.x, midrib.to.y)
+    ctx.stroke()
+    ctx.lineWidth = 2.5
+    ctx.beginPath()
+    for (const c of side) {
+      ctx.moveTo(c.from.x, c.from.y)
+      ctx.quadraticCurveTo(c.ctrl.x, c.ctrl.y, c.to.x, c.to.y)
+    }
+    ctx.stroke()
+    ctx.restore()
+  })
+}
+
+// Monstera: the heart curve, split in from the edge and holed in a row beside the midrib.
+const MONSTERA_LOBE = 0.165 // share of the leaf's length its lobes reach back below the stalk
+export const MONSTERA = { l: H * 0.93, w: H * 0.86 }
+export type Hole = { x: number; y: number; rx: number; ry: number; angle: number }
+
+export function monsteraLayout() {
+  const { l, w } = MONSTERA
+  const pts = outline('heart', l, w)
+  const top = -0.88 * l
+  // Splits fan from the midrib: down and out at the lobes, up and out near the tip.
+  const rays = Array.from({ length: 7 }, (_, i) => {
+    const t = 0.08 + (i / 6) * 0.74
+    return { y: top * t, a: -0.55 + t * 1.35 }
+  })
+  const slits: Point[][] = []
+  const holes: Hole[] = []
+  for (const s of [-1, 1]) {
+    const dir = (a: number) => ({ x: s * Math.cos(a), y: -Math.sin(a) })
+    rays.forEach(({ y, a }, i) => {
+      const d = dir(a)
+      const o = { x: 0, y }
+      const reach = edge(pts, o, d)
+      const p = (t: number, off: number) => ({
+        x: o.x + d.x * t - d.y * off,
+        y: o.y + d.y * t + d.x * off,
+      })
+      const gap = Math.max(3, reach * 0.07)
+      slits.push([p(reach * 0.4, -2), p(reach * 0.4, 2), p(reach + 20, gap), p(reach + 20, -gap)])
+      const next = rays[i + 1]
+      if (!next) return
+      const m = { y: (y + next.y) / 2, a: (a + next.a) / 2 }
+      const dm = dir(m.a)
+      const rm = edge(pts, { x: 0, y: m.y }, dm)
+      holes.push({
+        x: dm.x * rm * 0.24,
+        y: m.y + dm.y * rm * 0.24,
+        rx: rm * 0.075,
+        ry: Math.max(2.5, rm * 0.03),
+        angle: Math.atan2(dm.y, dm.x),
+      })
+    })
+  }
+  return { outline: pts, midrib: { from: { x: 0, y: 0 }, to: { x: 0, y: top } }, slits, holes }
+}
+
+function drawMonstera(ctx: Ctx, r: Rect) {
+  const { outline: pts, midrib, slits, holes } = monsteraLayout()
+  at(ctx, r.x + BASE.x, r.y + BASE.y - MONSTERA_LOBE * MONSTERA.l, 0, () => {
+    trace(ctx, pts)
+    ctx.fillStyle = grey(222)
+    ctx.fill()
+    ctx.strokeStyle = grey(222 + VEIN_LIGHT)
+    ctx.lineCap = 'round'
+    ctx.lineWidth = 4
+    ctx.beginPath()
+    ctx.moveTo(midrib.from.x, midrib.from.y)
+    ctx.lineTo(midrib.to.x, midrib.to.y)
+    ctx.stroke()
+    ctx.globalCompositeOperation = 'destination-out'
+    ctx.fillStyle = '#000000'
+    for (const s of slits) {
+      trace(ctx, s)
+      ctx.fill()
+    }
+    for (const h of holes) {
+      ctx.beginPath()
+      ctx.ellipse(h.x, h.y, h.rx, h.ry, h.angle, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.globalCompositeOperation = 'source-over'
+  })
+}
+
+// Calathea: an oval leaf feathered with alternating light and dark bands along its midrib.
+export const BANDED = { l: H * 0.97, w: H * 0.5, base: 200 }
+export type Band = { y: number; angle: number; l: number; w: number; grey: number; side: number }
+
+export function bandedLayout() {
+  const { l, w } = BANDED
+  const pts = outline('leaflet', l, w)
+  const a = 0.6 // radians above square to the midrib
+  const bands: Band[] = []
+  for (const side of [-1, 1])
+    for (let i = 0; i < 9; i++) {
+      const y = -l * (0.08 + i * 0.095)
+      const reach = edge(pts, { x: 0, y }, { x: side * Math.cos(a), y: -Math.sin(a) })
+      bands.push({
+        y,
+        angle: side * (Math.PI / 2 - a),
+        l: reach * 0.85,
+        w: l * 0.035,
+        grey: i % 2 ? 245 : 125,
+        side,
+      })
+    }
+  return { outline: pts, bands }
+}
+
+function drawBanded(ctx: Ctx, r: Rect) {
+  const { outline: pts, bands } = bandedLayout()
+  at(ctx, r.x + BASE.x, r.y + BASE.y, 0, () => {
+    trace(ctx, pts)
+    ctx.fillStyle = grey(BANDED.base)
+    ctx.fill()
+    ctx.save()
+    ctx.clip()
+    for (const b of bands)
+      at(ctx, 0, b.y, b.angle, () => {
+        ctx.fillStyle = grey(b.grey)
+        blade(ctx, b.l, b.w)
+      })
+    ctx.strokeStyle = grey(250)
+    stem(ctx, 0, 0, 0, -BANDED.l * 0.95, 2.5)
+    ctx.restore()
+  })
+}
+
+// The paddle fills its cell's width; cards show it about 3.5 times as tall as wide.
+export const PADDLE_CARD = 1 / 3.5 // card width over height
+export const paddleBlade = (): Blade => ({
+  x: BASE.x,
+  y: BASE.y,
+  angle: 0,
+  l: H * 0.98,
+  w: H * 0.96,
+  kind: 'paddle',
+})
+
+// Where the stalk meets the leaf, as a share of the card's height from its base.
+export const ATTACH: Record<'monstera' | 'arrow' | 'banded' | 'paddle', number> = {
+  monstera: (PAD + MONSTERA_LOBE * MONSTERA.l) / CELL,
+  arrow: (PAD + ARROW_NOTCH * ARROW.l) / CELL,
+  banded: PAD / CELL,
+  paddle: PAD / CELL,
 }

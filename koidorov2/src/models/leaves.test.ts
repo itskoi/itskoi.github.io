@@ -1,15 +1,25 @@
+import { createHash } from 'node:crypto'
 import { mulberry32 } from '../random'
 import {
+  ARROW_GREY,
   ATLAS,
+  arrowLayout,
+  BANDED,
   type Blade,
+  bandedLayout,
   drawLeaves,
   frondLayout,
+  inside,
+  monsteraLayout,
   outline,
+  PADDLE_CARD,
+  paddleBlade,
   RECTS,
   SHAPES,
   sprig,
   tuftLayout,
   uv,
+  VEIN_LIGHT,
   veins,
 } from './leaves'
 
@@ -31,11 +41,40 @@ const KINDS = [
 describe('leaf texture', () => {
   const rects = SHAPES.map((s) => RECTS[s])
 
-  it('has the grass tuft and a leaf for each tree, six rows of four cells', () => {
+  it('has the grass tuft, a leaf for each tree and the tropical leaves, seven rows of four cells', () => {
     expect(SHAPES).toContain('tuft')
     for (const s of KINDS) expect(SHAPES).toContain(s)
+    for (const s of ['monstera', 'arrow', 'banded', 'paddle']) expect(SHAPES).toContain(s)
     expect(SHAPES).not.toContain('spray')
-    expect(ATLAS).toEqual({ width: 1024, height: 1536 })
+    expect(ATLAS).toEqual({ width: 1024, height: 1792 })
+  })
+
+  // Hash of every drawing call the texture made before the tropical leaves were added.
+  const BEFORE = {
+    calls: 37360,
+    sha256: '30d0773151909318a6bf93a7cf63bd65c6f45a22933f0ada9da56de6c0814369',
+  }
+
+  it('draws every existing shape exactly as before', () => {
+    const log: string[] = []
+    const show = (a: unknown) => (typeof a === 'number' ? a.toFixed(3) : String(a))
+    const ctx = new Proxy(
+      {},
+      {
+        get:
+          (_, key) =>
+          (...args: unknown[]) =>
+            log.push(`${String(key)}(${args.map(show).join(',')})`),
+        set: (_, key, value) => {
+          log.push(`${String(key)}=${String(value)}`)
+          return true
+        },
+      },
+    ) as CanvasRenderingContext2D
+    drawLeaves(ctx)
+    expect(log.length).toBeGreaterThan(BEFORE.calls)
+    const head = log.slice(0, BEFORE.calls).join('\n')
+    expect(createHash('sha256').update(head).digest('hex')).toBe(BEFORE.sha256)
   })
 
   it('keeps every shape inside the texture', () => {
@@ -292,6 +331,67 @@ describe('veins', () => {
 
   it.each(['feather', 'pinnate', 'needles'] as const)('leaves %s blades under 10 px plain', (k) => {
     for (const b of blades(k)) if (b.w < 10) expect(veins(b)).toBeNull()
+  })
+})
+
+describe('tropical leaves', () => {
+  type P = { x: number; y: number }
+  const dist = (p: P, y: number) => Math.hypot(p.x, p.y - y)
+
+  it('splits the Monstera leaf in from its edge and holes it beside the midrib', () => {
+    const { outline: poly, slits, holes } = monsteraLayout()
+    for (const side of [-1, 1]) {
+      expect(slits.filter((s) => Math.sign(s[0].x) === side).length).toBeGreaterThanOrEqual(5)
+      expect(holes.filter((h) => Math.sign(h.x) === side).length).toBeGreaterThanOrEqual(4)
+    }
+    for (const [in0, in1, out0, out1] of slits) {
+      // The inner end lies inside the leaf, the outer end past its edge.
+      for (const p of [in0, in1]) expect(inside(poly, p)).toBe(true)
+      for (const p of [out0, out1]) expect(inside(poly, p)).toBe(false)
+    }
+    for (const h of holes) {
+      const [c, s] = [Math.cos(h.angle), Math.sin(h.angle)]
+      const rim = [
+        { x: h.x + c * h.rx, y: h.y + s * h.rx },
+        { x: h.x - c * h.rx, y: h.y - s * h.rx },
+        { x: h.x - s * h.ry, y: h.y + c * h.ry },
+        { x: h.x + s * h.ry, y: h.y - c * h.ry },
+      ]
+      for (const p of rim) {
+        expect(inside(poly, p)).toBe(true)
+        for (const sl of slits) expect(inside(sl, p)).toBe(false)
+      }
+    }
+  })
+
+  it("reaches the arrow leaf's lobes back past the stalk, with veins far paler than its blade", () => {
+    const { outline: poly, midrib, side } = arrowLayout()
+    const l = midrib.from.y - midrib.to.y
+    expect(Math.max(...poly.map((p) => p.y))).toBeGreaterThan(midrib.from.y + l * 0.3)
+    expect(ARROW_GREY.vein - ARROW_GREY.blade).toBeGreaterThanOrEqual(2 * VEIN_LIGHT)
+    for (const v of side) expect(inside(poly, v.to)).toBe(true)
+    expect(side.filter((v) => v.to.y > midrib.from.y).length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('bands the Calathea leaf light and dark along its midrib, at least three turns a side', () => {
+    const { bands } = bandedLayout()
+    for (const side of [-1, 1]) {
+      // The bands a line beside the midrib (a fifth of the leaf's width out) crosses, base first.
+      const run = bands
+        .filter((b) => b.side === side && b.l * Math.abs(Math.sin(b.angle)) > 0.2 * BANDED.w)
+        .sort((a, b) => b.y - a.y)
+      const turns = run
+        .slice(1)
+        .filter((b, i) => b.grey > BANDED.base !== run[i].grey > BANDED.base)
+      expect(turns.length).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  it('draws the paddle with side veins, long and narrow once on its card', () => {
+    const b = paddleBlade()
+    expect(veins(b)?.side.length).toBeGreaterThanOrEqual(20)
+    expect(b.l / (b.w * PADDLE_CARD)).toBeGreaterThanOrEqual(2.5)
+    expect(dist({ x: 0, y: -b.l }, 0)).toBeLessThanOrEqual(RECTS.paddle.h)
   })
 })
 
