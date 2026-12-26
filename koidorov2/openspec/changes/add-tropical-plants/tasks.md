@@ -23,8 +23,8 @@
 ## 5. Checks and approval
 
 - [x] 5.1 Run `bun run check`, `bun run test`, `bun run lint` and the koidorov2 e2e suite. All must pass, except for known failures unrelated to this change, which are named in the commit. Measure the demo garden with a Tropical bed added on the M4 at levels 3 to 5, as in `add-planting-mixes`, and record it in `design.md` (garden-detail: Smooth at the default level)
-- [ ] 5.2 Take screenshots of the seven plants at Detail 3 and 5, a Tropical bed at Detail 3 and 5, the gallery and the brush bar. Verify by **the user's approval**
-- [ ] 5.3 Delete the throwaway spike. Verify that `openspec validate add-tropical-plants --strict` passes
+- [x] 5.2 Take screenshots of the seven plants at Detail 3 and 5, a Tropical bed at Detail 3 and 5, the gallery and the brush bar. Verify by **the user's approval**
+- [x] 5.3 Delete the throwaway spike. Verify that `openspec validate add-tropical-plants --strict` passes
 
 ## Workflow follow-up
 
