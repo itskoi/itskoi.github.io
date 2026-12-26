@@ -239,6 +239,47 @@ export function outline(kind: Outline, l: number, w: number): Point[] {
 
 export type Blade = { x: number; y: number; angle: number; l: number; w: number; kind: Outline }
 export type Stalk = { x0: number; y0: number; x1: number; y1: number; width: number }
+type Curve = { from: Point; ctrl: Point; to: Point }
+// A blade's veins in its own frame (base at 0,0, tip up at 0,-l), and the grey offsets its two
+// halves are filled with. Veins are drawn paler than the blade so they read on deep greens.
+export type Veins = { midrib: { from: Point; to: Point }; side: Curve[]; halves: [number, number] }
+const VEIN_LIGHT = 12
+
+// The right-hand edge of a left-right symmetric outline at height y.
+function halfWidth(pts: Point[], y: number) {
+  let x = 0
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [a, b] = [pts[i], pts[j]]
+    if (a.y > y !== b.y > y) x = Math.max(x, a.x + ((y - a.y) * (b.x - a.x)) / (b.y - a.y))
+  }
+  return x
+}
+
+// Blades under 10 px stay plain; side veins only on broad blades, where they have room to show.
+export function veins(b: Blade): Veins | null {
+  if (b.w < 10) return null
+  const heart = b.kind === 'heart'
+  const base = heart ? -b.l * 0.02 : 0
+  const tip = heart ? -b.l * 0.86 : -b.l * 0.96
+  const side: Curve[] = []
+  if (b.w >= 18 && b.l < b.w * 4) {
+    const pts = outline(b.kind, b.l, b.w)
+    const n = b.l > 70 ? 6 : 4
+    for (let i = 0; i < n; i++) {
+      const y = base + (tip - base) * (0.14 + (i / n) * 0.72)
+      // Each vein runs up and out toward the edge, stopping short of it where it ends.
+      const first = 0.82 * halfWidth(pts, y)
+      const reach = Math.min(first, 0.82 * halfWidth(pts, y - first * 0.85))
+      for (const s of [-1, 1])
+        side.push({
+          from: { x: 0, y },
+          ctrl: { x: s * reach * 0.5, y: y - reach * 0.35 },
+          to: { x: s * reach, y: y - reach * 0.85 },
+        })
+    }
+  }
+  return { midrib: { from: { x: 0, y: base }, to: { x: 0, y: tip } }, side, halves: [-28, -46] }
+}
 export type Sprig = { stalks: Stalk[]; blades: Blade[] }
 
 const H = CELL - PAD * 2
@@ -458,6 +499,30 @@ function drawSprig(ctx: Ctx, r: Rect, sp: Sprig, rand: Rand) {
       for (const p of pts.slice(1)) ctx.lineTo(p.x, p.y)
       ctx.closePath()
       ctx.fill()
+      const v = veins(b)
+      if (!v) return
+      const grey = (g: number) => `rgb(${g},${g},${g})`
+      ctx.save()
+      ctx.clip()
+      ctx.fillStyle = grey(shade + v.halves[0])
+      ctx.fillRect(-b.w, -b.l * 1.2, b.w * 2, b.l * 1.4)
+      ctx.fillStyle = grey(shade + v.halves[1])
+      ctx.fillRect(0, -b.l * 1.2, b.w, b.l * 1.4)
+      ctx.strokeStyle = grey(Math.min(255, shade + VEIN_LIGHT))
+      ctx.lineCap = 'round'
+      ctx.lineWidth = Math.max(1.2, b.w / 16)
+      ctx.beginPath()
+      ctx.moveTo(v.midrib.from.x, v.midrib.from.y)
+      ctx.lineTo(v.midrib.to.x, v.midrib.to.y)
+      ctx.stroke()
+      ctx.lineWidth = Math.max(0.9, b.w / 30)
+      ctx.beginPath()
+      for (const c of v.side) {
+        ctx.moveTo(c.from.x, c.from.y)
+        ctx.quadraticCurveTo(c.ctrl.x, c.ctrl.y, c.to.x, c.to.y)
+      }
+      ctx.stroke()
+      ctx.restore()
     })
   }
 }

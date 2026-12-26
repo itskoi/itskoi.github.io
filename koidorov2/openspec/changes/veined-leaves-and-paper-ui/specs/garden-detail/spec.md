@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Leaves show veins
-From level 2, each leaf blade in the leaf texture at least 10 px wide SHALL show a midrib and two halves of different shade. Blades at least 20 px wide SHALL also show side veins. Smaller blades stay plain. The veins SHALL be drawn into the leaf texture, adding no per-frame cost.
+From level 2, each leaf blade in the leaf texture at least 10 px wide SHALL show a midrib and two halves of different shade. Blades at least 18 px wide and less than four times as long as wide SHALL also show side veins. Smaller blades stay plain. The veins SHALL be drawn into the leaf texture, adding no per-frame cost.
 
 #### Scenario: Broad leaves
 - **WHEN** the oval, oblong, ficus, heart, toothed and three-leaflet sprigs are laid out

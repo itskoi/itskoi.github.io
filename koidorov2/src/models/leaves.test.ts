@@ -1,5 +1,5 @@
 import { mulberry32 } from '../random'
-import { ATLAS, type Blade, drawLeaves, outline, RECTS, SHAPES, sprig, uv } from './leaves'
+import { ATLAS, type Blade, drawLeaves, outline, RECTS, SHAPES, sprig, uv, veins } from './leaves'
 
 const KINDS = [
   'feather',
@@ -231,5 +231,54 @@ describe('leaf texture', () => {
       for (const shape of KINDS)
         for (const b of blades(shape)) expect(b.w).toBeGreaterThanOrEqual(6)
     })
+  })
+})
+
+describe('veins', () => {
+  const blades = (k: (typeof KINDS)[number]) => sprig(k, mulberry32(7)).blades
+  type P = { x: number; y: number }
+  // Ray casting: is p inside the closed polygon?
+  const inside = (poly: P[], p: P) => {
+    let hit = false
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [a, b] = [poly[i], poly[j]]
+      if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x)
+        hit = !hit
+    }
+    return hit
+  }
+
+  it.each(['oval', 'oblong', 'ficus', 'heart', 'toothed', 'trifoliate'] as const)(
+    'gives every %s blade a midrib, side veins inside it and two shades',
+    (k) => {
+      for (const b of blades(k)) {
+        const v = veins(b)
+        expect(v).not.toBeNull()
+        if (!v) continue
+        expect(v.midrib.from.y - v.midrib.to.y).toBeGreaterThan(b.l * 0.8)
+        for (const side of [-1, 1])
+          expect(v.side.filter((s) => Math.sign(s.to.x) === side).length).toBeGreaterThanOrEqual(3)
+        const poly = outline(b.kind, b.l, b.w)
+        for (const s of v.side)
+          for (const p of [s.from, s.ctrl, s.to]) expect(inside(poly, p)).toBe(true)
+        expect(Math.abs(v.halves[0] - v.halves[1])).toBeGreaterThanOrEqual(6)
+      }
+    },
+  )
+
+  it.each(['lance', 'bamboo', 'palmlet'] as const)(
+    'gives every %s blade a midrib and two shades but no side veins',
+    (k) => {
+      for (const b of blades(k)) {
+        const v = veins(b)
+        expect(v).not.toBeNull()
+        expect(v?.side).toEqual([])
+        expect(Math.abs((v?.halves[0] ?? 0) - (v?.halves[1] ?? 0))).toBeGreaterThanOrEqual(6)
+      }
+    },
+  )
+
+  it.each(['feather', 'pinnate', 'needles'] as const)('leaves %s blades under 10 px plain', (k) => {
+    for (const b of blades(k)) if (b.w < 10) expect(veins(b)).toBeNull()
   })
 })

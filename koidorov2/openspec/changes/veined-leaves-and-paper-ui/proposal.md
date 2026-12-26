@@ -6,7 +6,7 @@ This is the last of the four look-only changes toward dreamscape.garden, after `
 
 ## What Changes
 
-- **Veined leaves.** The leaf texture's larger leaves get a midrib, side veins and one half a shade darker. Narrow leaves get a midrib and two-tone halves. Tiny leaflets (Phượng's feather, Rowan's leaflets, pine needles) stay plain, because veins can't show at their size. Nothing is added per frame.
+- **Veined leaves.** The leaf texture's larger leaves get a midrib, side veins and one half a shade darker. Narrow leaves get a midrib and two-tone halves. Tiny leaflets (Phượng's feather, pine needles) stay plain, and Rowan's small leaflets get a midrib only, because veins can't show at their size. Nothing is added per frame.
 - **Each timer broadleaf tree gets its own greens:** Phượng fresh yellow-green, Mai bright mid-green, Đào soft grey-green, Bằng lăng deep green, Đa the darkest, glossy green.
 - **New fern and grass leaves.** The fern frond gets lobed leaflets that taper to the tip. Each lawn grass blade gets a lighter centre line.
 - **Paper UI on the v2 page only:**
