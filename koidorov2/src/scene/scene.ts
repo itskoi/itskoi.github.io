@@ -15,7 +15,6 @@ import {
   LinearMipmapLinearFilter,
   LineBasicMaterial,
   LineLoop,
-  LineSegments,
   type Material,
   Matrix4,
   Mesh,
@@ -57,7 +56,7 @@ import {
   SUN_INTENSITY,
   SUN_LIGHT,
 } from '../palette'
-import { gardenGrid } from './garden-grid'
+import { gardenRim } from './garden-grid'
 import { grassBlades } from './grass-field'
 import { groundPixels } from './ground'
 import { BREEZE, SWAY_AMOUNT, wander } from './motion'
@@ -202,24 +201,20 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     new CircleGeometry(HALF, 128),
     new MeshLambertMaterial({
       map: groundTexture(groundPixels(new Uint8Array(GRID * GRID), [], 1)),
-      alphaTest: 0.5, // bare cells are see-through, so the garden grid shows under them
+      alphaTest: 0.5, // bare cells are see-through, so the paper shows under them
     }),
   )
   ground.rotation.x = -Math.PI / 2
   ground.receiveShadow = true
   scene.add(ground)
-  // The bare garden: its cell grid and rim, just under the ground so painted cells hide it.
+  // The bare garden's rim, just under the ground so painted cells hide it.
   const gridLook = new LineBasicMaterial()
-  const cells = gardenGrid()
-  const line = (points: Float32Array) =>
-    new BufferGeometry().setAttribute('position', new BufferAttribute(points, 3))
-  for (const lines of [
-    new LineSegments(line(cells.lines), gridLook),
-    new LineLoop(line(cells.rim), gridLook),
-  ]) {
-    lines.position.y = -0.01
-    scene.add(lines)
-  }
+  const rim = new LineLoop(
+    new BufferGeometry().setAttribute('position', new BufferAttribute(gardenRim(), 3)),
+    gridLook,
+  )
+  rim.position.y = -0.01
+  scene.add(rim)
   // 2 m cells on the paper around the garden; fog fades the lines into the paper with distance.
   let grid = new GridHelper(240, 120)
   // The paper, its fog and its grid follow the system's light or dark theme as it changes.

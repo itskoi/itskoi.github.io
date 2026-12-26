@@ -2,22 +2,22 @@
 
 ## ADDED Requirements
 
-### Requirement: Bare cells show the garden grid
-A bare cell SHALL draw no ground: the paper shows through it, crossed by the garden's cell grid, one line every 0.5 m along cell borders, and the circle's rim. These lines SHALL be clipped to the circle, use the paper grid's colours for the current theme, and be hidden under painted ground.
+### Requirement: Bare cells show the paper
+A bare cell SHALL draw no ground: the paper and its own grid show through it. The garden SHALL draw only the circle's rim on the paper, in the paper grid's colours for the current theme, and no grid of its own.
 
 #### Scenario: New garden
 - **WHEN** a new garden is viewed from above
-- **THEN** the circle shows only paper and grid lines 0.5 m apart, with a rim line round its edge and no lines of the 0.5 m grid outside it
+- **THEN** the circle shows only the paper and the paper's grid, with a rim line round its edge and no 0.5 m cell grid inside it
 
 #### Scenario: Painted patch
 - **GIVEN** a new garden
 - **WHEN** the user paints a patch of grass in the middle
-- **THEN** the patch shows grass with no grid lines on it, and the cells round it still show grid lines
+- **THEN** the patch shows grass with no grid lines on it, and the cells round it still show the paper
 
 #### Scenario: Dark theme
 - **GIVEN** the system prefers a dark theme
 - **WHEN** a new garden is shown
-- **THEN** the garden grid lines are lighter than the dark paper, as the paper grid is
+- **THEN** the rim line is lighter than the dark paper, as the paper grid is
 
 ## REMOVED Requirements
 

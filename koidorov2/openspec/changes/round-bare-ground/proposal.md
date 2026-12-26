@@ -7,9 +7,9 @@ A new garden opens as a square of grass on a tan soil slab, so the user starts f
 ## What Changes
 
 - The garden becomes a circle (radius 16 m, the old square's half-width, centred where the square was). Only cells whose centre lies inside the circle belong to the garden; strokes, placing, moving and picking outside it do nothing.
-- A new kind of cell, **bare**, shows no ground: the user sees the garden's cell grid on the paper through it. A new garden is all bare cells with nothing on it. **BREAKING** for the first-visit look: it is no longer all grass.
+- A new kind of cell, **bare**, shows no ground: the user sees the paper and its grid through it. A new garden is all bare cells with nothing on it. **BREAKING** for the first-visit look: it is no longer all grass.
 - Painted ground (soil, grass, path, water, gravel, stepping stones) shows only on the cells painted. At Detail 3 and up its edge against bare cells is a smooth curve, like any other ground border.
-- The garden's cell grid (one line every 0.5 m) and the circle's rim are drawn on the paper, clipped to the circle, in the paper grid's colours, and follow light/dark theme. Painted ground covers the lines under it.
+- The circle's rim is drawn on the paper in the paper grid's colours, following light/dark theme; the garden draws no grid of its own (changed 2026-12-26, see design.md).
 - The eraser returns cells to bare instead of grass.
 - Plants, trees, decorations and animals can go on any cell inside the circle, bare or painted.
 - The thin soil-tan slab under the garden is removed.
@@ -25,7 +25,7 @@ _None._
 ### Modified Capabilities
 
 - `garden-painting`: Blank start becomes an empty round plot of bare cells; the garden's area is a circle; the eraser returns cells to bare; older saves lose their corners on load.
-- `garden-look`: the thin soil slab is removed; bare cells show the garden's cell grid on the paper.
+- `garden-look`: the thin soil slab is removed; bare cells show the paper, and the garden draws only its rim.
 - `garden-detail`: level 1's "ground borders follow the square cells" and level 3's smooth edges also cover the border between painted ground and bare cells.
 - `model-gallery`: every ground patch lies whole on the round floor; models that don't fit stand on the paper.
 

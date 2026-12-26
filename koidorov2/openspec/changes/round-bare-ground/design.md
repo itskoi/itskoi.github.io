@@ -44,3 +44,7 @@ The garden is a `GRID`×`GRID` (64×64) array of 0.5 m cells spanning `-HALF..HA
 ## Migration Plan
 
 Ships with the next deploy. Load-time trimming is the only data change; saves written afterwards are already trimmed. Rollback: revert the commit; trimmed saves still load in the old code (code 6 would fail `decodeGround` there, so a rollback must keep the `'bare'` entry, or accept that bare saves read as unreadable and are backed up as the existing corrupt-save path does).
+
+## Changes (2026-12-26, after implementation)
+
+- The 0.5 m cell grid inside the circle is removed at the user's request: over the paper's own grid it read as a double grid. Bare cells now show the paper and its grid, and the garden draws only its rim. "Bare cells show the garden grid" became "Bare cells show the paper".
