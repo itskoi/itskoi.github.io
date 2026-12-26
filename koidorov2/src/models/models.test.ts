@@ -1693,3 +1693,65 @@ describe('border plants', () => {
     for (const id of ['poker', 'verbena']) expect(FOOTPRINT[id].height).toBeGreaterThan(1)
   })
 })
+
+describe('bed grasses', () => {
+  const v = (g: BufferGeometry, i: number) =>
+    new Vector3().fromBufferAttribute(g.getAttribute('position'), i)
+  // At Detail 3 every blade is a ribbon of 3 segments, 6 vertices each.
+  const SEGMENT = 6
+  const BLADE = 3 * SEGMENT
+  const isWhite = (g: BufferGeometry, i: number) => {
+    const t = g.getAttribute('uv')
+    const w = uv('white')
+    return t.getX(i) === w.u0 && t.getY(i) === w.v0
+  }
+  const blades = (g: BufferGeometry) => {
+    const out: { width: number; tip: Vector3 }[] = []
+    const n = g.getAttribute('position').count
+    for (let i = 0; i < n; i += SEGMENT) {
+      if (!isWhite(g, i)) continue
+      out.push({
+        width: v(g, i).distanceTo(v(g, i + 1)),
+        tip: v(g, i + BLADE - SEGMENT + 2)
+          .add(v(g, i + BLADE - SEGMENT + 5))
+          .multiplyScalar(0.5),
+      })
+      i += BLADE - SEGMENT
+    }
+    return out
+  }
+  const plumes = (g: BufferGeometry) => {
+    const out: { base: Vector3; up: Vector3 }[] = []
+    for (let i = 0; i < g.getAttribute('position').count; i += SEGMENT)
+      if (!isWhite(g, i))
+        out.push({
+          base: v(g, i)
+            .add(v(g, i + 1))
+            .multiplyScalar(0.5),
+          up: v(g, i + 2)
+            .sub(v(g, i + 1))
+            .normalize(),
+        })
+    return out
+  }
+  const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
+
+  it.each(['fescue', 'feather', 'fountain'])(
+    'gives %s at least 50 fine blades at Detail 3',
+    (id) => {
+      const bs = blades(model(id, 3))
+      expect(bs.length).toBeGreaterThanOrEqual(50)
+      for (const b of bs) expect(b.width).toBeLessThanOrEqual(0.024)
+    },
+  )
+
+  it('stands Feather grass plumes above its blades, and leans Fountain grass plumes further out', () => {
+    const feather = model('feather', 3)
+    const leafTips = blades(feather)
+      .filter((b) => b.width > 0.015)
+      .map((b) => b.tip.y)
+    expect(mean(plumes(feather).map((p) => p.base.y))).toBeGreaterThan(mean(leafTips))
+    const lean = (id: string) => mean(plumes(model(id, 3)).map((p) => Math.acos(p.up.y)))
+    expect(lean('fountain')).toBeGreaterThan(lean('feather'))
+  })
+})

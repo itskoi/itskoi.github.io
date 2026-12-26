@@ -577,9 +577,9 @@ export const MODEL_IDS = Object.keys(BUILDERS)
 
 // Extents in metres, used by the tests and by the scene to size selection rings.
 export const FOOTPRINT: Record<string, { radius: number; height: number }> = {
-  feather: { radius: 0.4, height: 0.8 },
+  feather: { radius: 0.4, height: 1.2 },
   fescue: { radius: 0.25, height: 0.35 },
-  fountain: { radius: 0.5, height: 0.7 },
+  fountain: { radius: 0.65, height: 0.85 },
   allium: { radius: 0.15, height: 0.75 },
   cone: { radius: 0.15, height: 0.6 },
   geranium: { radius: 0.4, height: 0.5 },

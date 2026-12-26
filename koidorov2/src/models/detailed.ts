@@ -1361,6 +1361,7 @@ function grasses(
     spread: number
     colors: string[]
     plume?: string
+    droop?: boolean
   },
 ) {
   const rand = mulberry32(o.seed)
@@ -1369,16 +1370,17 @@ function grasses(
   for (let i = 0; i < n; i++) {
     const height = o.height * (0.7 + rand() * 0.3)
     const dir = (i / n) * Math.PI * 2 + rand() * 0.4
+    const plumed = o.plume && i % 3 === 0
     const spine = blade(sink, {
-      base: new Vector3(Math.cos(dir) * 0.02, 0, Math.sin(dir) * 0.02),
-      height: o.plume && i % 2 === 0 ? height * 0.75 : height,
-      width: 0.018,
-      lean: o.spread * (0.5 + rand() * 0.5),
+      base: new Vector3(Math.cos(dir) * 0.03, 0, Math.sin(dir) * 0.03),
+      height: plumed ? height * (o.droop ? 1.05 : 1.25) : height,
+      width: plumed ? 0.006 : 0.011,
+      lean: plumed && !o.droop ? o.spread * 0.4 : o.spread * (0.6 + rand() * 0.7),
       dir,
       segments: at(detail, TUFT_SEGMENTS),
       color: shade(o.colors[i % o.colors.length], 0.9 + rand() * 0.2),
     })
-    if (o.plume && i % 2 === 0) {
+    if (plumed && o.plume) {
       const tip = spine[spine.length - 1]
       const up = tip
         .clone()
@@ -1389,8 +1391,8 @@ function grasses(
         at: tip,
         up,
         side,
-        width: 0.09,
-        height: o.height * 0.3,
+        width: o.droop ? 0.07 : 0.11,
+        height: o.height * (o.droop ? 0.38 : 0.42),
         shape: 'plume',
         color: shade(o.plume, 0.9 + rand() * 0.15),
         normal: up.clone().add(UP).normalize(),
@@ -1421,7 +1423,7 @@ export const PLANTS: Record<string, (detail: number) => BufferGeometry> = {
   feather: (d) =>
     grasses(d, {
       seed: 1,
-      blades: [14, 24, 30, 36, 44],
+      blades: [14, 40, 50, 60, 72],
       height: 0.7,
       spread: 0.22,
       colors: ['#c9a45e', '#d8b874', '#b8924d'],
@@ -1430,7 +1432,7 @@ export const PLANTS: Record<string, (detail: number) => BufferGeometry> = {
   fescue: (d) =>
     grasses(d, {
       seed: 2,
-      blades: [16, 20, 28, 36, 44],
+      blades: [16, 40, 52, 64, 76],
       height: 0.28,
       spread: 0.12,
       colors: ['#6f8e9e', '#87a3b1', '#5f7f8f'],
@@ -1438,11 +1440,12 @@ export const PLANTS: Record<string, (detail: number) => BufferGeometry> = {
   fountain: (d) =>
     grasses(d, {
       seed: 3,
-      blades: [14, 24, 30, 36, 44],
+      blades: [14, 40, 50, 60, 72],
       height: 0.6,
       spread: 0.32,
       colors: ['#9fa070', '#a8916a', '#8f9a62'],
       plume: '#e0c9b8',
+      droop: true,
     }).geometry(),
   allium: (d) => {
     const rand = mulberry32(4)

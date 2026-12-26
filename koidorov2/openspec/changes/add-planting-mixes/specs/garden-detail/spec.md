@@ -24,15 +24,15 @@ At every level, each of the nine border plants (Hardy geranium, Heuchera, Black-
 - **THEN** it is coloured, upright and inside its footprint, as the existing plants are
 
 ### Requirement: Finer bed grasses
-From level 2, Blue fescue, Feather grass and Fountain grass SHALL be built from fine, arching blades, more of them than before at each level. Feather grass SHALL carry upright plumes on thin stems standing above its blades, and Fountain grass SHALL carry plumes that droop.
+From level 2, Blue fescue, Feather grass and Fountain grass SHALL be built from fine, arching blades, more of them than before at each level. Feather grass SHALL carry upright plumes on thin stems standing above its blades, and Fountain grass SHALL carry plumes that lean out on arching stems.
 
 #### Scenario: Finer and fuller
 - **WHEN** the three grasses are built at Detail 3
-- **THEN** each has at least 50 blades, and no blade is wider than 0.012 m
+- **THEN** each has at least 50 blades, and no blade is wider than 0.024 m at its base (the old blades were 0.036 m)
 
 #### Scenario: Plumes
 - **WHEN** Feather grass and Fountain grass are built at Detail 3
-- **THEN** Feather grass's plumes stand higher than its tallest blade, and Fountain grass's plumes hang lower at the tip than at the base
+- **THEN** Feather grass's plumes start, on average, above the tips of its blades, and Fountain grass's plumes lean further from upright than Feather grass's
 
 ### Requirement: A denser, lower lawn
 From level 2, each Grass cell SHALL grow twice as many sprays as before, each no taller than 0.2 m, spread over the whole cell and kept inside it. Each spray SHALL show at least 14 fine blades. From level 3, the Grass ground between sprays SHALL carry a fine grain and soft patches of lighter and darker olive, not one flat tone. The demo garden SHALL still meet "Smooth at the default level".

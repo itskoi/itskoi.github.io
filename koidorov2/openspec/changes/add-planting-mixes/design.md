@@ -34,18 +34,18 @@
 
   | Plant | Height (m) | Footprint radius (m) |
   |---|---|---|
-  | Hardy geranium | 0.35 | 0.35 |
-  | Heuchera | 0.5 | 0.3 |
+  | Hardy geranium | 0.5 | 0.4 |
+  | Heuchera | 0.5 | 0.35 |
   | Black-eyed Susan | 0.7 | 0.3 |
-  | Salvia | 0.6 | 0.25 |
+  | Salvia | 0.65 | 0.25 |
   | Yarrow | 0.75 | 0.25 |
   | Sedum | 0.45 | 0.25 |
-  | Red hot poker | 1.15 | 0.35 |
-  | Verbena | 1.25 | 0.3 |
-  | Daisy | 0.7 | 0.25 |
+  | Red hot poker | 1.2 | 0.25 |
+  | Verbena | 1.3 | 0.32 |
+  | Daisy | 0.7 | 0.3 |
 
   `daisy()` takes how far the petals droop: Black-eyed Susan's hang a little, and Daisy's lie almost flat, so the white catches the light.
-- **Finer bed grasses.** `grasses()` blades become narrower (0.011 m, from 0.018 m) and more numerous (about 50 at Detail 3, from about 30), and lean further. Every third blade becomes a thin plume stem (0.006 m). Feather grass's stems stand taller than its blades with upright plumes. Fountain grass gets a `droop` option, so its plume stems arch over with narrower, hanging plumes. These are plants, so the added blades only cost where grasses are painted.
+- **Finer bed grasses.** `grasses()` blades become narrower (a `width` of 0.011, from 0.018; `ribbon()` draws that much to each side, so 0.022 m across, from 0.036 m) and more numerous (about 50 at Detail 3, from about 30), and lean further. Every third blade becomes a thin plume stem (0.006 m). Feather grass's stems stand taller than its blades with upright plumes. Fountain grass gets a `droop` option, so its plume stems lean out further with narrower plumes. These are plants, so the added blades only cost where grasses are painted.
 - **A denser, lower lawn.** The first try (same spray count, wider sprays, finer texture) still read as a grid of tufts, so the lawn takes more, smaller sprays:
   - **Count:** `SPRAYS_PER_CELL` doubles, from `[0, 5, 9, 14, 18]` to `[0, 10, 18, 26, 34]`. `CLUMPS` and the order in which a higher level appends sprays stay as they are, so "Grass field is stable" still holds.
   - **Spread:** `SPREAD` grows from 0.1 m to 0.27 m, so sprays cover the cell rather than gathering at its clump. Each spray's position is then clamped to its own cell, less 3 cm, so none spills onto a path or soil border.
@@ -85,3 +85,8 @@ Chromium with Metal on the reference Apple M4, 1400×900 page, 2× pixels, the d
 | Denser, lower (`[0, 10, 18, 26, 34]`, 0.3 × 0.2 m sprays) | 75 / 75 / 75 | 71 / 70 / 69 | 47 / 49 / 48 |
 
 The denser lawn costs nothing measurable. The demo garden holds the 75 fps ceiling at the default level 3 and stays well above 30 fps at level 5. Task 4.1 measures again with the finished build.
+
+## Changes (2026-12-26, during implementation)
+
+- "Finer bed grasses": the scenarios first said blades are no wider than 0.012 m and that Fountain grass's plumes hang lower at the tip than the base. `ribbon()` draws `width` to each side, so the approved blades are 0.022 m across; and in the approved mockup Fountain grass's plumes lean out at the ends of arching stems rather than hang tip-down. The scenarios now measure what was approved: no blade wider than 0.024 m at its base, and Fountain grass's plumes leaning further from upright than Feather grass's.
+- Footprints were fitted to the built plants' measured sizes, which run a little over the first estimates. Heuchera's flower stems were shortened so it stays within 0.5 m.
