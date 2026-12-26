@@ -17,5 +17,5 @@
 ## 4. Checks and approval
 
 - [x] 4.1 Run `bun run check`, `bun run test`, `bun run lint` and the koidorov2 e2e suite. All must pass, except for known failures unrelated to this change, which are named in the commit. Measure the demo garden's frame rate on the M4 at levels 3 to 5 as in Measurement, and record it in `design.md` (garden-detail: Smooth at the default level)
-- [ ] 4.2 Take screenshots of the new plants and grasses, the lawn before and after (including a path edge), a bed of each mix at Detail 3 and 5, and the brush bar. Verify by **the user's approval**
-- [ ] 4.3 Delete the throwaway spike. Verify that `openspec validate add-planting-mixes --strict` passes
+- [x] 4.2 Take screenshots of the new plants and grasses, the lawn before and after (including a path edge), a bed of each mix at Detail 3 and 5, and the brush bar. Verify by **the user's approval**
+- [x] 4.3 Delete the throwaway spike. Verify that `openspec validate add-planting-mixes --strict` passes
