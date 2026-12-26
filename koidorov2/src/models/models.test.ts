@@ -478,6 +478,7 @@ describe('models', () => {
         "da@1": 168,
         "da@2": 372,
         "da@3": 372,
+        "daisy": 240,
         "dao": 372,
         "dao@0": 168,
         "dao@1": 168,
@@ -493,6 +494,8 @@ describe('models', () => {
         "fern": 60,
         "fescue": 96,
         "fountain": 504,
+        "geranium": 360,
+        "heuchera": 180,
         "hydrangea": 240,
         "ironwood": 372,
         "katsura": 372,
@@ -510,10 +513,14 @@ describe('models', () => {
         "phuong@1": 168,
         "phuong@2": 372,
         "phuong@3": 372,
+        "poker": 156,
         "rocks": 324,
         "rowan": 372,
+        "rudbeckia": 180,
+        "salvia": 108,
         "scotspine": 180,
         "screwpine": 216,
+        "sedum": 156,
         "thong": 180,
         "thong@0": 168,
         "thong@1": 168,
@@ -524,6 +531,8 @@ describe('models', () => {
         "tre@1": 168,
         "tre@2": 630,
         "tre@3": 630,
+        "verbena": 120,
+        "yarrow": 156,
       }
     `)
   })
@@ -1626,5 +1635,61 @@ describe('timer tree greens', () => {
     for (const o of others('dao')) expect(mean('dao', 's')).toBeLessThan(mean(o, 's'))
     for (const o of others('da')) expect(mean('da', 'l')).toBeLessThan(mean(o, 'l'))
     expect(TREE_STYLES.phuong.leafColors.some((c) => hslOf(c).l < 0.45)).toBe(true)
+  })
+})
+
+describe('border plants', () => {
+  const hsl = (g: BufferGeometry, i: number) => {
+    const c = g.getAttribute('color')
+    return new Color(c.getX(i), c.getY(i), c.getZ(i)).getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace)
+  }
+  const colours = (id: string) => {
+    const g = model(id, 3, 0, false)
+    return Array.from({ length: g.getAttribute('color').count }, (_, i) => hsl(g, i))
+  }
+  type Hsl = { h: number; s: number; l: number }
+  const hue =
+    (lo: number, hi: number, s = 0.3) =>
+    (c: Hsl) =>
+      c.h * 360 >= lo && c.h * 360 <= hi && c.s >= s
+  const blueViolet = hue(225, 260)
+  const purple = hue(265, 300)
+  const pink = hue(325, 360)
+  const golden = (c: Hsl) => hue(38, 52, 0.6)(c) && c.l > 0.45
+  const cream = (c: Hsl) => hue(40, 60)(c) && c.l > 0.7
+  const red = (c: Hsl) => (hue(0, 15, 0.5)(c) || hue(350, 360, 0.5)(c)) && c.l > 0.3
+  const white = (c: Hsl) => c.l > 0.85
+
+  const FLOWERS: [string, ((c: Hsl) => boolean)[]][] = [
+    ['geranium', [blueViolet]],
+    ['salvia', [blueViolet]],
+    ['heuchera', [pink]],
+    ['sedum', [pink]],
+    ['rudbeckia', [golden]],
+    ['yarrow', [cream]],
+    ['poker', [red, golden]],
+    ['verbena', [purple]],
+    ['daisy', [white, golden]],
+  ]
+  it.each(FLOWERS)('gives %s its flower colours at Detail 3', (id, wanted) => {
+    const cs = colours(id)
+    for (const w of wanted) expect(cs.filter(w).length).toBeGreaterThan(cs.length * 0.03)
+  })
+
+  it('gives Heuchera plum-purple leaves, not green ones', () => {
+    const g = model('heuchera', 3, 0, false)
+    const t = g.getAttribute('uv')
+    const white = uv('white')
+    const cs = Array.from({ length: t.count }, (_, i) => i)
+      .filter((i) => t.getX(i) !== white.u0 || t.getY(i) !== white.v0)
+      .map((i) => hsl(g, i))
+    const plum = cs.filter((c) => hue(300, 350, 0.2)(c) && c.l < 0.45).length
+    const green = cs.filter(hue(60, 150, 0.2)).length
+    expect(plum).toBeGreaterThan(green)
+  })
+
+  it('keeps geranium and heuchera low, and poker and verbena tall', () => {
+    for (const id of ['geranium', 'heuchera']) expect(FOOTPRINT[id].height).toBeLessThanOrEqual(0.5)
+    for (const id of ['poker', 'verbena']) expect(FOOTPRINT[id].height).toBeGreaterThan(1)
   })
 })

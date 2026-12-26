@@ -73,6 +73,15 @@ export const BRUSHES: readonly Brush[] = [
   { id: 'cabbage', name: 'Cabbage tree', kind: 'tree', at: 70, color: '#7f9852' },
   { id: 'datepalm', name: 'Canary Island date palm', kind: 'tree', at: 72, color: '#5a8a42' },
   { id: 'screwpine', name: 'Screw pine', kind: 'tree', at: 74, color: '#628844' },
+  { id: 'geranium', name: 'Hardy geranium', kind: 'plant', at: 76, color: '#7f86d6' },
+  { id: 'rudbeckia', name: 'Black-eyed Susan', kind: 'plant', at: 78, color: '#e8b930' },
+  { id: 'heuchera', name: 'Heuchera', kind: 'plant', at: 80, color: '#7a3f5c' },
+  { id: 'salvia', name: 'Salvia', kind: 'plant', at: 82, color: '#5a4fc0' },
+  { id: 'yarrow', name: 'Yarrow', kind: 'plant', at: 84, color: '#efe3b0' },
+  { id: 'sedum', name: 'Sedum', kind: 'plant', at: 86, color: '#d58aa0' },
+  { id: 'poker', name: 'Red hot poker', kind: 'plant', at: 88, color: '#e0582a' },
+  { id: 'verbena', name: 'Verbena', kind: 'plant', at: 90, color: '#8a4fc0' },
+  { id: 'daisy', name: 'Daisy', kind: 'plant', at: 92, color: '#f2efe6' },
 ]
 
 const BY_ID = new Map(BRUSHES.map((b) => [b.id, b]))

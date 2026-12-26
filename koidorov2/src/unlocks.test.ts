@@ -58,6 +58,15 @@ describe('milestones', () => {
       'Cabbage tree': 70,
       'Canary Island date palm': 72,
       'Screw pine': 74,
+      'Hardy geranium': 76,
+      'Black-eyed Susan': 78,
+      Heuchera: 80,
+      Salvia: 82,
+      Yarrow: 84,
+      Sedum: 86,
+      'Red hot poker': 88,
+      Verbena: 90,
+      Daisy: 92,
     })
   })
 
@@ -82,10 +91,10 @@ describe('milestones', () => {
     for (const b of BRUSHES.filter((b) => b.at > 30)) expect(open).not.toContain(b.name)
   })
 
-  it('keeps going past Tre, one brush every two sessions up to Screw pine at 74', () => {
+  it('keeps going past Tre, one brush every two sessions up to Daisy at 92', () => {
     expect(nextUnlock(30)).toEqual({ left: 2, brushes: [brush('gravel')] })
     const after = BRUSHES.filter((b) => b.at > 30).map((b) => b.at)
-    expect(after).toEqual(Array.from({ length: 22 }, (_, i) => 32 + 2 * i))
+    expect(after).toEqual(Array.from({ length: 31 }, (_, i) => 32 + 2 * i))
   })
 
   it('unlocks the garden trees after Đa', () => {
@@ -95,6 +104,10 @@ describe('milestones', () => {
       expect(open).toContain(name)
     for (const b of BRUSHES.filter((b) => b.at >= 62)) expect(open).not.toContain(b.name)
     expect(nextUnlock(60)).toEqual({ left: 2, brushes: [brush('katsura')] })
+  })
+
+  it('unlocks the border plants after the garden trees', () => {
+    expect(nextUnlock(74)).toEqual({ left: 2, brushes: [brush('geranium')] })
   })
 })
 
@@ -111,8 +124,8 @@ describe('progress', () => {
   })
 
   it('has none once everything is unlocked', () => {
-    expect(nextUnlock(74)).toBeNull()
-    expect(unlockedAt(74)).toHaveLength(BRUSHES.length)
+    expect(nextUnlock(92)).toBeNull()
+    expect(unlockedAt(92)).toHaveLength(BRUSHES.length)
   })
 
   it('lists what a session crossed', () => {

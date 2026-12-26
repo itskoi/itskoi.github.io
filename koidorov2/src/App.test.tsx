@@ -153,7 +153,7 @@ describe('progress', () => {
   })
 
   it('says when everything is unlocked', () => {
-    withSessions(74)
+    withSessions(92)
     setup()
     expect(screen.getByText(/Every brush is unlocked/)).toBeInTheDocument()
   })

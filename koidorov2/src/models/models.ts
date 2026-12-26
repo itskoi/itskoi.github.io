@@ -524,6 +524,53 @@ const BUILDERS: Record<string, (detail: number) => Part[]> = {
     ].map(([x, z]) => placed(new BoxGeometry(0.07, 0.13, 0.07), '#b86f32', { x, z, y: 0.065 })),
     placed(new IcosahedronGeometry(0.05, 0), '#f3ece0', { x: -0.3, y: 0.3 }),
   ],
+  // spike: new plants, level-1 drafts
+  geranium: () => [
+    placed(new IcosahedronGeometry(0.22, 0), '#5f8a48', { y: 0.12, sy: 0.6 }),
+    ...[0, 1, 2, 3, 4].map((i) =>
+      placed(new IcosahedronGeometry(0.04, 0), '#7f86d6', {
+        x: Math.cos(i * 1.3) * 0.15,
+        z: Math.sin(i * 1.3) * 0.15,
+        y: 0.24,
+      }),
+    ),
+  ],
+  heuchera: () => [
+    placed(new IcosahedronGeometry(0.2, 0), '#6b3550', { y: 0.1, sy: 0.6 }),
+    ...flower([placed(new IcosahedronGeometry(0.03, 0), '#e6a3b5', { y: 0.4, sy: 2 })], 0.37),
+  ],
+  rudbeckia: () =>
+    flower(
+      [
+        placed(new ConeGeometry(0.08, 0.03, 10), '#e8b930', { y: 0.55, rx: Math.PI }),
+        placed(new IcosahedronGeometry(0.03, 0), '#5a3a22', { y: 0.57 }),
+      ],
+      0.55,
+    ),
+  salvia: () => [
+    ...tuft({ blades: 8, height: 0.2, spread: 0.08, colors: ['#6f8f5a', '#7f9f6a'], seed: 21 }),
+    placed(new IcosahedronGeometry(0.04, 0), '#5a4fc0', { y: 0.45, sy: 4 }),
+  ],
+  yarrow: () =>
+    flower([placed(new CylinderGeometry(0.08, 0.06, 0.03, 8), '#efe3b0', { y: 0.62 })], 0.6),
+  sedum: () => [
+    placed(new IcosahedronGeometry(0.18, 0), '#8fae8a', { y: 0.15, sy: 0.9 }),
+    placed(new CylinderGeometry(0.12, 0.1, 0.04, 8), '#d58aa0', { y: 0.32 }),
+  ],
+  poker: () => [
+    ...tuft({ blades: 10, height: 0.45, spread: 0.2, colors: ['#5f7f48', '#6f8f58'], seed: 22 }),
+    ...flower([placed(new ConeGeometry(0.05, 0.22, 6), '#e0582a', { y: 0.95, rx: Math.PI })], 0.9),
+  ],
+  daisy: () =>
+    flower(
+      [
+        placed(new CylinderGeometry(0.07, 0.07, 0.01, 10), '#ece8dc', { y: 0.55 }),
+        placed(new IcosahedronGeometry(0.025, 0), '#e8b930', { y: 0.56 }),
+      ],
+      0.55,
+    ),
+  verbena: () =>
+    flower([placed(new IcosahedronGeometry(0.05, 0), '#8a4fc0', { y: 1.1, sy: 0.6 })], 1.05),
 }
 
 export const MODEL_IDS = Object.keys(BUILDERS)
@@ -535,6 +582,15 @@ export const FOOTPRINT: Record<string, { radius: number; height: number }> = {
   fountain: { radius: 0.5, height: 0.7 },
   allium: { radius: 0.15, height: 0.75 },
   cone: { radius: 0.15, height: 0.6 },
+  geranium: { radius: 0.4, height: 0.5 },
+  heuchera: { radius: 0.35, height: 0.5 },
+  rudbeckia: { radius: 0.3, height: 0.7 },
+  salvia: { radius: 0.25, height: 0.65 },
+  yarrow: { radius: 0.25, height: 0.75 },
+  sedum: { radius: 0.25, height: 0.45 },
+  poker: { radius: 0.25, height: 1.2 },
+  verbena: { radius: 0.32, height: 1.3 },
+  daisy: { radius: 0.3, height: 0.7 },
   phuong: { radius: 3, height: 5 },
   mai: { radius: 2.3, height: 4.2 },
   dao: { radius: 2.3, height: 4.2 },

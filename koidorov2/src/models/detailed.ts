@@ -1623,6 +1623,324 @@ export const PLANTS: Record<string, (detail: number) => BufferGeometry> = {
   },
 }
 
+// spike: the new plants, detailed
+function heads(
+  sink: Sink,
+  rand: Rand,
+  o: { stems: number; height: number; reach: number; head: (tip: Vector3) => void },
+) {
+  for (let i = 0; i < o.stems; i++) {
+    const a = (i / o.stems) * Math.PI * 2 + rand()
+    const r = o.reach * Math.sqrt(rand())
+    const tip = new Vector3(Math.cos(a) * r, o.height * (0.85 + rand() * 0.3), Math.sin(a) * r)
+    const g = new CylinderGeometry(0.005, 0.008, tip.length(), 5)
+    g.translate(0, tip.length() / 2, 0)
+    g.applyQuaternion(new Quaternion().setFromUnitVectors(UP, tip.clone().normalize()))
+    sink.solid(g, '#6f8f5a')
+    o.head(tip)
+  }
+}
+function mound(
+  sink: Sink,
+  rand: Rand,
+  n: number,
+  o: { r: number; y: number; size: number; shape: Shape; colors: string[] },
+) {
+  const c = new Vector3(0, o.y, 0)
+  for (let i = 0; i < n; i++) {
+    const out = randomUnit(rand)
+    out.y = Math.abs(out.y) * 0.8 + 0.1
+    out.normalize()
+    sink.card({
+      at: c.clone().addScaledVector(out, o.r),
+      up: out
+        .clone()
+        .add(new Vector3(0, 0.3, 0))
+        .normalize(),
+      side: new Vector3().crossVectors(out, randomUnit(rand)).normalize(),
+      width: o.size,
+      height: o.size,
+      shape: o.shape,
+      color: shade(o.colors[i % o.colors.length], 0.8 + 0.3 * out.y),
+      normal: out,
+    })
+  }
+}
+const ball = (
+  sink: Sink,
+  rand: Rand,
+  at: Vector3,
+  n: number,
+  r: number,
+  size: number,
+  colors: string[],
+  shape: Shape = 'floret',
+) => {
+  for (let i = 0; i < n; i++) {
+    const out = randomUnit(rand)
+    sink.card({
+      at: at.clone().addScaledVector(out, r * Math.sqrt(rand())),
+      up: out,
+      side: new Vector3().crossVectors(out, randomUnit(rand)).normalize(),
+      width: size,
+      height: size,
+      shape,
+      color: shade(colors[i % colors.length], 0.85 + rand() * 0.3),
+      normal: out,
+    })
+  }
+}
+const daisy = (
+  sink: Sink,
+  rand: Rand,
+  tip: Vector3,
+  n: number,
+  len: number,
+  petal: string,
+  eye: string,
+  droop = -0.25,
+) => {
+  sink.solid(
+    new ConeGeometry(droop > -0.2 ? 0.02 : 0.025, 0.035, 8).translate(tip.x, tip.y + 0.01, tip.z),
+    eye,
+  )
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2
+    sink.card({
+      at: tip,
+      up: new Vector3(Math.cos(a), droop, Math.sin(a)).normalize(),
+      side: new Vector3(-Math.sin(a), 0, Math.cos(a)),
+      width: len * 0.4,
+      height: len,
+      shape: 'petal',
+      color: shade(petal, 0.9 + rand() * 0.2),
+      normal: UP,
+    })
+  }
+}
+Object.assign(PLANTS, {
+  geranium: (d: number) => {
+    const rand = mulberry32(31)
+    const sink = new Sink()
+    mound(sink, rand, at(d, [0, 45, 55, 65, 75]), {
+      r: 0.17,
+      y: 0.1,
+      size: 0.2,
+      shape: 'toothed',
+      colors: ['#5f8a48', '#6f9a52', '#4f7a3c'],
+    })
+    for (let i = 0; i < at(d, [0, 22, 28, 34, 40]); i++) {
+      const out = randomUnit(rand)
+      out.y = Math.abs(out.y) * 0.5 + 0.5
+      sink.card({
+        at: new Vector3(0, 0.1, 0).addScaledVector(out.normalize(), 0.2),
+        up: out,
+        side: new Vector3().crossVectors(out, randomUnit(rand)).normalize(),
+        width: 0.11,
+        height: 0.11,
+        shape: 'blossom',
+        color: shade(['#7f86d6', '#8e7fd0', '#9a92e0'][i % 3], 0.9 + rand() * 0.2),
+        normal: UP,
+      })
+    }
+    return sink.geometry()
+  },
+  heuchera: (d: number) => {
+    const rand = mulberry32(32)
+    const sink = new Sink()
+    mound(sink, rand, at(d, [0, 30, 36, 42, 48]), {
+      r: 0.13,
+      y: 0.095,
+      size: 0.22,
+      shape: 'heart',
+      colors: ['#6b3550', '#7a3f5c', '#5a2c45'],
+    })
+    heads(sink, rand, {
+      stems: at(d, [0, 4, 5, 6, 7]),
+      height: 0.33,
+      reach: 0.1,
+      head: (tip) =>
+        ball(sink, rand, tip, at(d, [0, 6, 8, 10, 12]), 0.06, 0.055, ['#e6a3b5', '#f0b8c6']),
+    })
+    return sink.geometry()
+  },
+  rudbeckia: (d: number) => {
+    const rand = mulberry32(33)
+    const sink = new Sink()
+    mound(sink, rand, at(d, [0, 16, 20, 24, 28]), {
+      r: 0.1,
+      y: 0.1,
+      size: 0.16,
+      shape: 'lance',
+      colors: ['#5f8a48', '#6f9a52'],
+    })
+    heads(sink, rand, {
+      stems: at(d, [0, 7, 8, 9, 10]),
+      height: 0.55,
+      reach: 0.18,
+      head: (tip) => daisy(sink, rand, tip, at(d, [0, 11, 12, 13, 14]), 0.11, '#e8b930', '#5a3a22'),
+    })
+    return sink.geometry()
+  },
+  salvia: (d: number) => {
+    const rand = mulberry32(34)
+    const sink = new Sink()
+    mound(sink, rand, at(d, [0, 14, 18, 22, 26]), {
+      r: 0.08,
+      y: 0.08,
+      size: 0.14,
+      shape: 'oval',
+      colors: ['#6f8f5a', '#7f9f6a'],
+    })
+    heads(sink, rand, {
+      stems: at(d, [0, 9, 11, 13, 14]),
+      height: 0.5,
+      reach: 0.12,
+      head: (tip) => {
+        for (let k = 0; k < at(d, [0, 7, 9, 10, 11]); k++) {
+          const p = tip.clone().multiplyScalar(0.6 + (0.4 * (k + 1)) / 10)
+          const n = randomUnit(rand)
+          sink.card({
+            at: p,
+            up: tip.clone().normalize(),
+            side: new Vector3().crossVectors(UP, n).normalize(),
+            width: 0.09,
+            height: 0.09,
+            shape: 'floret',
+            color: shade(['#5a4fc0', '#6a5cd0', '#4f45b0'][k % 3], 0.9 + rand() * 0.2),
+            normal: n.setY(Math.abs(n.y)),
+          })
+        }
+      },
+    })
+    return sink.geometry()
+  },
+  yarrow: (d: number) => {
+    const rand = mulberry32(35)
+    const sink = new Sink()
+    mound(sink, rand, at(d, [0, 10, 12, 14, 16]), {
+      r: 0.08,
+      y: 0.1,
+      size: 0.16,
+      shape: 'feather',
+      colors: ['#7f9f6a', '#8fae78'],
+    })
+    heads(sink, rand, {
+      stems: at(d, [0, 4, 5, 6, 7]),
+      height: 0.62,
+      reach: 0.14,
+      head: (tip) => {
+        const cols = rand() < 0.6 ? ['#efe3b0', '#f5ecc4'] : ['#e7a7b5', '#efbcc8']
+        for (let i = 0; i < at(d, [0, 26, 32, 38, 44]); i++) {
+          const a = rand() * Math.PI * 2
+          const r = 0.09 * Math.sqrt(rand())
+          sink.card({
+            at: tip.clone().add(new Vector3(Math.cos(a) * r, rand() * 0.01, Math.sin(a) * r)),
+            up: new Vector3(Math.cos(a), 0, Math.sin(a)),
+            side: new Vector3(-Math.sin(a), 0, Math.cos(a)),
+            width: 0.06,
+            height: 0.06,
+            shape: 'floret',
+            color: shade(cols[i % 2], 0.9 + rand() * 0.15),
+            normal: UP,
+          })
+        }
+      },
+    })
+    return sink.geometry()
+  },
+  sedum: (d: number) => {
+    const rand = mulberry32(36)
+    const sink = new Sink()
+    mound(sink, rand, at(d, [0, 40, 48, 56, 64]), {
+      r: 0.11,
+      y: 0.1,
+      size: 0.12,
+      shape: 'oval',
+      colors: ['#8fae8a', '#9cba96', '#7f9e7a'],
+    })
+    for (const [x, z] of [
+      [0.06, 0.04],
+      [-0.07, 0.03],
+      [0, -0.08],
+    ])
+      ball(sink, rand, new Vector3(x, 0.24, z), at(d, [0, 16, 20, 24, 28]), 0.07, 0.07, [
+        '#d58aa0',
+        '#c97a92',
+        '#e09aae',
+      ])
+    return sink.geometry()
+  },
+  poker: (d: number) => {
+    const rand = mulberry32(37)
+    const sink = new Sink()
+    strapLeaves(sink, rand, at(d, [0, 10, 12, 14, 16]), 0.32, d)
+    heads(sink, rand, {
+      stems: at(d, [0, 3, 3, 4, 4]),
+      height: 0.85,
+      reach: 0.12,
+      head: (tip) => {
+        const n = at(d, [0, 22, 26, 30, 34])
+        for (let k = 0; k < n; k++) {
+          const t = k / n
+          const p = tip.clone().addScaledVector(UP, 0.02 + t * 0.2)
+          const out = randomUnit(rand).setY(-0.6).normalize()
+          sink.card({
+            at: p,
+            up: out,
+            side: new Vector3().crossVectors(UP, out).normalize(),
+            width: 0.06,
+            height: 0.1,
+            shape: 'petal',
+            color: shade(
+              t < 0.25 ? '#e8b030' : t < 0.5 ? '#e0702a' : '#c8402a',
+              0.9 + rand() * 0.15,
+            ),
+            normal: out,
+          })
+        }
+      },
+    })
+    return sink.geometry()
+  },
+  daisy: (d: number) => {
+    const rand = mulberry32(39)
+    const sink = new Sink()
+    mound(sink, rand, at(d, [0, 14, 18, 22, 26]), {
+      r: 0.08,
+      y: 0.08,
+      size: 0.13,
+      shape: 'lance',
+      colors: ['#5f8a48', '#6f9a52'],
+    })
+    heads(sink, rand, {
+      stems: at(d, [0, 6, 7, 8, 9]),
+      height: 0.55,
+      reach: 0.16,
+      head: (tip) =>
+        daisy(sink, rand, tip, at(d, [0, 15, 17, 18, 20]), 0.13, '#f7f5ee', '#e8b930', -0.05),
+    })
+    return sink.geometry()
+  },
+  verbena: (d: number) => {
+    const rand = mulberry32(38)
+    const sink = new Sink()
+    strapLeaves(sink, rand, at(d, [0, 3, 4, 4, 4]), 0.15, d)
+    heads(sink, rand, {
+      stems: at(d, [0, 5, 6, 7, 8]),
+      height: 1.05,
+      reach: 0.25,
+      head: (tip) =>
+        ball(sink, rand, tip, at(d, [0, 14, 16, 18, 20]), 0.055, 0.06, [
+          '#8a4fc0',
+          '#9a5fd0',
+          '#7a44b0',
+        ]),
+    })
+    return sink.geometry()
+  },
+})
+
 // One stepping stone: a flat, slightly bevelled slab raised just off the ground.
 export function stone(detail: number, radius: number): BufferGeometry {
   const sink = new Sink()

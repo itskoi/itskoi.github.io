@@ -4,7 +4,7 @@
 
 ## 2. Plants, grasses and lawn
 
-- [ ] 2.1 Add the nine plants' brushes (at 76 to 92), footprints, level-1 drafts and detailed builds, with the `mound`, `heads`, `ball` and `daisy` helpers in `detailed.ts`. Verify in `models/models.test.ts`: "Flower colours", "Heuchera's leaves", "Low, mid and tall", and "Like the other plants" (the existing every-painted-brush checks now cover them). Verify in `unlocks.test.ts`: "Border plants after the garden trees"
+- [x] 2.1 Add the nine plants' brushes (at 76 to 92), footprints, level-1 drafts and detailed builds, with the `mound`, `heads`, `ball` and `daisy` helpers in `detailed.ts`. Verify in `models/models.test.ts`: "Flower colours", "Heuchera's leaves", "Low, mid and tall", and "Like the other plants" (the existing every-painted-brush checks now cover them). Verify in `unlocks.test.ts`: "Border plants after the garden trees"
 - [ ] 2.2 Make the bed grasses finer, with plumes on thin stems and a `droop` option for fountain grass. Verify "Finer and fuller" and "Plumes" in `models/models.test.ts`
 - [ ] 2.3 Double the lawn sprays, spread them over the cell and keep them inside it, lower `fieldSpray`, give the lawn tuft 14 finer blades, and add the grain and patches to Grass ground. Verify "Twice as dense" and "Inside the cell" in `scene/grass-field.test.ts`, "Low sprays" in `models/models.test.ts`, "Fine blades" in `models/leaves.test.ts` and "Grain on the grass ground" in `scene/ground.test.ts`, with "Olive lawn", "Clumps" and "Grass field is stable" still passing
 
