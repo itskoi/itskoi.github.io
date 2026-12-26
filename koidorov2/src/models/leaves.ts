@@ -48,8 +48,9 @@ export const CENTRED: readonly Shape[] = ['blossom', 'floret']
 export function uv(shape: Shape) {
   const r = RECTS[shape]
   if (shape === 'white') {
-    const u = (r.x + r.w / 2) / ATLAS.width
-    const v = 1 - (r.y + r.h / 2) / ATLAS.height
+    // Rounded as the geometry stores it, so a solid vertex compares equal to the patch.
+    const u = Math.fround((r.x + r.w / 2) / ATLAS.width)
+    const v = Math.fround(1 - (r.y + r.h / 2) / ATLAS.height)
     return { u0: u, v0: v, u1: u, v1: v }
   }
   return {
@@ -841,9 +842,9 @@ function drawMonstera(ctx: Ctx, r: Rect) {
   const { outline: pts, midrib, slits, holes } = monsteraLayout()
   at(ctx, r.x + BASE.x, r.y + BASE.y - MONSTERA_LOBE * MONSTERA.l, 0, () => {
     trace(ctx, pts)
-    ctx.fillStyle = grey(222)
+    ctx.fillStyle = grey(BLADE_GREY.monstera)
     ctx.fill()
-    ctx.strokeStyle = grey(222 + VEIN_LIGHT)
+    ctx.strokeStyle = grey(BLADE_GREY.monstera + VEIN_LIGHT)
     ctx.lineCap = 'round'
     ctx.lineWidth = 4
     ctx.beginPath()
@@ -911,6 +912,14 @@ function drawBanded(ctx: Ctx, r: Rect) {
 
 // The paddle fills its cell's width; cards show it about 3.5 times as tall as wide.
 export const PADDLE_CARD = 1 / 3.5 // card width over height
+
+// Each tropical cell's typical blade grey, so a tint can be judged as it will show.
+export const BLADE_GREY: Record<'monstera' | 'arrow' | 'banded' | 'paddle', number> = {
+  monstera: 222,
+  arrow: ARROW_GREY.blade,
+  banded: BANDED.base,
+  paddle: 230 - 37, // drawSprig's average shade, less its two halves' average darkening
+}
 export const paddleBlade = (): Blade => ({
   x: BASE.x,
   y: BASE.y,

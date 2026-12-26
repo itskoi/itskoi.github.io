@@ -11,7 +11,7 @@ import {
 } from 'three'
 import { deepen, paint } from '../palette'
 import { mulberry32, type Rand } from '../random'
-import { CENTRED, type Shape, uv } from './leaves'
+import { ATTACH, CENTRED, PADDLE_CARD, type Shape, uv } from './leaves'
 import { SHADE } from './shade'
 
 // Values for detail levels 1..5.
@@ -95,6 +95,7 @@ export class Sink {
     raw?: boolean
     root?: number
     flutter?: number
+    span?: [number, number] // the slice of the shape, base to top, this card shows
   }) {
     const base = CENTRED.includes(o.shape)
       ? o.at.clone().addScaledVector(o.up, -o.height / 2)
@@ -107,7 +108,10 @@ export class Sink {
       top.clone().sub(s),
       top.clone().add(s),
     ]
-    const r = uv(o.shape)
+    const full = uv(o.shape)
+    const [s0, s1] = o.span ?? [0, 1]
+    const dv = full.v1 - full.v0
+    const r = { ...full, v0: full.v0 + dv * s0, v1: full.v0 + dv * s1 }
     const n = o.normal
     const tip = o.raw ? o.color : paint(o.color)
     const foot = tip.clone().multiplyScalar(o.root ?? 1)
@@ -2185,3 +2189,296 @@ export function rosette(style: RosetteStyle, detail: number, variant: number): B
   }
   return sink.geometry()
 }
+
+type Tropical = keyof typeof ATTACH
+const tropicalShade = (rand: Rand, colors: string[], i: number) =>
+  shade(colors[i % colors.length], 0.9 + rand() * 0.2)
+
+// A stalk from `from` out to a point, ending in one leaf card that points out at `tilt` above
+// level; `inner` lays a smaller second card over the leaf for a two-coloured one (caladium).
+function stalkLeaf(
+  sink: Sink,
+  o: {
+    a: number
+    out: number
+    y: number
+    size: number
+    tilt: number
+    shape: Tropical
+    color: Color
+    from?: Vector3
+    width?: number
+    inner?: { color: Color; scale: number }
+  },
+) {
+  const h = new Vector3(Math.cos(o.a), 0, Math.sin(o.a))
+  const from = o.from ?? new Vector3()
+  const tip = h.clone().multiplyScalar(o.out).setY(o.y)
+  const d = tip.clone().sub(from)
+  const g = new CylinderGeometry(0.006, 0.011, d.length(), 5)
+  g.translate(0, d.length() / 2, 0)
+  g.applyQuaternion(new Quaternion().setFromUnitVectors(UP, d.clone().normalize()))
+  g.translate(from.x, from.y, from.z)
+  sink.solid(g, '#6f8f5a')
+  const up = h
+    .clone()
+    .multiplyScalar(Math.cos(o.tilt))
+    .add(new Vector3(0, Math.sin(o.tilt), 0))
+  const side = new Vector3(-h.z, 0, h.x)
+  const face = new Vector3().crossVectors(side, up).normalize()
+  if (face.y < 0) face.negate()
+  // Lit a little toward the sky, so a clump of big leaves reads as one soft mass.
+  const normal = face
+    .clone()
+    .add(new Vector3(0, 0.5, 0))
+    .normalize()
+  const leaf = (size: number, color: Color, lift: number) =>
+    sink.card({
+      at: tip
+        .clone()
+        .addScaledVector(up, -size * ATTACH[o.shape])
+        .addScaledVector(face, lift),
+      up,
+      side,
+      width: (o.width ?? o.size) * (size / o.size),
+      height: size,
+      shape: o.shape,
+      color,
+      normal,
+    })
+  leaf(o.size, o.color, 0)
+  if (o.inner) leaf(o.size * o.inner.scale, o.inner.color, 0.004)
+  return { tip, up, h }
+}
+
+Object.assign(PLANTS, {
+  monstera: (d: number) => {
+    const rand = mulberry32(41)
+    const sink = new Sink()
+    const n = at(d, [0, 9, 11, 13, 15])
+    for (let i = 0; i < n; i++)
+      stalkLeaf(sink, {
+        a: (i / n) * Math.PI * 2 + rand() * 0.5,
+        out: 0.16 + rand() * 0.2,
+        y: 0.4 + rand() * 0.42,
+        size: 0.4 + rand() * 0.12,
+        // Held out and tipped down, so each leaf faces out as well as up.
+        tilt: -0.75 + rand() * 0.6,
+        shape: 'monstera',
+        color: tropicalShade(rand, ['#4a7d44', '#558a4c', '#437440'], i),
+      })
+    return sink.geometry()
+  },
+  anthurium: (d: number) => {
+    const rand = mulberry32(42)
+    const sink = new Sink()
+    const n = at(d, [0, 8, 10, 12, 14])
+    for (let i = 0; i < n; i++)
+      stalkLeaf(sink, {
+        a: (i / n) * Math.PI * 2 + rand() * 0.6,
+        out: 0.05 + rand() * 0.08,
+        y: 0.14 + rand() * 0.14,
+        size: 0.18 + rand() * 0.06,
+        tilt: 0.2 + rand() * 0.5,
+        shape: 'arrow',
+        color: tropicalShade(rand, ['#6f9f60', '#5f9055', '#7aa86a'], i),
+      })
+    const k = at(d, [0, 3, 4, 4, 5])
+    for (let i = 0; i < k; i++) {
+      const { tip, up, h } = stalkLeaf(sink, {
+        a: (i / k) * Math.PI * 2 + rand(),
+        out: 0.08 + rand() * 0.06,
+        y: 0.33 + rand() * 0.08,
+        size: 0.11,
+        tilt: 0.45,
+        shape: 'arrow',
+        color: shade('#c8283a', 0.95 + rand() * 0.1),
+      })
+      // The spike stands up and out of the spathe's heart.
+      const spike = up.clone().add(UP).normalize()
+      const g = new ConeGeometry(0.008, 0.07, 6).translate(0, 0.035, 0)
+      g.applyQuaternion(new Quaternion().setFromUnitVectors(UP, spike))
+      const at0 = tip.clone().addScaledVector(up, 0.012).addScaledVector(h, 0.004)
+      sink.solid(g.translate(at0.x, at0.y, at0.z), '#e8c440')
+    }
+    return sink.geometry()
+  },
+  alocasia: (d: number) => {
+    const rand = mulberry32(43)
+    const sink = new Sink()
+    const n = at(d, [0, 5, 6, 7, 8])
+    for (let i = 0; i < n; i++)
+      stalkLeaf(sink, {
+        a: (i / n) * Math.PI * 2 + rand() * 0.5,
+        out: 0.06 + rand() * 0.1,
+        y: 0.6 + rand() * 0.25,
+        size: 0.36 + rand() * 0.08,
+        tilt: 0.25 + rand() * 0.5,
+        shape: 'arrow',
+        color: tropicalShade(rand, ['#6a9a60', '#62935a', '#73a268'], i),
+      })
+    return sink.geometry()
+  },
+  caladium: (d: number) => {
+    const rand = mulberry32(44)
+    const sink = new Sink()
+    const n = at(d, [0, 10, 12, 14, 16])
+    for (let i = 0; i < n; i++)
+      stalkLeaf(sink, {
+        a: (i / n) * Math.PI * 2 + rand() * 0.6,
+        out: 0.06 + rand() * 0.1,
+        y: 0.16 + rand() * 0.12,
+        size: 0.18 + rand() * 0.05,
+        tilt: 0.3 + rand() * 0.5,
+        shape: 'arrow',
+        color: tropicalShade(rand, ['#8fbf7e', '#9cc48a'], i),
+        inner: {
+          color: tropicalShade(rand, ['#f4a6bf', '#f7c4d3', '#f3ece8'], i),
+          scale: 0.72,
+        },
+      })
+    return sink.geometry()
+  },
+  calathea: (d: number) => {
+    const rand = mulberry32(45)
+    const sink = new Sink()
+    const n = at(d, [0, 10, 12, 14, 16])
+    for (let i = 0; i < n; i++)
+      stalkLeaf(sink, {
+        a: (i / n) * Math.PI * 2 + rand() * 0.5,
+        out: 0.04 + rand() * 0.08,
+        y: 0.14 + rand() * 0.14,
+        size: 0.24 + rand() * 0.06,
+        tilt: 0.7 + rand() * 0.4,
+        shape: 'banded',
+        color: tropicalShade(rand, ['#7fae6a', '#86b072', '#74a462'], i),
+      })
+    return sink.geometry()
+  },
+  strelitzia: (d: number) => {
+    const rand = mulberry32(46)
+    const sink = new Sink()
+    const n = at(d, [0, 8, 10, 12, 14])
+    for (let i = 0; i < n; i++) {
+      const size = 0.4 + rand() * 0.08
+      stalkLeaf(sink, {
+        // A fan in one plane, as the leaves grow from one flat base.
+        a: (i % 2 ? Math.PI : 0) + (rand() - 0.5) * 0.9,
+        out: 0.04 + rand() * 0.1,
+        y: 0.45 + rand() * 0.25,
+        size,
+        width: size * PADDLE_CARD,
+        tilt: 1.0 + rand() * 0.35,
+        shape: 'paddle',
+        color: tropicalShade(rand, ['#5f8a55', '#6a9460', '#56804e'], i),
+      })
+    }
+    for (let i = 0; i < at(d, [0, 2, 2, 3, 3]); i++) {
+      const a = rand() * Math.PI * 2
+      const h = new Vector3(Math.cos(a), 0, Math.sin(a))
+      const top = new Vector3(h.x * 0.08, 0.95 + rand() * 0.1, h.z * 0.08)
+      sink.solid(
+        new CylinderGeometry(0.008, 0.012, top.y, 5)
+          .translate(0, top.y / 2, 0)
+          .translate(top.x, 0, top.z),
+        '#6f8f5a',
+      )
+      // A long beak lying level, with orange petals rising from it and one blue tongue.
+      const beak = new ConeGeometry(0.028, 0.24, 6).translate(0, 0.12, 0)
+      beak.applyQuaternion(new Quaternion().setFromUnitVectors(UP, h))
+      sink.solid(beak.translate(top.x, top.y, top.z), '#6a7a5e')
+      const side = new Vector3(-h.z, 0, h.x)
+      const mid = top.clone().addScaledVector(h, 0.08)
+      for (let k = 0; k < 3; k++) {
+        const up = h
+          .clone()
+          .multiplyScalar(0.2 + k * 0.15)
+          .add(new Vector3(0, 1, 0))
+          .addScaledVector(side, (k - 1) * 0.35)
+          .normalize()
+        sink.card({
+          at: mid,
+          up,
+          side,
+          width: 0.08,
+          height: 0.2,
+          shape: 'petal',
+          color: shade('#e8862a', 0.95 + rand() * 0.1),
+          normal: UP,
+        })
+      }
+      sink.card({
+        at: mid,
+        up: h
+          .clone()
+          .add(new Vector3(0, 0.5, 0))
+          .normalize(),
+        side,
+        width: 0.06,
+        height: 0.15,
+        shape: 'petal',
+        color: shade('#3d5fb0', 1),
+        normal: UP,
+      })
+    }
+    return sink.geometry()
+  },
+  banana: (d: number) => {
+    const rand = mulberry32(47)
+    const sink = new Sink()
+    const trunk = 1.3
+    sink.solid(new CylinderGeometry(0.09, 0.13, trunk, 8).translate(0, trunk / 2, 0), '#7e9a4e')
+    const n = at(d, [0, 8, 9, 10, 11])
+    const segs = 3
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + rand() * 0.4
+      const h = new Vector3(Math.cos(a), 0, Math.sin(a))
+      // The newest leaf stands almost upright; the rest arch out and down.
+      const young = i === 0
+      const tilt = young ? 1.3 : 0.55 + rand() * 0.4
+      const droop = young ? 0.1 : 0.5 + rand() * 0.25
+      const len = young ? 0.9 : 1.1 + rand() * 0.25
+      const base = new Vector3(0, trunk, 0).addScaledVector(h, 0.05)
+      const start = base
+        .clone()
+        .addScaledVector(h, young ? 0.02 : 0.14)
+        .add(new Vector3(0, young ? 0.12 : 0.1, 0))
+      sink.solid(
+        new CylinderGeometry(0.012, 0.02, start.distanceTo(base), 5)
+          .translate(0, start.distanceTo(base) / 2, 0)
+          .applyQuaternion(
+            new Quaternion().setFromUnitVectors(UP, start.clone().sub(base).normalize()),
+          )
+          .translate(base.x, base.y, base.z),
+        '#7e9a4e',
+      )
+      const pts = Array.from({ length: segs + 1 }, (_, k) => {
+        const t = k / segs
+        return start
+          .clone()
+          .addScaledVector(h, len * t * Math.cos(tilt))
+          .add(new Vector3(0, len * t * Math.sin(tilt) - droop * len * t * t, 0))
+      })
+      const side = new Vector3(-h.z, 0, h.x)
+      const color = tropicalShade(rand, ['#8db04e', '#97b85a', '#83a646'], i)
+      for (let k = 0; k < segs; k++) {
+        const up = pts[k + 1].clone().sub(pts[k])
+        const face = new Vector3().crossVectors(side, up).normalize()
+        if (face.y < 0) face.negate()
+        sink.card({
+          at: pts[k],
+          up: up.clone().normalize(),
+          side,
+          // An arching leaf's chords run shorter than its length, so it is drawn a little narrower.
+          width: len * PADDLE_CARD * 0.9,
+          height: up.length() * 1.02,
+          shape: 'paddle',
+          color,
+          normal: face.add(new Vector3(0, 0.5, 0)).normalize(),
+          span: [k / segs, (k + 1) / segs],
+        })
+      }
+    }
+    return sink.geometry()
+  },
+})

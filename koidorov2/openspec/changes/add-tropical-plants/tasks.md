@@ -11,13 +11,13 @@
 
 ## 3. Plants
 
-- [ ] 3.1 Add the seven plant brushes (at 100 to 112) with their colours, footprints and level-1 drafts. Verify in `unlocks.test.ts`: "Tropical plants after the border mixes"; and in `models/models.test.ts` that the existing every-painted-brush checks (coloured, upright, inside its footprint, botanical band) pass for them at level 1
-- [ ] 3.2 Add the `stalkLeaf()` helper and detailed builds for Monstera, Anthurium, Alocasia, Caladium (two cards a leaf) and Calathea. Verify in `models/models.test.ts`: "Colours" (Anthurium, Caladium), "Forms" (Monstera, Alocasia), "Low, mid and tall" (the low three), and "Like the other plants" at levels 2 to 5
-- [ ] 3.3 Add detailed builds for Bird of paradise and Banana, with Banana's leaves bending in segments. Verify in `models/models.test.ts`: "Colours" (Bird of paradise), "Dark and light greens", "Forms" (Bird of paradise, Banana), "Low, mid and tall" (all seven), and "Like the other plants" at levels 2 to 5
+- [x] 3.1 Add the seven plant brushes (at 100 to 112) with their colours, footprints and level-1 drafts. Verify in `unlocks.test.ts`: "Tropical plants after the border mixes"; and in `models/models.test.ts` that the existing every-painted-brush checks (coloured, upright, inside its footprint, botanical band) pass for them at level 1
+- [x] 3.2 Add the `stalkLeaf()` helper and detailed builds for Monstera, Anthurium, Alocasia, Caladium (two cards a leaf) and Calathea. Verify in `models/models.test.ts`: "Colours" (Anthurium, Caladium), "Forms" (Monstera, Alocasia), "Low, mid and tall" (the low three), and "Like the other plants" at levels 2 to 5
+- [x] 3.3 Add detailed builds for Bird of paradise and Banana, with Banana's leaves bending in segments. Verify in `models/models.test.ts`: "Colours" (Bird of paradise), "Dark and light greens", "Forms" (Bird of paradise, Banana), "Low, mid and tall" (all seven), and "Like the other plants" at levels 2 to 5
 
 ## 4. Tropical bed
 
-- [ ] 4.1 Add the Tropical bed mix at 114. Keep tall mix plants at least two of their footprint radii apart as well as two spacings. Verify in `unlocks.test.ts`: "The mix comes last", "Plants first" and "Everything unlocked" at 114; in `App.test.tsx` that everything is unlocked at 114; in `BrushBar.test.tsx` "Mixes group" with four mixes; and in `garden.test.ts` "A tropical bed" and "Bananas stand apart", with "Tall plants stand alone" still passing
+- [x] 4.1 Add the Tropical bed mix at 114. Keep tall mix plants at least two of their footprint radii apart as well as two spacings. Verify in `unlocks.test.ts`: "The mix comes last", "Plants first" and "Everything unlocked" at 114; in `App.test.tsx` that everything is unlocked at 114; in `BrushBar.test.tsx` "Mixes group" with four mixes; and in `garden.test.ts` "A tropical bed" and "Bananas stand apart", with "Tall plants stand alone" still passing
 - [ ] 4.2 Verify in `tests/e2e/koidorov2.spec.ts` that painting Tropical bed with the dev unlock-all leaves only its plants in the saved garden, and that the gallery shows the seven new plants and no mix
 
 ## 5. Checks and approval

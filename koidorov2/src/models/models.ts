@@ -573,6 +573,45 @@ const BUILDERS: Record<string, (detail: number) => Part[]> = {
     flower([placed(new IcosahedronGeometry(0.05, 0), '#8a4fc0', { y: 1.1, sy: 0.6 })], 1.05),
 }
 
+Object.assign(BUILDERS, {
+  monstera: () => [placed(new IcosahedronGeometry(0.55, 0), '#3f6e3a', { y: 0.5, sy: 0.75 })],
+  anthurium: () => [
+    placed(new IcosahedronGeometry(0.24, 0), '#3f6a38', { y: 0.2, sy: 0.8 }),
+    ...[0, 1, 2].map((i) =>
+      placed(new ConeGeometry(0.05, 0.1, 5), '#c8283a', {
+        x: Math.cos(i * 2.1) * 0.12,
+        z: Math.sin(i * 2.1) * 0.12,
+        y: 0.38,
+      }),
+    ),
+  ],
+  alocasia: () => [
+    ...[0, 1, 2, 3].map((i) =>
+      placed(new ConeGeometry(0.16, 0.45, 4), '#3f5c40', {
+        x: Math.cos(i * 1.6) * 0.15,
+        z: Math.sin(i * 1.6) * 0.15,
+        y: 0.8,
+        ry: i,
+        sz: 0.3,
+      }),
+    ),
+    placed(new CylinderGeometry(0.02, 0.03, 0.6, 5), '#6f8f5a', { y: 0.3 }),
+  ],
+  caladium: () => [
+    placed(new IcosahedronGeometry(0.24, 0), '#8fbf7e', { y: 0.18, sy: 0.7 }),
+    placed(new IcosahedronGeometry(0.17, 0), '#f4a6bf', { y: 0.27, sy: 0.6 }),
+  ],
+  calathea: () => [placed(new IcosahedronGeometry(0.24, 0), '#6b9a58', { y: 0.3, sy: 1.2 })],
+  strelitzia: () => [
+    placed(new IcosahedronGeometry(0.3, 0), '#5f8a55', { y: 0.65, sx: 1.3, sy: 2, sz: 0.5 }),
+    placed(new ConeGeometry(0.05, 0.2, 5), '#e8862a', { y: 1.15, rz: Math.PI / 2 }),
+  ],
+  banana: () => [
+    trunk(1.8, 0.1, '#7e9a4e'),
+    placed(new IcosahedronGeometry(0.9, 0), '#8db04e', { y: 2.1, sy: 0.5 }),
+  ],
+})
+
 export const MODEL_IDS = Object.keys(BUILDERS)
 
 // Extents in metres, used by the tests and by the scene to size selection rings.
@@ -591,6 +630,13 @@ export const FOOTPRINT: Record<string, { radius: number; height: number }> = {
   poker: { radius: 0.25, height: 1.2 },
   verbena: { radius: 0.32, height: 1.3 },
   daisy: { radius: 0.3, height: 0.7 },
+  monstera: { radius: 0.75, height: 1.0 },
+  anthurium: { radius: 0.3, height: 0.5 },
+  alocasia: { radius: 0.45, height: 1.1 },
+  caladium: { radius: 0.3, height: 0.4 },
+  calathea: { radius: 0.35, height: 0.55 },
+  strelitzia: { radius: 0.35, height: 1.25 },
+  banana: { radius: 1.25, height: 2.5 },
   phuong: { radius: 3, height: 5 },
   mai: { radius: 2.3, height: 4.2 },
   dao: { radius: 2.3, height: 4.2 },

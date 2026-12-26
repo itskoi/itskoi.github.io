@@ -114,6 +114,23 @@ export const BRUSHES: readonly Brush[] = [
     mid: ['lavender', 'salvia', 'sedum'],
     tall: ['allium'],
   },
+  { id: 'monstera', name: 'Monstera', kind: 'plant', at: 100, color: '#3f6e3a' },
+  { id: 'anthurium', name: 'Anthurium', kind: 'plant', at: 102, color: '#c8283a' },
+  { id: 'alocasia', name: 'Alocasia', kind: 'plant', at: 104, color: '#2f4a35' },
+  { id: 'caladium', name: 'Caladium', kind: 'plant', at: 106, color: '#e58aa6' },
+  { id: 'calathea', name: 'Calathea', kind: 'plant', at: 108, color: '#6b8f4e' },
+  { id: 'strelitzia', name: 'Bird of paradise', kind: 'plant', at: 110, color: '#e8862a' },
+  { id: 'banana', name: 'Banana', kind: 'plant', at: 112, color: '#8db04e' },
+  {
+    id: 'tropical',
+    name: 'Tropical bed',
+    kind: 'mix',
+    at: 114,
+    color: '#e58aa6',
+    low: ['caladium', 'anthurium', 'calathea'],
+    mid: ['alocasia', 'monstera', 'strelitzia'],
+    tall: ['banana'],
+  },
 ]
 
 const BY_ID = new Map(BRUSHES.map((b) => [b.id, b]))

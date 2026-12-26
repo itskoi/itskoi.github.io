@@ -254,6 +254,23 @@ describe('mix brushes', () => {
     expect(same.length).toBeGreaterThan(mids.length / 2)
   })
 
+  it('paints a tropical bed of only its own plants, every layer present', () => {
+    const items = painted('tropical')
+    const m = mixOf('tropical')
+    for (const i of items) expect([...m.low, ...m.mid, ...m.tall]).toContain(i.brush)
+    for (const ids of [m.low, m.mid, m.tall])
+      expect(items.some((i) => ids.includes(i.brush))).toBe(true)
+  })
+
+  it('stands bananas apart by their crowns, even at the tightest spacing', () => {
+    const items = painted('tropical', { size: 1.7, spacing: 0.21 })
+    const bananas = items.filter((i) => i.brush === 'banana')
+    expect(bananas.length).toBeGreaterThan(1)
+    for (const a of bananas)
+      for (const b of bananas)
+        if (a !== b) expect(near(a, b)).toBeGreaterThanOrEqual(2 * FOOTPRINT.banana.radius)
+  })
+
   it('stands tall plants alone', () => {
     const alliums = painted('cottage').filter((i) => i.brush === 'allium')
     expect(alliums.length).toBeGreaterThan(1)

@@ -24,7 +24,7 @@ import {
   tree,
   trunkSpine,
 } from './detailed'
-import { ATLAS, CENTRED, RECTS, type Shape, uv } from './leaves'
+import { ATLAS, BLADE_GREY, CENTRED, paddleBlade, RECTS, type Shape, uv } from './leaves'
 import { FOOTPRINT, MODEL_IDS, model, tint, treeModel, variants } from './models'
 
 const TREES = BRUSHES.flatMap((b) => (b.kind === 'tree' && b.species ? [b.species] : []))
@@ -461,6 +461,9 @@ describe('models', () => {
     expect(counts).toMatchInlineSnapshot(`
       {
         "allium": 300,
+        "alocasia": 156,
+        "anthurium": 150,
+        "banana": 132,
         "banglang": 372,
         "banglang@0": 168,
         "banglang@1": 168,
@@ -471,6 +474,8 @@ describe('models', () => {
         "boulder": 108,
         "cabbage": 216,
         "cairn": 432,
+        "caladium": 120,
+        "calathea": 60,
         "cone": 168,
         "corgi": 396,
         "crabapple": 372,
@@ -508,6 +513,7 @@ describe('models', () => {
         "mai@2": 372,
         "mai@3": 372,
         "mespilus": 372,
+        "monstera": 60,
         "paperbark": 372,
         "phuong": 372,
         "phuong@0": 168,
@@ -522,6 +528,7 @@ describe('models', () => {
         "scotspine": 180,
         "screwpine": 216,
         "sedum": 156,
+        "strelitzia": 90,
         "thong": 180,
         "thong@0": 168,
         "thong@1": 168,
@@ -1697,6 +1704,131 @@ describe('border plants', () => {
   it('keeps geranium and heuchera low, and poker and verbena tall', () => {
     for (const id of ['geranium', 'heuchera']) expect(FOOTPRINT[id].height).toBeLessThanOrEqual(0.5)
     for (const id of ['poker', 'verbena']) expect(FOOTPRINT[id].height).toBeGreaterThan(1)
+  })
+})
+
+describe('tropical plants', () => {
+  type Tropical = keyof typeof BLADE_GREY
+  const hslOf = (c: Color) => c.getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace)
+  // Every leaf card of a shape at Detail 3, unshaded: its corners, colour and texture slice.
+  function cards(id: string, shape: Tropical) {
+    const g = model(id, 3, 0, false)
+    const [pos, col, tex] = ['position', 'color', 'uv'].map((a) => g.getAttribute(a))
+    const r = RECTS[shape]
+    const out: { bl: Vector3; br: Vector3; tl: Vector3; color: Color; span: number }[] = []
+    for (let i = 0; i < pos.count; i += 3) {
+      const u = (tex.getX(i) + tex.getX(i + 1) + tex.getX(i + 2)) / 3
+      const v = (tex.getY(i) + tex.getY(i + 1) + tex.getY(i + 2)) / 3
+      const [x, y] = [u * ATLAS.width, (1 - v) * ATLAS.height]
+      if (!(x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h)) continue
+      // A card is six corners: bl, br, tr, then bl, tr, tl.
+      const p = (k: number) => new Vector3().fromBufferAttribute(pos, i + k)
+      out.push({
+        bl: p(0),
+        br: p(1),
+        tl: p(5),
+        color: new Color().fromBufferAttribute(col, i + 2),
+        span: ((tex.getY(i + 5) - tex.getY(i)) * ATLAS.height) / r.h,
+      })
+      i += 3
+    }
+    return out
+  }
+  const hue = (lo: number, hi: number) => (c: Color) => {
+    const { h, s } = hslOf(c)
+    return h * 360 >= lo && h * 360 <= hi && s >= 0.2
+  }
+  const green = hue(60, 150)
+  const share = (cs: Color[], f: (c: Color) => boolean) => cs.filter(f).length / cs.length
+  const colours = (id: string) => {
+    const c = model(id, 3, 0, false).getAttribute('color')
+    return Array.from({ length: c.count }, (_, i) => new Color().fromBufferAttribute(c, i))
+  }
+
+  it('gives Anthurium red spathes with yellow spikes', () => {
+    const cs = colours('anthurium')
+    expect(share(cs, (c) => hue(345, 360)(c) || hue(0, 10)(c))).toBeGreaterThan(0.01)
+    expect(share(cs, hue(40, 60))).toBeGreaterThan(0.01)
+  })
+
+  it('gives Caladium pink leaf middles over green edges', () => {
+    const leaves = cards('caladium', 'arrow')
+    expect(leaves.filter((c) => hue(320, 360)(c.color)).length).toBeGreaterThan(leaves.length * 0.2)
+    expect(leaves.filter((c) => green(c.color)).length).toBeGreaterThanOrEqual(leaves.length / 2)
+  })
+
+  it('gives Bird of paradise orange and blue flowers', () => {
+    const cs = colours('strelitzia')
+    expect(share(cs, hue(20, 40))).toBeGreaterThan(0.01)
+    expect(share(cs, hue(200, 250))).toBeGreaterThan(0.003)
+  })
+
+  it.each([
+    ['monstera', 'monstera'],
+    ['alocasia', 'arrow'],
+    ['calathea', 'banded'],
+    ['banana', 'paddle'],
+    ['strelitzia', 'paddle'],
+  ] as const)('gives %s green leaves of its own shape', (id, shape) => {
+    const leaves = cards(id, shape)
+    expect(leaves.length).toBeGreaterThan(4)
+    for (const c of leaves) expect(green(c.color)).toBe(true)
+  })
+
+  it('shows Alocasia darkest and Banana lightest of the big leaves', () => {
+    // As seen: the tint times its cell's blade grey, multiplied in linear light as the shader does.
+    const seen = (id: string, shape: Tropical) => {
+      const g = BLADE_GREY[shape] / 255
+      const k = new Color().setRGB(g, g, g, SRGBColorSpace).r
+      const ls = cards(id, shape).map((c) => hslOf(c.color.clone().multiplyScalar(k)).l)
+      return ls.reduce((a, b) => a + b, 0) / ls.length
+    }
+    expect(seen('alocasia', 'arrow')).toBeLessThan(seen('monstera', 'monstera'))
+    expect(seen('monstera', 'monstera')).toBeLessThan(seen('banana', 'paddle'))
+  })
+
+  const centre = (c: { bl: Vector3; br: Vector3; tl: Vector3 }) =>
+    c.bl.clone().add(c.br).add(c.tl).sub(c.bl).multiplyScalar(0.5)
+
+  it('holds Monstera leaves out from its centre on stalks', () => {
+    for (const c of cards('monstera', 'monstera'))
+      expect(Math.hypot(centre(c).x, centre(c).z)).toBeGreaterThan(0.2)
+  })
+
+  it.each([
+    ['alocasia', 'arrow'],
+    ['strelitzia', 'paddle'],
+  ] as const)('holds %s leaves up on tall stalks', (id, shape) => {
+    for (const c of cards(id, shape)) expect(Math.min(c.bl.y, c.br.y, c.tl.y)).toBeGreaterThan(0.35)
+  })
+
+  it('starts every Banana leaf above a bare trunk at least 1 m tall', () => {
+    for (const c of cards('banana', 'paddle'))
+      expect(Math.min(c.bl.y, c.br.y, c.tl.y)).toBeGreaterThanOrEqual(1)
+  })
+
+  it.each(['banana', 'strelitzia'])(
+    'shows %s paddle leaves at least 2.5 times as long as wide',
+    (id) => {
+      const b = paddleBlade()
+      const cell = RECTS.paddle.h
+      for (const c of cards(id, 'paddle')) {
+        const card = c.bl.distanceTo(c.tl) / c.span
+        expect((card * b.l) / cell / ((c.bl.distanceTo(c.br) * b.w) / cell)).toBeGreaterThanOrEqual(
+          2.5,
+        )
+      }
+    },
+  )
+
+  it('keeps the low plants low, the big leaves mid-height and Banana tall', () => {
+    for (const id of ['caladium', 'anthurium', 'calathea'])
+      expect(FOOTPRINT[id].height).toBeLessThanOrEqual(0.6)
+    for (const id of ['monstera', 'alocasia', 'strelitzia']) {
+      expect(FOOTPRINT[id].height).toBeGreaterThanOrEqual(0.9)
+      expect(FOOTPRINT[id].height).toBeLessThanOrEqual(1.4)
+    }
+    expect(FOOTPRINT.banana.height).toBeGreaterThan(2)
   })
 })
 

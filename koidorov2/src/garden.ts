@@ -103,7 +103,7 @@ const pickOf = (ids: readonly string[], rand: Rand) => ids[Math.floor(rand() * i
 const apart = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.z - q.z)
 
 // A mix's bed: 60% low plants spread evenly, 30% mid plants in drifts of 3 to 5 of one kind,
-// 10% tall plants at least two spacings apart. Then tall, mid and low plants in turn keep their
+// 10% tall plants at least two spacings and two of their footprint radii apart. Then tall, mid and low plants in turn keep their
 // room: none stands closer to a kept plant than 0.6 times the wider one's footprint radius.
 function mixSpots(m: Mix, points: readonly Point[], opts: StrokeOptions, rand: Rand): Spot[] {
   const n = plantCount(points, opts)
@@ -127,9 +127,10 @@ function mixSpots(m: Mix, points: readonly Point[], opts: StrokeOptions, rand: R
   const tall: Spot[] = []
   const want = Math.round(n * 0.1)
   for (let t = 0; t < want * 10 && tall.length < want; t++) {
-    const p = drop()
-    if (tall.every((q) => apart(p, q) >= 2 * opts.spacing))
-      tall.push({ ...p, brush: pickOf(m.tall, rand) })
+    const p = { ...drop(), brush: pickOf(m.tall, rand) }
+    // Wide crowns (a banana's) keep apart too, so tall plants stay lone accents.
+    const gap = Math.max(2 * opts.spacing, 2 * FOOTPRINT[p.brush].radius)
+    if (tall.every((q) => apart(p, q) >= gap)) tall.push(p)
   }
   const kept: Spot[] = []
   for (const p of [...tall, ...mid, ...low]) {

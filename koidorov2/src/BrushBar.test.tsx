@@ -85,7 +85,7 @@ describe('brush bar', () => {
   })
 
   it('puts the mixes in their own group after Plants, each swatch split by layer', () => {
-    render(<BrushBar {...props} count={98} />)
+    render(<BrushBar {...props} count={114} />)
     const names = screen.getAllByRole('group').map((g) => g.getAttribute('aria-label'))
     expect(names.indexOf('Mixes')).toBe(names.indexOf('Plants') + 1)
     const mixes = within(screen.getByRole('group', { name: 'Mixes' })).getAllByRole('button')
@@ -93,6 +93,7 @@ describe('brush bar', () => {
       'Dry meadow',
       'Grass bank',
       'Cottage border',
+      'Tropical bed',
     ])
     const style = mixes[0].querySelector('.brush-swatch')?.getAttribute('style') ?? ''
     expect(style).toContain('conic-gradient')
