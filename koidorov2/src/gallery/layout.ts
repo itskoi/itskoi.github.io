@@ -1,5 +1,5 @@
 import { BRUSHES, type Brush, GROUNDS } from '../brushes'
-import { CELL, type Garden, GRID, HALF, type Item } from '../garden'
+import { BARE, CELL, type Garden, GRID, HALF, type Item } from '../garden'
 import { FOOTPRINT } from '../models/models'
 
 export type Label = { id: string; name: string; x: number; y: number; z: number }
@@ -16,7 +16,7 @@ const footprint = (b: Brush) =>
     ? { radius: PATCH / 2, height: 0 }
     : (FOOTPRINT[b.id] ?? { radius: 0.5, height: 1 })
 
-// One of every model brush and a patch of every ground, in rows by kind on a soil floor. The
+// One of every model brush and a patch of every ground, in rows by kind on a bare floor. The
 // floor is round and the collection is wider, so the biggest trees at the back stand on the paper.
 export function galleryLayout(brushes: readonly Brush[] = BRUSHES): {
   garden: Garden
@@ -85,7 +85,7 @@ export function galleryLayout(brushes: readonly Brush[] = BRUSHES): {
     if (p.b.kind === 'ground') [p.x, p.z] = [snap(p.x), snap(p.z)]
   }
 
-  const ground = new Uint8Array(GRID * GRID).fill(GROUNDS.indexOf('soil'))
+  const ground = new Uint8Array(GRID * GRID).fill(BARE)
   const items: Item[] = []
   for (const { b, x, z } of placed) {
     if (b.kind === 'ground') {

@@ -1,5 +1,5 @@
 import { BRUSHES, brush, GROUNDS } from '../brushes'
-import { CELL, GRID, HALF } from '../garden'
+import { BARE, CELL, GRID, HALF } from '../garden'
 import { FOOTPRINT } from '../models/models'
 import { galleryLayout } from './layout'
 
@@ -16,8 +16,7 @@ describe('gallery layout', () => {
     expect(labels.map((l) => l.id).sort()).toEqual(SHOWN.map((b) => b.id).sort())
   })
 
-  it('paints a 2 m patch of every ground on a soil floor', () => {
-    const soil = GROUNDS.indexOf('soil')
+  it('paints a 2 m patch of every ground on a bare floor', () => {
     for (const b of SHOWN.filter((b) => b.kind === 'ground')) {
       const at = labels.find((l) => l.id === b.id)
       if (!at || b.kind !== 'ground') throw new Error(b.id)
@@ -31,7 +30,9 @@ describe('gallery layout', () => {
         expect(garden.ground[iz * GRID + ix]).toBe(code)
       }
     }
-    expect(garden.ground[0]).toBe(soil)
+    expect(garden.ground.filter((c) => c !== BARE)).toHaveLength(
+      SHOWN.filter((b) => b.kind === 'ground').length * 16,
+    )
   })
 
   it('shows a newly added model brush without being edited', () => {
