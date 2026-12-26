@@ -94,7 +94,7 @@ After Đa, the eleven garden trees SHALL unlock one every two sessions, in this 
 - **THEN** it says 2 more unlock Snowy mespilus
 
 #### Scenario: Everything unlocked
-- **WHEN** the count is 98 or more
+- **WHEN** the count is 114 or more
 - **THEN** every brush is unlocked and the sidebar says so
 
 ### Requirement: Border plant and mix milestones
@@ -113,3 +113,16 @@ After Screw pine, the nine border plants and then the three mix brushes SHALL un
 #### Scenario: Plants first
 - **WHEN** any mix is unlocked
 - **THEN** every plant it names is unlocked too
+
+### Requirement: Tropical plant milestones
+After Cottage border, the seven tropical plants and then the Tropical bed mix SHALL unlock one every two sessions, in this order: 100 Monstera; 102 Anthurium; 104 Alocasia; 106 Caladium; 108 Calathea; 110 Bird of paradise; 112 Banana; 114 Tropical bed. They follow the same rules as every other milestone: they never re-lock, show in progress and announce themselves when crossed.
+
+#### Scenario: Tropical plants after the border mixes
+- **GIVEN** a count of 98
+- **WHEN** the sidebar shows progress
+- **THEN** it says 2 more unlock Monstera
+
+#### Scenario: The mix comes last
+- **GIVEN** a count of 112
+- **WHEN** the brush bar is shown
+- **THEN** every tropical plant is unlocked, Tropical bed is locked, and the sidebar says 2 more unlock Tropical bed

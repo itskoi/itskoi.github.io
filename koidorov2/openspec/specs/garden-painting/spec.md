@@ -116,7 +116,7 @@ The garden SHALL be saved on the device after every change and restored on the n
 - **THEN** it is backed up, the user is told, and a blank garden is shown
 
 ### Requirement: Mix brushes
-The brush bar SHALL offer mix brushes in a Mixes group after Plants. Each mix SHALL name its plants in three layers: low, mid and tall. The mixes SHALL be:
+The brush bar SHALL offer mix brushes in a Mixes group after Plants. Each mix SHALL name its plants in three layers: low, mid and tall. The mixes SHALL include:
 
 | Mix | Low | Mid | Tall |
 |---|---|---|---|
@@ -126,7 +126,7 @@ The brush bar SHALL offer mix brushes in a Mixes group after Plants. Each mix SH
 
 #### Scenario: Mixes group
 - **WHEN** every brush is unlocked
-- **THEN** the brush bar shows a Mixes group after Plants holding Dry meadow, Grass bank and Cottage border, in that order
+- **THEN** the brush bar shows a Mixes group after Plants holding Dry meadow, Grass bank, Cottage border and Tropical bed, in that order
 
 #### Scenario: Only its own plants
 - **WHEN** the user paints a long Dry meadow stroke
@@ -174,3 +174,14 @@ Every item a mix stroke places SHALL be an ordinary plant of its kind, with a pl
 - **GIVEN** the garden is a few items short of the cap
 - **WHEN** the user paints a mix stroke
 - **THEN** it places plants only up to the cap, as a plant brush does
+
+### Requirement: Tropical bed mix
+The Mixes group SHALL offer a Tropical bed mix after Cottage border, with Caladium, Anthurium and Calathea low; Alocasia, Monstera and Bird of paradise mid; and Banana tall. It SHALL paint in layers and leave ordinary plants, as the other mixes do, and its wide-crowned bananas SHALL stand apart.
+
+#### Scenario: A tropical bed
+- **WHEN** the user paints a long Tropical bed stroke
+- **THEN** it leaves only caladium, anthurium, calathea, alocasia, monstera, bird of paradise and banana, with every layer present
+
+#### Scenario: Bananas stand apart
+- **WHEN** the user paints a long Tropical bed stroke at the tightest spacing
+- **THEN** no two bananas stand closer together than twice Banana's footprint radius
