@@ -1,4 +1,5 @@
-import { brush, GROUNDS } from './brushes'
+import { type Brush, brush, GROUNDS } from './brushes'
+import { FOOTPRINT } from './models/models'
 import type { Rand } from './random'
 
 export const GRID = 64 // cells per side
@@ -67,16 +68,24 @@ const pathLength = (points: readonly Point[]) =>
     return q ? sum + Math.hypot(p.x - q.x, p.z - q.z) : sum
   }, 0)
 
-function drift(points: readonly Point[], { size, spacing }: StrokeOptions, rand: Rand): Point[] {
+// How many plants a stroke wants: one per spacing² of the band the brush sweeps.
+const plantCount = (points: readonly Point[], { size, spacing }: StrokeOptions) =>
+  Math.max(1, Math.round((pathLength(points) * 2 * size + Math.PI * size * size) / spacing ** 2))
+
+// A random point within the brush size of the stroke.
+function dropper(points: readonly Point[], size: number, rand: Rand): () => Point {
   const dense = densify(points, size / 2)
-  const area = pathLength(points) * 2 * size + Math.PI * size * size
-  const n = Math.max(1, Math.round(area / (spacing * spacing)))
-  return Array.from({ length: n }, () => {
+  return () => {
     const c = dense[Math.floor(rand() * dense.length)]
     const a = rand() * 2 * Math.PI
     const r = size * Math.sqrt(rand())
     return { x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r }
-  })
+  }
+}
+
+function drift(points: readonly Point[], opts: StrokeOptions, rand: Rand): Point[] {
+  const drop = dropper(points, opts.size, rand)
+  return Array.from({ length: plantCount(points, opts) }, drop)
 }
 
 function row(points: readonly Point[], spacing: number): Point[] {
@@ -87,11 +96,58 @@ function row(points: readonly Point[], spacing: number): Point[] {
   return out
 }
 
-function spots(id: string, points: readonly Point[], opts: StrokeOptions, rand: Rand): Point[] {
-  const { kind } = brush(id)
-  if (kind === 'plant') return drift(points, opts, rand)
-  if (kind === 'animal') return points.slice(0, 1)
-  return row(points, opts.spacing)
+type Spot = Point & { brush: string }
+type Mix = Extract<Brush, { kind: 'mix' }>
+const pickOf = (ids: readonly string[], rand: Rand) => ids[Math.floor(rand() * ids.length)]
+const apart = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.z - q.z)
+
+// A mix's bed: 60% low plants spread evenly, 30% mid plants in drifts of 3 to 5 of one kind,
+// 10% tall plants at least two spacings apart. Then tall, mid and low plants in turn keep their
+// room: none stands closer to a kept plant than 0.6 times the wider one's footprint radius.
+function mixSpots(m: Mix, points: readonly Point[], opts: StrokeOptions, rand: Rand): Spot[] {
+  const n = plantCount(points, opts)
+  const drop = dropper(points, opts.size, rand)
+  const low = Array.from({ length: Math.round(n * 0.6) }, () => ({
+    ...drop(),
+    brush: pickOf(m.low, rand),
+  }))
+  const mid: Spot[] = []
+  for (let left = Math.round(n * 0.3); left > 0; ) {
+    const c = drop()
+    const kind = pickOf(m.mid, rand)
+    const k = Math.min(left, 3 + Math.floor(rand() * 3))
+    for (let j = 0; j < k; j++) {
+      const a = rand() * 2 * Math.PI
+      const r = opts.spacing * Math.sqrt(rand())
+      mid.push({ x: c.x + Math.cos(a) * r, z: c.z + Math.sin(a) * r, brush: kind })
+    }
+    left -= k
+  }
+  const tall: Spot[] = []
+  const want = Math.round(n * 0.1)
+  for (let t = 0; t < want * 10 && tall.length < want; t++) {
+    const p = drop()
+    if (tall.every((q) => apart(p, q) >= 2 * opts.spacing))
+      tall.push({ ...p, brush: pickOf(m.tall, rand) })
+  }
+  const kept: Spot[] = []
+  for (const p of [...tall, ...mid, ...low]) {
+    const r = FOOTPRINT[p.brush].radius
+    if (kept.every((k) => apart(p, k) >= 0.6 * Math.max(r, FOOTPRINT[k.brush].radius))) kept.push(p)
+  }
+  return kept
+}
+
+function spots(id: string, points: readonly Point[], opts: StrokeOptions, rand: Rand): Spot[] {
+  const b = brush(id)
+  if (b.kind === 'mix') return mixSpots(b, points, opts, rand)
+  const at =
+    b.kind === 'plant'
+      ? drift(points, opts, rand)
+      : b.kind === 'animal'
+        ? points.slice(0, 1)
+        : row(points, opts.spacing)
+  return at.map((p) => ({ ...p, brush: id }))
 }
 
 export function paint(
@@ -122,15 +178,18 @@ export function paint(
   const room = MAX_ITEMS - garden.items.length
   const fits = wanted.slice(0, Math.max(0, room))
   let nextId = garden.nextId
-  const added = fits.map((p) => ({
-    id: nextId++,
-    brush: id,
-    x: p.x,
-    z: p.z,
-    turn: b.kind === 'plant' ? rand() * 2 * Math.PI : 0,
-    scale: b.kind === 'plant' ? 0.75 + rand() * 0.5 : 1,
-    seed: Math.floor(rand() * 2 ** 31),
-  }))
+  const added = fits.map((p) => {
+    const plant = brush(p.brush).kind === 'plant'
+    return {
+      id: nextId++,
+      brush: p.brush,
+      x: p.x,
+      z: p.z,
+      turn: plant ? rand() * 2 * Math.PI : 0,
+      scale: plant ? 0.75 + rand() * 0.5 : 1,
+      seed: Math.floor(rand() * 2 ** 31),
+    }
+  })
   return {
     garden: { ...garden, items: [...garden.items, ...added], nextId },
     full: fits.length < wanted.length,

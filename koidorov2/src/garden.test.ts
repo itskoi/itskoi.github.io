@@ -1,8 +1,10 @@
+import { brush } from './brushes'
 import {
   blankGarden,
   cellAt,
   type Garden,
   GRID,
+  type Item,
   MAX_ITEMS,
   move,
   paint,
@@ -10,6 +12,8 @@ import {
   remove,
   turn,
 } from './garden'
+import { push, start, undo } from './history'
+import { FOOTPRINT } from './models/models'
 import { mulberry32 } from './random'
 
 const line = (x0: number, x1: number, z = 0) => {
@@ -165,6 +169,106 @@ describe('select', () => {
   it('does not paint', () => {
     const g = paint(placed(), 'select', line(-1, 1), opts, rand()).garden
     expect(g).toEqual(placed())
+  })
+})
+
+describe('mix brushes', () => {
+  const bed = { size: 0.95, spacing: 0.45 } // the brush bar's default size and spacing
+  const stroke = line(-6, 6)
+  const mixOf = (id: string) => {
+    const b = brush(id)
+    if (b.kind !== 'mix') throw new Error(id)
+    return b
+  }
+  const painted = (id: string, o = bed) => paint(blankGarden(), id, stroke, o, rand()).garden.items
+  const near = (a: Item, b: Item) => Math.hypot(a.x - b.x, a.z - b.z)
+
+  it('leaves only its own plants', () => {
+    const items = painted('meadow')
+    const own = ['fescue', 'feather', 'yarrow', 'daisy', 'cone', 'verbena']
+    expect(items.length).toBeGreaterThan(0)
+    for (const i of items) expect(own).toContain(i.brush)
+  })
+
+  it('paints more low plants than mid, and more mid than tall', () => {
+    const items = painted('meadow')
+    const m = mixOf('meadow')
+    const [low, mid, tall] = [m.low, m.mid, m.tall].map(
+      (ids) => items.filter((i) => ids.includes(i.brush)).length,
+    )
+    expect(low).toBeGreaterThan(mid)
+    expect(mid).toBeGreaterThan(tall)
+    expect(tall).toBeGreaterThan(0)
+  })
+
+  it('puts mid plants in drifts of one kind', () => {
+    const m = mixOf('bank')
+    const mids = painted('bank').filter((i) => m.mid.includes(i.brush))
+    const same = mids.filter((i) => {
+      const others = mids.filter((o) => o !== i)
+      const nearest = others.reduce((n, o) => (near(i, o) < near(i, n) ? o : n))
+      return nearest.brush === i.brush
+    })
+    expect(same.length).toBeGreaterThan(mids.length / 2)
+  })
+
+  it('stands tall plants alone', () => {
+    const alliums = painted('cottage').filter((i) => i.brush === 'allium')
+    expect(alliums.length).toBeGreaterThan(1)
+    for (const a of alliums)
+      for (const b of alliums)
+        if (a !== b) expect(near(a, b)).toBeGreaterThanOrEqual(2 * bed.spacing)
+  })
+
+  it("keeps every plant out of its neighbours' room, even at the tightest spacing", () => {
+    const items = painted('cottage', { size: bed.size, spacing: 0.21 })
+    const m = mixOf('cottage')
+    for (const ids of [m.low, m.mid, m.tall])
+      expect(items.some((i) => ids.includes(i.brush))).toBe(true)
+    for (const a of items)
+      for (const b of items)
+        if (a !== b) {
+          const room = 0.6 * Math.max(FOOTPRINT[a.brush].radius, FOOTPRINT[b.brush].radius)
+          expect(near(a, b)).toBeGreaterThanOrEqual(room - 1e-9)
+        }
+  })
+
+  it('is no denser than a plant brush', () => {
+    const plants = painted('feather').length
+    const mix = painted('bank').length
+    expect(mix).toBeLessThanOrEqual(plants)
+    expect(mix).toBeGreaterThanOrEqual(plants / 2)
+  })
+
+  it('saves ordinary plants with their own turn and size, and one undo removes them', () => {
+    const before = blankGarden()
+    const after = paint(before, 'meadow', stroke, bed, rand()).garden
+    const h = push(start(before), after)
+    expect(new Set(after.items.map((i) => i.brush))).toEqual(
+      new Set(['fescue', 'feather', 'yarrow', 'daisy', 'cone', 'verbena']),
+    )
+    expect(new Set(after.items.map((i) => i.turn)).size).toBe(after.items.length)
+    for (const i of after.items) {
+      expect(i.scale).toBeGreaterThanOrEqual(0.75)
+      expect(i.scale).toBeLessThanOrEqual(1.25)
+    }
+    expect(undo(h).present.items).toEqual([])
+  })
+
+  it('erases only the plants under the eraser', () => {
+    const bedGarden = paint(blankGarden(), 'cottage', stroke, bed, rand()).garden
+    const erased = paint(bedGarden, 'eraser', [{ x: 0, z: 0 }], opts, rand()).garden
+    const under = (i: Item) => Math.hypot(i.x, i.z) <= opts.size
+    expect(erased.items).toEqual(bedGarden.items.filter((i) => !under(i)))
+    expect(erased.items.length).toBeLessThan(bedGarden.items.length)
+  })
+
+  it('stops at the item cap like a plant brush', () => {
+    let g = blankGarden()
+    g = { ...g, items: Array.from({ length: MAX_ITEMS - 3 }, (_, id) => ({ ...stub, id })) }
+    const r = paint(g, 'cottage', stroke, bed, rand())
+    expect(r.garden.items).toHaveLength(MAX_ITEMS)
+    expect(r.full).toBe(true)
   })
 })
 

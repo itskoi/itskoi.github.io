@@ -11,7 +11,7 @@
 ## 3. Mixes
 
 - [x] 3.1 Add the `mix` kind and the three mixes to `brushes.ts` (at 94, 96 and 98, treated as plants by `strokeOptions`). Make `models.test.ts` `PAINTED` and the e2e gallery check skip mixes. Verify in `unlocks.test.ts`: "Mixes after the plants", "Plants first" and "Everything unlocked" at 98, and in `App.test.tsx` that everything is unlocked at 98
-- [ ] 3.2 Have `spots()` return the brush per point, and add the layered mix scatter with room-keeping in `garden.ts`. Verify in `garden.test.ts`: "Only its own plants", "Layer counts", "Mid plants in drifts", "Tall plants stand alone", "Plants keep their room", "No denser than a plant", "Saved as plants" (items carry plant ids; one undo step removes them), "Erasing part of a bed" and "Item cap"
+- [x] 3.2 Have `spots()` return the brush per point, and add the layered mix scatter with room-keeping in `garden.ts`. Verify in `garden.test.ts`: "Only its own plants", "Layer counts", "Mid plants in drifts", "Tall plants stand alone", "Plants keep their room", "No denser than a plant", "Saved as plants" (items carry plant ids; one undo step removes them), "Erasing part of a bed" and "Item cap"
 - [ ] 3.3 Add the Mixes group and split swatches to `BrushBar.tsx`. Verify "Mixes group" in `BrushBar.test.tsx`. Verify in `tests/e2e/koidorov2.spec.ts` that painting Dry meadow with the dev unlock-all leaves only its plants in the saved garden, and that the gallery shows the new plants and no mix ("Not in the gallery")
 
 ## 4. Checks and approval
