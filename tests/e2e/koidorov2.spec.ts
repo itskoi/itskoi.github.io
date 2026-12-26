@@ -720,9 +720,16 @@ test.describe('dark garden backdrop', () => {
     return pixelAt(page, '.garden-view canvas', box.width / 2, 6)
   }
 
+  // Level 1 keeps these software-rendered frames quick.
+  const openQuick = async (page: Page) => {
+    await page.goto('/koidorov2/')
+    await page.evaluate(() => localStorage.setItem('koidorov2.detail', '1'))
+    await page.reload()
+  }
+
   test('draws the garden and the growing tree on dark paper', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' })
-    await page.goto('/koidorov2/')
+    await openQuick(page)
     await expect(page.locator('.garden-view canvas')).toBeVisible()
     await page.waitForTimeout(400)
     expect(isDark(await top(page))).toBe(true)
@@ -734,7 +741,7 @@ test.describe('dark garden backdrop', () => {
 
   test('turns dark when the theme changes, without a reload', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' })
-    await page.goto('/koidorov2/')
+    await openQuick(page)
     await expect(page.locator('.garden-view canvas')).toBeVisible()
     await page.waitForTimeout(400)
     expect(isPaper(await top(page))).toBe(true)
