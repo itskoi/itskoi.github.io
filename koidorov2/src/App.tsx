@@ -305,6 +305,7 @@ export function App() {
             </button>
             <button
               type="button"
+              className="danger"
               onClick={() => {
                 commit(remove(garden, selectedItem.id))
                 setSelected(null)

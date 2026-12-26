@@ -1,3 +1,47 @@
+/* v2's paper look: these override v1's tokens from src/pomo/styles.css on this page only. */
+:root {
+  --bg: #f5f1e7;
+  --panel: #f5f1e7;
+  --fg: #25231e;
+  --muted: #6b665b;
+  --rule: #d9d1bf;
+  --accent: #4d6a48;
+  --on-accent: #f5f1e7;
+  --clay: #a6634a;
+  --display: "Instrument Sans", system-ui, sans-serif;
+  --body: "Instrument Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1f26;
+    --panel: #222932;
+    --fg: #ece6d8;
+    --muted: #a9b0b8;
+    --rule: #3a424d;
+    --accent: #8fb38a;
+    --on-accent: #16201a;
+    --clay: #d99a80;
+  }
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+button {
+  border-radius: 999px;
+  border-color: var(--rule);
+}
+/* The pressed choice is an ink pill; the primary action keeps the leaf green. */
+button[aria-pressed="true"] {
+  background: var(--fg);
+  border-color: var(--fg);
+  color: var(--bg);
+}
+.danger {
+  color: var(--clay);
+  border-color: var(--clay);
+}
 .v2 {
   display: flex;
   flex-wrap: wrap;
@@ -14,6 +58,7 @@
   align-items: flex-start;
   gap: 16px;
   border-right: 1px solid var(--rule);
+  background: var(--panel);
 }
 .v2-tag {
   font-family: var(--mono);
@@ -34,7 +79,7 @@
   min-height: 60dvh;
   display: flex;
   flex-direction: column;
-  background: color-mix(in srgb, var(--bg) 80%, #9ec5b8);
+  background: var(--bg);
 }
 .v2 .todos {
   /* v1 floats it over the garden and lifts it first on phones; in v2 it sits in the sidebar. */
@@ -62,7 +107,8 @@
   width: 140px;
   height: 140px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--bg) 70%, #9cbf7a);
+  background: var(--bg);
+  border: 1px solid var(--rule);
 }
 .progress p {
   margin: 0;
@@ -94,7 +140,7 @@
 }
 .detail input {
   width: 110px;
-  accent-color: var(--accent, #bf3b2b);
+  accent-color: var(--accent);
 }
 .detail span {
   min-width: 1ch;
@@ -207,7 +253,7 @@
   text-align: center;
 }
 .brush[aria-pressed="true"] {
-  outline: 2px solid var(--accent);
+  border-radius: 12px;
 }
 .brush:disabled {
   color: var(--muted);

@@ -605,3 +605,108 @@ test.describe('the gallery', () => {
     await expect(page.getByRole('heading', { name: 'Koidoro' })).toBeVisible()
   })
 })
+
+test.describe('paper page style', () => {
+  const INK = 'rgb(37, 35, 30)'
+  const PAPER_RGB = 'rgb(245, 241, 231)'
+  const LEAF = 'rgb(77, 106, 72)'
+  const CLAY = 'rgb(166, 99, 74)'
+  const TOMATO = 'rgb(191, 59, 43)'
+  const style = (page: Page, selector: string, prop: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), prop)
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/koidorov2/')
+    await page.evaluate(() => {
+      localStorage.clear()
+      localStorage.setItem('koidorov2.detail', '1')
+    })
+    await page.reload()
+    await expect(page.locator('.garden-view canvas')).toBeVisible()
+  })
+
+  test('sets text in Instrument Sans and the clock in IBM Plex Mono', async ({ page }) => {
+    expect(await style(page, 'body', 'font-family')).toMatch(/^"?Instrument Sans/)
+    expect(await style(page, '.v2-clock', 'font-family')).toMatch(/^"?IBM Plex Mono/)
+  })
+
+  test('uses ink on paper with a leaf-green accent and no tomato red', async ({ page }) => {
+    expect(await style(page, '.v2-side', 'background-color')).toBe(PAPER_RGB)
+    expect(await style(page, 'body', 'color')).toBe(INK)
+    expect(await style(page, 'button.primary', 'background-color')).toBe(LEAF)
+    expect(await style(page, '.detail input', 'accent-color')).toBe(LEAF)
+    const tomato = await page.evaluate((t) => {
+      const props = [
+        'color',
+        'background-color',
+        'border-top-color',
+        'outline-color',
+        'accent-color',
+      ]
+      return [...document.querySelectorAll('*')].some((e) => {
+        const s = getComputedStyle(e)
+        return props.some((p) => s.getPropertyValue(p) === t)
+      })
+    }, TOMATO)
+    expect(tomato).toBe(false)
+  })
+
+  test('draws Delete in clay', async ({ page }) => {
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await page.getByRole('group', { name: 'Trees' }).getByRole('button', { name: 'Phượng' }).click()
+    await click(page)
+    await page.getByRole('button', { name: 'Select', exact: true }).click()
+    await click(page)
+    const del = page.getByRole('button', { name: 'Delete' })
+    expect(await del.evaluate((e) => getComputedStyle(e).color)).toBe(CLAY)
+  })
+
+  test('draws the pressed mode as an ink pill', async ({ page }) => {
+    await page.getByRole('button', { name: 'View' }).click()
+    const view = page.getByRole('button', { name: 'View' })
+    const edit = page.getByRole('button', { name: 'Edit' })
+    expect(await view.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(INK)
+    expect(await view.evaluate((e) => getComputedStyle(e).color)).toBe(PAPER_RGB)
+    expect(await edit.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe(INK)
+  })
+
+  test('uses a dark panel with readable text in the dark theme', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' })
+    expect(await style(page, '.v2-side', 'background-color')).toBe('rgb(34, 41, 50)')
+    const contrast = await page.evaluate(() => {
+      const rgb = (c: string) => (c.match(/\d+/g) ?? []).slice(0, 3).map(Number)
+      const lum = (c: string) => {
+        const [r, g, b] = rgb(c).map((v) => {
+          const s = v / 255
+          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+        })
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+      }
+      const ratio = (a: string, b: string) => {
+        const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m)
+        return (x + 0.05) / (y + 0.05)
+      }
+      const panel = getComputedStyle(document.querySelector('.v2-side') as Element).backgroundColor
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()
+      const probe = document.createElement('span')
+      probe.style.color = accent
+      document.body.append(probe)
+      const accentRgb = getComputedStyle(probe).color
+      probe.remove()
+      return [ratio(getComputedStyle(document.body).color, panel), ratio(accentRgb, panel)]
+    })
+    for (const c of contrast) expect(c).toBeGreaterThanOrEqual(4.5)
+  })
+
+  test('leaves /pomo/ in tomato red and Alegreya Sans', async ({ page }) => {
+    await page.goto('/pomo/')
+    const accent = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
+    )
+    expect(accent.toLowerCase()).toBe('#bf3b2b')
+    expect(await style(page, 'body', 'font-family')).toMatch(/^"?Alegreya Sans/)
+  })
+})
