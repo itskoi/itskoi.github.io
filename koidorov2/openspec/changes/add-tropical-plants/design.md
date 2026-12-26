@@ -67,3 +67,14 @@
 - **Tall mix plants keep apart by crown size.** With the existing rule (tall plants two spacings apart), a Tropical bed at the default spacing came out as a banana grove: Banana's 1.2 m radius dwarfs a 0.45 m spacing. A tall plant now also keeps at least two of its own footprint radii from every other tall plant in the stroke. Allium and Coneflower are unaffected at every spacing; Verbena and Red hot poker get a little sparser at the tightest spacings. "Tall plants stand alone" still holds. The Tropical bed mix gains a "Bananas stand apart" scenario.
 - **The paddle is drawn wide and shown on narrow cards** (see Decisions), and its scenario now measures the leaf as shown.
 - **Measured sizes.** Built and fitted: Monstera 0.85 m tall, radius 0.7 m; Anthurium 0.47, 0.3; Alocasia 1.04, 0.45; Caladium 0.37, 0.3; Calathea 0.48, 0.35; Bird of paradise 1.21, 0.35; Banana 2.2, 1.2 (trunk 1.3 m, leaves 1.1–1.35 m arching over three cards). Monstera's leaves are held out and tipped down so they face out as well as up.
+
+## Measurement (task 5.1, 2026-12-26)
+
+Headless Chromium with Metal (ANGLE) on the reference Apple M4, 1400×900 page, 2× pixels. Each figure is three 3-second readings after a 4-second warm-up. Headless frames are capped at 60, so 60 is the ceiling here (the earlier figures in `add-planting-mixes` were taken on a 75 Hz display, so they are not directly comparable).
+
+| Garden | L3 | L4 | L5 |
+|---|---|---|---|
+| Demo (40 trees, 2,000 plants) | 60 / 60 / 60 | 46 / 44 / 43 | 34 / 33 / 32 |
+| Demo plus a 12 m Tropical bed at the largest brush (112 more plants, 13 bananas) | 60 / 53 / 60, then 60 / 60 / 60 twice | 40 / 41 / 42 | 32 / 32 / 31 |
+
+The demo garden itself is unchanged by this change and still holds the ceiling at the default level 3. With a large Tropical bed added, level 3 held 60 in eight of nine readings; the one dip to 53 did not recur in six more, so it reads as noise. Level 4 drops by about 4 fps and level 5 by about 1, staying above 30. `DEFAULT_DETAIL` stays 3. If big tropical beds prove costly on weaker GPUs, the fallback is fewer leaves per level.
