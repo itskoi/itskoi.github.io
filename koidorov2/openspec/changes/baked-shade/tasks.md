@@ -22,8 +22,8 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 ## 3. Checks and review
 
 - [x] 3.1 Run `bun run check`, `bun run test`, `bun run lint` and the koidorov2 e2e suite. All must pass, except for known failures unrelated to this change, which are named in the commit
-- [ ] 3.2 Take before and after screenshots of the gallery at the default level and at level 5, and of a plant bed, and add them to the mockup artifact. Verify by **the user's approval** (garden-look "Baked shade approval")
-- [ ] 3.3 Delete the throwaway `koidorov2/spike/` folder. Verify that `openspec validate baked-shade --strict` passes
+- [x] 3.2 Take before and after screenshots of the gallery at the default level and at level 5, and of a plant bed, and add them to the mockup artifact. Verify by **the user's approval** (garden-look "Baked shade approval")
+- [x] 3.3 Delete the throwaway `koidorov2/spike/` folder. Verify that `openspec validate baked-shade --strict` passes
 
 ## Workflow follow-up
 
