@@ -1,5 +1,17 @@
 import { mulberry32 } from '../random'
-import { ATLAS, type Blade, drawLeaves, outline, RECTS, SHAPES, sprig, uv, veins } from './leaves'
+import {
+  ATLAS,
+  type Blade,
+  drawLeaves,
+  frondLayout,
+  outline,
+  RECTS,
+  SHAPES,
+  sprig,
+  tuftLayout,
+  uv,
+  veins,
+} from './leaves'
 
 const KINDS = [
   'feather',
@@ -280,5 +292,39 @@ describe('veins', () => {
 
   it.each(['feather', 'pinnate', 'needles'] as const)('leaves %s blades under 10 px plain', (k) => {
     for (const b of blades(k)) if (b.w < 10) expect(veins(b)).toBeNull()
+  })
+})
+
+describe('fern and grass', () => {
+  const CELL = 256
+  const tipOf = (x: number, y: number, angle: number, l: number) => ({
+    x: x + Math.sin(angle) * l,
+    y: y - Math.cos(angle) * l,
+  })
+  const inCell = (p: { x: number; y: number }) => p.x >= 0 && p.x <= CELL && p.y >= 0 && p.y <= CELL
+
+  it('lays the fern frond out as tapering, lobed leaflet pairs inside its cell', () => {
+    const { pinnae } = frondLayout(mulberry32(7))
+    const pairs = new Map<number, number[]>()
+    for (const p of pinnae) pairs.set(p.y, [...(pairs.get(p.y) ?? []), p.l])
+    const lengths = [...pairs.entries()].sort((a, b) => b[0] - a[0]).map(([, ls]) => ls)
+    expect(lengths.length).toBeGreaterThanOrEqual(12)
+    for (const ls of lengths) expect(ls).toHaveLength(2)
+    for (let i = 1; i < lengths.length; i++)
+      expect(lengths[i][0]).toBeLessThanOrEqual(lengths[i - 1][0])
+    for (const p of pinnae) {
+      for (const side of [-1, 1])
+        expect(p.lobes.filter((l) => Math.sign(l.angle) === side).length).toBeGreaterThanOrEqual(3)
+      expect(inCell(tipOf(p.x, p.y, p.angle, p.l))).toBe(true)
+    }
+  })
+
+  it('gives every lawn grass blade a lighter centre line, inside its cell', () => {
+    const blades = tuftLayout(mulberry32(7))
+    expect(blades.length).toBeGreaterThan(0)
+    for (const b of blades) {
+      expect(b.line).toBeGreaterThan(b.fill)
+      expect(inCell(tipOf(b.x, b.y, b.angle, b.l))).toBe(true)
+    }
   })
 })

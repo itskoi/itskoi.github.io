@@ -100,18 +100,18 @@ function leaf(ctx: Ctx, r: Rect, rand: Rand) {
   }
 }
 
-// A fern-like compound leaf: many small leaflet pairs along a curved stem (phượng).
+// A fern frond: leaflet pairs along a stalk, shrinking toward the tip, each leaflet lobed.
 function frond(ctx: Ctx, r: Rect, rand: Rand) {
-  const [cx, by, h] = [r.x + r.w / 2, r.y + r.h - PAD, r.h - PAD * 2]
+  const { stalk, pinnae } = frondLayout(rand)
   ctx.strokeStyle = '#c8c8c8'
-  stem(ctx, cx, by, cx, by - h * 0.95, 3)
-  for (let i = 0; i < 14; i++) {
-    const t = 0.12 + (i / 13) * 0.82
-    const l = h * 0.2 * (1 - t * 0.55)
-    const shade = 220 + Math.floor(rand() * 35)
-    ctx.fillStyle = `rgb(${shade},${shade},${shade})`
-    for (const side of [-1, 1]) at(ctx, cx, by - h * t, side * 1.1, () => blade(ctx, l, l * 0.3))
-  }
+  stem(ctx, r.x + stalk.x0, r.y + stalk.y0, r.x + stalk.x1, r.y + stalk.y1, stalk.width)
+  for (const p of pinnae)
+    at(ctx, r.x + p.x, r.y + p.y, p.angle, () => {
+      ctx.fillStyle = `rgb(${p.shade},${p.shade},${p.shade})`
+      blade(ctx, p.l, p.l * 0.16)
+      for (const lobe of p.lobes)
+        at(ctx, 0, -p.l * lobe.u, lobe.angle, () => blade(ctx, lobe.l, lobe.w))
+    })
 }
 
 function petals(ctx: Ctx, x: number, y: number, size: number, count: number) {
@@ -176,17 +176,16 @@ function petal(ctx: Ctx, r: Rect) {
   at(ctx, r.x + r.w / 2, r.y + r.h - PAD, 0, () => blade(ctx, r.h - PAD * 2, r.w * 0.3))
 }
 
-// A grass tuft: eight curved blades of mixed length fanning from one root.
+// A grass tuft: eight curved blades of mixed length fanning from one root, each with a light
+// centre line.
 function tuft(ctx: Ctx, r: Rect, rand: Rand) {
-  const [cx, by, h] = [r.x + r.w / 2, r.y + r.h - PAD, r.h - PAD * 2]
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 7 - 0.5) * 1.3 + (rand() - 0.5) * 0.15
-    const shade = 215 + Math.floor(rand() * 40)
-    ctx.fillStyle = `rgb(${shade},${shade},${shade})`
-    // Long blades in the middle would leave the cell when tilted, so the outer ones are shorter.
-    const l = h * (0.62 + rand() * 0.38) * (1 - Math.abs(a) * 0.6)
-    at(ctx, cx + (i / 7 - 0.5) * h * 0.1, by, a, () => blade(ctx, l, h * 0.055))
-  }
+  for (const b of tuftLayout(rand))
+    at(ctx, r.x + b.x, r.y + b.y, b.angle, () => {
+      ctx.fillStyle = `rgb(${b.fill},${b.fill},${b.fill})`
+      blade(ctx, b.l, b.w)
+      ctx.strokeStyle = `rgb(${b.line},${b.line},${b.line})`
+      stem(ctx, 0, -b.l * 0.04, 0, -b.l * 0.9, Math.max(1.2, H * 0.012))
+    })
 }
 
 export type Outline = 'oval' | 'lance' | 'oblong' | 'ficus' | 'leaflet' | 'toothed' | 'heart'
@@ -235,6 +234,66 @@ export function outline(kind: Outline, l: number, w: number): Point[] {
       .reverse()
       .map((p) => ({ x: -p.x, y: p.y })),
   ]
+}
+
+export type Pinna = {
+  x: number
+  y: number
+  angle: number
+  l: number
+  shade: number
+  lobes: { u: number; angle: number; l: number; w: number }[]
+}
+
+// The fern frond within its cell: pairs of leaflets, each lobed along both edges.
+export function frondLayout(rand: Rand): { stalk: Stalk; pinnae: Pinna[] } {
+  const pinnae: Pinna[] = []
+  for (let i = 0; i < 14; i++) {
+    const t = 0.1 + (i / 13) * 0.84
+    const l = H * 0.29 * (1 - t * 0.85)
+    const shade = 215 + Math.floor(rand() * 35)
+    const lobes = [0, 1, 2, 3].flatMap((k) => {
+      const u = 0.18 + k * 0.2
+      return [-1, 1].map((side) => ({
+        u,
+        angle: side * 1.1,
+        l: l * 0.2 * (1 - u * 0.5),
+        w: l * 0.12,
+      }))
+    })
+    for (const side of [-1, 1])
+      pinnae.push({ x: BASE.x, y: BASE.y - H * t, angle: side * 1.3, l, shade, lobes })
+  }
+  return { stalk: { x0: BASE.x, y0: BASE.y, x1: BASE.x, y1: BASE.y - H * 0.95, width: 3 }, pinnae }
+}
+
+export type GrassBlade = {
+  x: number
+  y: number
+  angle: number
+  l: number
+  w: number
+  fill: number
+  line: number
+}
+
+// The lawn tuft within its cell; each blade is filled a little dark so its centre line shows.
+export function tuftLayout(rand: Rand): GrassBlade[] {
+  return Array.from({ length: 8 }, (_, i) => {
+    const angle = (i / 7 - 0.5) * 1.3 + (rand() - 0.5) * 0.15
+    const shade = 215 + Math.floor(rand() * 40)
+    // Long blades in the middle would leave the cell when tilted, so the outer ones are shorter.
+    const l = H * (0.62 + rand() * 0.38) * (1 - Math.abs(angle) * 0.6)
+    return {
+      x: BASE.x + (i / 7 - 0.5) * H * 0.1,
+      y: BASE.y,
+      angle,
+      l,
+      w: H * 0.055,
+      fill: shade - 30,
+      line: shade,
+    }
+  })
 }
 
 export type Blade = { x: number; y: number; angle: number; l: number; w: number; kind: Outline }

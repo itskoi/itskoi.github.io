@@ -9,7 +9,7 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 ## 2. Leaves
 
 - [x] 2.1 In `models/leaves.ts`, give sprig blades `veins` (midrib, side veins, halves) by the 10 px and 18 px rules, and draw them in `drawSprig`. Verify in `models/leaves.test.ts`: "Broad leaves", "Narrow leaves", "Tiny leaflets stay plain", with every side vein inside its blade's outline
-- [ ] 2.2 Replace `frond` and `tuft` with pure layouts (`frondLayout`, `tuftLayout`) and draw from them. Verify "Fern frond" and "Grass blade" in `models/leaves.test.ts`, and that every shape still stays inside its texture cell
+- [x] 2.2 Replace `frond` and `tuft` with pure layouts (`frondLayout`, `tuftLayout`) and draw from them. Verify "Fern frond" and "Grass blade" in `models/leaves.test.ts`, and that every shape still stays inside its texture cell
 - [ ] 2.3 Replace `OAK` with five green sets in `models/detailed.ts`. Verify "Different greens" and "Character" in `models/models.test.ts`, with the existing "Deep leaves" and baked-shade tests still passing
 
 ## 3. Page
