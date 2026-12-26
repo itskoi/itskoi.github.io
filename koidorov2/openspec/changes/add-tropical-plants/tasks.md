@@ -18,7 +18,7 @@
 ## 4. Tropical bed
 
 - [x] 4.1 Add the Tropical bed mix at 114. Keep tall mix plants at least two of their footprint radii apart as well as two spacings. Verify in `unlocks.test.ts`: "The mix comes last", "Plants first" and "Everything unlocked" at 114; in `App.test.tsx` that everything is unlocked at 114; in `BrushBar.test.tsx` "Mixes group" with four mixes; and in `garden.test.ts` "A tropical bed" and "Bananas stand apart", with "Tall plants stand alone" still passing
-- [ ] 4.2 Verify in `tests/e2e/koidorov2.spec.ts` that painting Tropical bed with the dev unlock-all leaves only its plants in the saved garden, and that the gallery shows the seven new plants and no mix
+- [x] 4.2 Verify in `tests/e2e/koidorov2.spec.ts` that painting Tropical bed with the dev unlock-all leaves only its plants in the saved garden, and that the gallery shows the seven new plants and no mix
 
 ## 5. Checks and approval
 

@@ -301,6 +301,29 @@ test.describe('grass field', () => {
       expect(['fescue', 'feather', 'yarrow', 'daisy', 'cone', 'verbena']).toContain(id)
   })
 
+  test('paints a Tropical bed as only its own plants, with the dev unlock-all', async ({
+    page,
+  }) => {
+    await soilGarden(page, 1)
+    await page.goto('/koidorov2/?unlock=all')
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await page.getByRole('button', { name: 'Tropical bed' }).click()
+    await drag(page)
+    await expect.poll(async () => (await savedGarden(page))?.items.length ?? 0).toBeGreaterThan(0)
+    const kinds = new Set((await savedGarden(page))?.items.map(([id]) => id))
+    expect(kinds.size).toBeGreaterThan(1)
+    const own = [
+      'caladium',
+      'anthurium',
+      'calathea',
+      'alocasia',
+      'monstera',
+      'strelitzia',
+      'banana',
+    ]
+    for (const id of kinds) expect(own).toContain(id)
+  })
+
   test('paints grass and a drift at Detail 3, kept after a reload', async ({ page }) => {
     await soilGarden(page, 3)
     await page.getByRole('button', { name: 'Edit' }).click()
