@@ -4,6 +4,8 @@ import { BRUSHES } from '../../koidorov2/src/brushes'
 import { DEMO_PLANTS, DEMO_TREES, demoGarden, seedDemo } from './koidorov2-demo'
 
 // Each page renders WebGL in software here, so several at once starve the browser and time out.
+// Tests write localStorage from /favicon.svg, a cheap page on the same origin, then open the app
+// once: a first load of a fresh all-grass garden at Detail 3 takes most of a test's time limit.
 test.describe.configure({ mode: 'default' })
 
 test('/koidorov2/ renders the Koidoro v2 timer', async ({ page }) => {
@@ -26,7 +28,10 @@ const savedGarden = (page: Page) =>
 const untouched = (g: SavedGarden | null) => !g || /^(AQEB)+(AQ==|AQE=)?$/.test(g.ground)
 
 async function drag(page: Page, dx = 160) {
-  const box = await page.locator('.garden-view canvas').boundingBox()
+  const canvas = page.locator('.garden-view canvas')
+  // Picking a brush low in the tall brush bar scrolls the garden out of view.
+  await canvas.scrollIntoViewIfNeeded()
+  const box = await canvas.boundingBox()
   if (!box) throw new Error('no canvas')
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
   await page.mouse.move(x - dx / 2, y)
@@ -88,8 +93,15 @@ async function pixelAt(page: Page, selector: string, x: number, y: number) {
 const PAPER = [0xf5, 0xf1, 0xe7]
 const isPaper = (rgb: number[]) => rgb.every((v, i) => Math.abs(v - PAPER[i]) <= 2)
 
-test('draws the garden on paper', async ({ page }) => {
+// Level 1 keeps these software-rendered frames quick: the fresh all-grass lawn is heavy here.
+const openQuick = async (page: Page) => {
+  await page.goto('/favicon.svg')
+  await page.evaluate(() => localStorage.setItem('koidorov2.detail', '1'))
   await page.goto('/koidorov2/')
+}
+
+test('draws the garden on paper', async ({ page }) => {
+  await openQuick(page)
   await expect(page.locator('.garden-view canvas')).toBeVisible()
   await page.waitForTimeout(400)
   const box = await page.locator('.garden-view canvas').boundingBox()
@@ -98,7 +110,7 @@ test('draws the garden on paper', async ({ page }) => {
 })
 
 test('stands the growing tree on paper during Work', async ({ page }) => {
-  await page.goto('/koidorov2/')
+  await openQuick(page)
   await page.getByRole('button', { name: 'Start Work' }).click()
   await expect(page.locator('canvas.growing-tree')).toBeVisible()
   await page.waitForTimeout(400)
@@ -122,13 +134,13 @@ test('loads the demo garden', async ({ page }) => {
 
 test.describe('the 3D garden', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/koidorov2/')
+    await page.goto('/favicon.svg')
     // Headless Chromium draws without a GPU; level 1 keeps these frames quick.
     await page.evaluate(() => {
       localStorage.clear()
       localStorage.setItem('koidorov2.detail', '1')
     })
-    await page.reload()
+    await page.goto('/koidorov2/')
     await expect(page.locator('.garden-view canvas')).toBeVisible()
   })
 
@@ -186,7 +198,7 @@ test.describe('the 3D garden', () => {
 test.describe('grass field', () => {
   // Soil with an optional square of grass in the middle, so few blades are drawn without a GPU.
   async function soilGarden(page: Page, detail: number, patch = 0) {
-    await page.goto('/koidorov2/')
+    await page.goto('/favicon.svg')
     await page.evaluate(
       ([level, side]) => {
         localStorage.clear()
@@ -204,7 +216,7 @@ test.describe('grass field', () => {
       },
       [detail, patch / 2],
     )
-    await page.reload()
+    await page.goto('/koidorov2/')
   }
   const blades = (page: Page) => page.locator('.garden-view canvas').getAttribute('data-grass')
 
@@ -240,6 +252,21 @@ test.describe('grass field', () => {
     expect(await stones()).toBe('0')
   })
 
+  test('paints a Dry meadow bed as only its own plants, with the dev unlock-all', async ({
+    page,
+  }) => {
+    await soilGarden(page, 1)
+    await page.goto('/koidorov2/?unlock=all')
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await page.getByRole('button', { name: 'Dry meadow' }).click()
+    await drag(page)
+    await expect.poll(async () => (await savedGarden(page))?.items.length ?? 0).toBeGreaterThan(0)
+    const kinds = new Set((await savedGarden(page))?.items.map(([id]) => id))
+    expect(kinds.size).toBeGreaterThan(1)
+    for (const id of kinds)
+      expect(['fescue', 'feather', 'yarrow', 'daisy', 'cone', 'verbena']).toContain(id)
+  })
+
   test('paints grass and a drift at Detail 3, kept after a reload', async ({ page }) => {
     await soilGarden(page, 3)
     await page.getByRole('button', { name: 'Edit' }).click()
@@ -268,7 +295,7 @@ test.describe('grass field', () => {
 test('returns to the exact level-1 picture after visiting level 5', async ({ page }) => {
   test.setTimeout(90_000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/koidorov2/')
+  await page.goto('/favicon.svg')
   await page.evaluate(() => {
     localStorage.clear()
     const ground = btoa('\0'.repeat(64 * 64))
@@ -283,7 +310,7 @@ test('returns to the exact level-1 picture after visiting level 5', async ({ pag
     )
     localStorage.setItem('koidorov2.detail', '1')
   })
-  await page.reload()
+  await page.goto('/koidorov2/')
   const canvas = page.locator('.garden-view canvas')
   const slider = page.getByRole('slider', { name: 'Detail' })
   await page.waitForTimeout(500)
@@ -302,7 +329,7 @@ for (const light of [100, 50, 150])
   }) => {
     test.setTimeout(90_000)
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.goto('/koidorov2/')
+    await page.goto('/favicon.svg')
     await page.evaluate((light) => {
       localStorage.clear()
       localStorage.setItem('koidorov2.light', String(light))
@@ -313,7 +340,7 @@ for (const light of [100, 50, 150])
         JSON.stringify({ v: 1, best: 3, fresh: [], ground, items }),
       )
     }, light)
-    await page.reload()
+    await page.goto('/koidorov2/')
     const canvas = page.locator('.garden-view canvas')
     const box = await canvas.boundingBox()
     if (!box) throw new Error('no canvas')
@@ -350,8 +377,9 @@ for (const light of [100, 50, 150])
           const ctx = c.getContext('2d') as CanvasRenderingContext2D
           ctx.drawImage(img, 0, 0)
           const light = (p: { x: number; y: number }) => {
-            // A wide patch: the level-4 shadow is speckled, so a few pixels can land on a dark fleck.
-            const d = ctx.getImageData(p.x - 10, p.y - 10, 21, 21).data
+            // A wide patch: the level-4 shadow is speckled, and the page layout shifts the spot by
+            // a few pixels, so a small patch can land on a dark fleck.
+            const d = ctx.getImageData(p.x - 15, p.y - 15, 31, 31).data
             let sum = 0
             for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2]
             return sum
@@ -374,7 +402,7 @@ for (const light of [100, 50, 150])
 test.describe('the Light slider', () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.goto('/koidorov2/')
+    await page.goto('/favicon.svg')
     await page.evaluate(() => {
       localStorage.clear()
       const ground = btoa('\0'.repeat(64 * 64))
@@ -384,7 +412,7 @@ test.describe('the Light slider', () => {
       )
       localStorage.setItem('koidorov2.detail', '1')
     })
-    await page.reload()
+    await page.goto('/koidorov2/')
     await expect(page.locator('.garden-view canvas')).toBeVisible()
   })
 
@@ -430,12 +458,12 @@ test.describe('the Light slider', () => {
 
 test.describe('the gallery', () => {
   const openAt = async (page: Page, detail: string) => {
-    await page.goto('/koidorov2/gallery/')
+    await page.goto('/favicon.svg')
     await page.evaluate((d) => {
       localStorage.clear()
       localStorage.setItem('koidorov2.detail', d)
     }, detail)
-    await page.reload()
+    await page.goto('/koidorov2/gallery/')
     await expect(page.locator('.garden-view canvas')).toBeVisible()
   }
 
@@ -623,12 +651,12 @@ test.describe('paper page style', () => {
       .evaluate((e, p) => getComputedStyle(e).getPropertyValue(p), prop)
 
   test.beforeEach(async ({ page }) => {
-    await page.goto('/koidorov2/')
+    await page.goto('/favicon.svg')
     await page.evaluate(() => {
       localStorage.clear()
       localStorage.setItem('koidorov2.detail', '1')
     })
-    await page.reload()
+    await page.goto('/koidorov2/')
     await expect(page.locator('.garden-view canvas')).toBeVisible()
   })
 
@@ -724,13 +752,6 @@ test.describe('dark garden backdrop', () => {
     return pixelAt(page, '.garden-view canvas', box.width / 2, 6)
   }
 
-  // Level 1 keeps these software-rendered frames quick.
-  const openQuick = async (page: Page) => {
-    await page.goto('/koidorov2/')
-    await page.evaluate(() => localStorage.setItem('koidorov2.detail', '1'))
-    await page.reload()
-  }
-
   test('draws the garden and the growing tree on dark paper', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' })
     await openQuick(page)
@@ -756,12 +777,12 @@ test.describe('dark garden backdrop', () => {
 
   test('lays a light grid on the dark paper', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' })
-    await page.goto('/koidorov2/gallery/')
+    await page.goto('/favicon.svg')
     await page.evaluate(() => {
       localStorage.clear()
       localStorage.setItem('koidorov2.detail', '3')
     })
-    await page.reload()
+    await page.goto('/koidorov2/gallery/')
     await expect(page.locator('.garden-view canvas')).toBeVisible()
     const canvas = page.locator('.garden-view canvas')
     const box = await canvas.boundingBox()

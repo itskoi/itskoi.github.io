@@ -84,6 +84,22 @@ describe('brush bar', () => {
     expect(screen.getByRole('button', { name: 'Redo' })).toBeDisabled()
   })
 
+  it('puts the mixes in their own group after Plants, each swatch split by layer', () => {
+    render(<BrushBar {...props} count={98} />)
+    const names = screen.getAllByRole('group').map((g) => g.getAttribute('aria-label'))
+    expect(names.indexOf('Mixes')).toBe(names.indexOf('Plants') + 1)
+    const mixes = within(screen.getByRole('group', { name: 'Mixes' })).getAllByRole('button')
+    expect(mixes.map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Dry meadow',
+      'Grass bank',
+      'Cottage border',
+    ])
+    const style = mixes[0].querySelector('.brush-swatch')?.getAttribute('style') ?? ''
+    expect(style).toContain('conic-gradient')
+    for (const hex of ['#6f8e9e', '#c9a45e', '#d8684c']) // fescue, feather, coneflower
+      expect(style).toContain(`#${paint(hex).getHexString()}`)
+  })
+
   it('shows each swatch in the garden palette', () => {
     render(<BrushBar {...props} />)
     const swatch = screen.getByRole('button', { name: /^Soil/ }).querySelector('.brush-swatch')

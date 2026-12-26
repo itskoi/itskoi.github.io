@@ -1,10 +1,11 @@
-import { BRUSHES, type Brush, type BrushKind } from './brushes'
+import { BRUSHES, type Brush, type BrushKind, brush } from './brushes'
 import { paint } from './palette'
 import { isUnlocked } from './unlocks'
 
 const GROUPS: [BrushKind, string][] = [
   ['ground', 'Ground'],
   ['plant', 'Plants'],
+  ['mix', 'Mixes'],
   ['tree', 'Trees'],
   ['decoration', 'Decorations'],
   ['animal', 'Animals'],
@@ -24,6 +25,17 @@ type Props = {
   onSpacing: (spacing: number) => void
   onUndo: () => void
   onRedo: () => void
+}
+
+const hex = (color: string) => `#${paint(color).getHexString()}`
+
+// A mix's swatch splits into one plant from each layer, so it reads as a mix at a glance.
+function swatch(b: Brush) {
+  if (b.kind !== 'mix') return hex(b.color)
+  const stops = [b.low[0], b.mid[0], b.tall[0]].map(
+    (id, i) => `${hex(brush(id).color)} ${i * 120}deg ${(i + 1) * 120}deg`,
+  )
+  return `conic-gradient(${stops.join(', ')})`
 }
 
 function label(b: Brush, locked: boolean, fresh: boolean) {
@@ -59,7 +71,7 @@ export function BrushBar(props: Props) {
                     <span
                       className="brush-swatch"
                       data-kind={b.kind}
-                      style={{ background: `#${paint(b.color).getHexString()}` }}
+                      style={{ background: swatch(b) }}
                       aria-hidden="true"
                     />
                     <span aria-hidden="true">{locked ? `at ${b.at}` : b.name}</span>

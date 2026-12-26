@@ -94,11 +94,11 @@ export function demoGarden() {
 }
 
 export async function seedDemo(page: Page) {
-  await page.goto('/koidorov2/')
+  await page.goto('/favicon.svg')
   const saved = JSON.stringify(demoGarden())
   await page.evaluate((text) => {
     localStorage.clear()
     localStorage.setItem('koidorov2.garden', text)
   }, saved)
-  await page.reload()
+  await page.goto('/koidorov2/')
 }
