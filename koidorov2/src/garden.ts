@@ -4,8 +4,8 @@ import type { Rand } from './random'
 
 export const GRID = 64 // cells per side
 export const CELL = 0.5 // metres
-export const HALF = (GRID * CELL) / 2 // the garden spans -HALF..HALF on x and z
-const GRASS = GROUNDS.indexOf('grass') // a new garden, and erased ground, is grass
+export const HALF = (GRID * CELL) / 2 // the garden is a circle of this radius round the origin
+export const BARE = GROUNDS.indexOf('bare') // a new garden, and erased ground, is bare
 export const MAX_ITEMS = 12_000 // a third of where an M4 drops below 60 fps; see design.md
 
 export type Item = {
@@ -22,12 +22,12 @@ export type Point = { x: number; z: number }
 export type StrokeOptions = { size: number; spacing: number } // metres: brush radius, gap
 
 export const blankGarden = (): Garden => ({
-  ground: new Uint8Array(GRID * GRID).fill(GRASS),
+  ground: new Uint8Array(GRID * GRID).fill(BARE),
   items: [],
   nextId: 1,
 })
 
-const inside = ({ x, z }: Point) => x >= -HALF && x < HALF && z >= -HALF && z < HALF
+export const inGarden = ({ x, z }: Point) => Math.hypot(x, z) < HALF
 const cellIndex = (v: number) => Math.floor((v + HALF) / CELL)
 export const cellAt = (x: number, z: number) => cellIndex(z) * GRID + cellIndex(x)
 const SELECTABLE = new Set(['tree', 'decoration', 'animal'])
@@ -55,7 +55,8 @@ function setCells(ground: Uint8Array, points: readonly Point[], size: number, co
         if (ix < 0 || iz < 0 || ix >= GRID || iz >= GRID) continue
         const cx = -HALF + (ix + 0.5) * CELL
         const cz = -HALF + (iz + 0.5) * CELL
-        if (Math.hypot(cx - p.x, cz - p.z) <= size) next[iz * GRID + ix] = code
+        if (inGarden({ x: cx, z: cz }) && Math.hypot(cx - p.x, cz - p.z) <= size)
+          next[iz * GRID + ix] = code
       }
     }
   }
@@ -158,7 +159,7 @@ export function paint(
   rand: Rand,
 ): { garden: Garden; full: boolean } {
   const b = brush(id)
-  const on = points.filter(inside)
+  const on = points.filter(inGarden)
   if (b.kind === 'ground') {
     const ground = setCells(garden.ground, on, opts.size, GROUNDS.indexOf(b.ground))
     return { garden: { ...garden, ground }, full: false }
@@ -166,7 +167,7 @@ export function paint(
   if (b.id === 'eraser') {
     const dense = densify(on, opts.size / 2)
     const hit = (i: Item) => dense.some((p) => Math.hypot(i.x - p.x, i.z - p.z) <= opts.size)
-    const ground = setCells(garden.ground, on, opts.size, GRASS)
+    const ground = setCells(garden.ground, on, opts.size, BARE)
     return {
       garden: { ...garden, ground, items: garden.items.filter((i) => !hit(i)) },
       full: false,
@@ -174,7 +175,7 @@ export function paint(
   }
   if (b.kind === 'tool' || on.length === 0) return { garden, full: false }
 
-  const wanted = spots(id, on, opts, rand).filter(inside)
+  const wanted = spots(id, on, opts, rand).filter(inGarden)
   const room = MAX_ITEMS - garden.items.length
   const fits = wanted.slice(0, Math.max(0, room))
   let nextId = garden.nextId
@@ -212,12 +213,10 @@ const update = (garden: Garden, id: number, change: (i: Item) => Item): Garden =
   items: garden.items.map((i) => (i.id === id ? change(i) : i)),
 })
 
-export const move = (garden: Garden, id: number, x: number, z: number) =>
-  update(garden, id, (i) => ({
-    ...i,
-    x: Math.min(HALF - 0.01, Math.max(-HALF, x)),
-    z: Math.min(HALF - 0.01, Math.max(-HALF, z)),
-  }))
+export const move = (garden: Garden, id: number, x: number, z: number) => {
+  const k = Math.min(1, (HALF - 0.01) / (Math.hypot(x, z) || 1))
+  return update(garden, id, (i) => ({ ...i, x: x * k, z: z * k }))
+}
 
 export const turn = (garden: Garden, id: number, by: number) =>
   update(garden, id, (i) => ({ ...i, turn: (i.turn + by) % (2 * Math.PI) }))

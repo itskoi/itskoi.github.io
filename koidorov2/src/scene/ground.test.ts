@@ -1,6 +1,6 @@
 import { Color, SRGBColorSpace } from 'three'
 import { BRUSHES } from '../brushes'
-import { CELL, GRID, HALF, type Item } from '../garden'
+import { BARE, CELL, GRID, HALF, type Item } from '../garden'
 import { groundPixels } from './ground'
 
 const [GRASS, PATH] = [1, 2]
@@ -153,5 +153,59 @@ describe('ground texture', () => {
     expect(brightness(here, spot)).toBeLessThan(brightness(plain, spot) * 0.8)
     expect(brightness(moved, spot)).toBe(brightness(plain, spot))
     expect(brightness(moved, pixelAt(5, 5))).toBeLessThan(brightness(plain, pixelAt(5, 5)) * 0.8)
+  })
+
+  const bare = () => new Uint8Array(GRID * GRID).fill(BARE)
+  const alpha = (data: Uint8Array, i: number) => data[i * 4 + 3]
+
+  it.each([1, 3])('bare is see-through at level %i', (d) => {
+    const { size, data } = groundPixels(bare(), [], d)
+    for (let i = 0; i < size * size; i++) expect(alpha(data, i)).toBe(0)
+  })
+
+  it.each([1, 3])('a painted patch is opaque at level %i, its bare neighbours are not', (d) => {
+    const g = bare()
+    for (let iz = 28; iz < 36; iz++) for (let ix = 28; ix < 36; ix++) g[iz * GRID + ix] = GRASS
+    const { data } = groundPixels(g, [], d)
+    const at = (x: number, z: number) =>
+      d === 1
+        ? Math.floor((x + HALF) / CELL) + (GRID - 1 - Math.floor((z + HALF) / CELL)) * GRID
+        : pixelAt(x, z)
+    expect(alpha(data, at(0, 0))).toBe(255)
+    expect(alpha(data, at(4, 0))).toBe(0)
+    expect(alpha(data, at(0, -4))).toBe(0)
+  })
+
+  it('steps along the square cells at level 1 against bare', () => {
+    const g = bare()
+    for (let i = 0; i < GRID; i++) g[i * GRID + i] = PATH
+    const { data } = groundPixels(g, [], 1)
+    for (let iz = 0; iz < GRID; iz++)
+      for (let ix = 0; ix < GRID; ix++)
+        expect(alpha(data, (GRID - 1 - iz) * GRID + ix)).toBe(ix === iz ? 255 : 0)
+  })
+
+  it('curves the edge of a diagonal path on bare cells from level 3', () => {
+    const g = bare()
+    for (let i = 0; i < GRID; i++)
+      for (let w = -1; w <= 1; w++) if (i + w >= 0 && i + w < GRID) g[i * GRID + i + w] = PATH
+    const { data } = groundPixels(g, [], 3)
+    const starts: number[] = []
+    for (let py = 200; py < 312; py++) {
+      let px = 0
+      while (px < SIZE && alpha(data, py * SIZE + px) === 0) px++
+      starts.push(px)
+    }
+    for (const s of starts) expect(s).toBeLessThan(SIZE)
+    const jumps = starts.slice(1).map((s, i) => Math.abs(s - starts[i]))
+    expect(Math.max(...jumps)).toBeLessThanOrEqual(3)
+  })
+
+  it('gives painted ground no fringe where it meets bare', () => {
+    const g = bare()
+    for (let iz = 28; iz < 36; iz++) for (let ix = 28; ix < 36; ix++) g[iz * GRID + ix] = GRASS
+    const { size, data } = groundPixels(g, [], 3)
+    for (let i = 0; i < size * size; i++)
+      if (alpha(data, i) === 255) expect(data[i * 4 + 1] - data[i * 4 + 2]).toBeGreaterThan(20)
   })
 })

@@ -1,6 +1,7 @@
 import {
-  BoxGeometry,
+  BufferAttribute,
   BufferGeometry,
+  CircleGeometry,
   Color,
   DataTexture,
   DirectionalLight,
@@ -13,6 +14,8 @@ import {
   LinearFilter,
   LinearMipmapLinearFilter,
   LineBasicMaterial,
+  LineLoop,
+  LineSegments,
   type Material,
   Matrix4,
   Mesh,
@@ -25,7 +28,6 @@ import {
   PCFSoftShadowMap,
   PerspectiveCamera,
   Plane,
-  PlaneGeometry,
   Quaternion,
   Raycaster,
   RGBADepthPacking,
@@ -40,7 +42,7 @@ import {
 } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { type Brush, brush } from '../brushes'
-import { type Garden, GRID, HALF, type Item, type Point } from '../garden'
+import { type Garden, GRID, HALF, type Item, inGarden, type Point } from '../garden'
 import { fieldSpray, stone } from '../models/detailed'
 import { leafTexture } from '../models/leaves'
 import { FOOTPRINT, MODEL_IDS, model, tint, variantOf, variants } from '../models/models'
@@ -49,13 +51,13 @@ import {
   GROUND_LIGHT,
   HEMI_INTENSITY,
   LAWN,
-  paint,
   SHADOW_INTENSITY,
   SKY,
   SKY_LIGHT,
   SUN_INTENSITY,
   SUN_LIGHT,
 } from '../palette'
+import { gardenGrid } from './garden-grid'
 import { grassBlades } from './grass-field'
 import { groundPixels } from './ground'
 import { BREEZE, SWAY_AMOUNT, wander } from './motion'
@@ -70,9 +72,6 @@ export type SceneState = {
   detail: number
   light: number // percent of the palette's light
 }
-
-// Thin and soil-tan, its top just under the ground plane so the two never fight for depth.
-export const SLAB = { height: 0.2, y: -0.12, color: '#b89a72' }
 
 const TONE_FROM = 2
 const SHADOWS_FROM = 4
@@ -200,20 +199,27 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   controls.screenSpacePanning = false
 
   const ground = new Mesh(
-    new PlaneGeometry(HALF * 2, HALF * 2),
+    new CircleGeometry(HALF, 128),
     new MeshLambertMaterial({
       map: groundTexture(groundPixels(new Uint8Array(GRID * GRID), [], 1)),
+      alphaTest: 0.5, // bare cells are see-through, so the garden grid shows under them
     }),
   )
   ground.rotation.x = -Math.PI / 2
   ground.receiveShadow = true
   scene.add(ground)
-  const slab = new Mesh(
-    new BoxGeometry(HALF * 2, SLAB.height, HALF * 2),
-    new MeshLambertMaterial({ color: paint(SLAB.color) }),
-  )
-  slab.position.y = SLAB.y
-  scene.add(slab)
+  // The bare garden: its cell grid and rim, just under the ground so painted cells hide it.
+  const gridLook = new LineBasicMaterial()
+  const cells = gardenGrid()
+  const line = (points: Float32Array) =>
+    new BufferGeometry().setAttribute('position', new BufferAttribute(points, 3))
+  for (const lines of [
+    new LineSegments(line(cells.lines), gridLook),
+    new LineLoop(line(cells.rim), gridLook),
+  ]) {
+    lines.position.y = -0.01
+    scene.add(lines)
+  }
   // 2 m cells on the paper around the garden; fog fades the lines into the paper with distance.
   let grid = new GridHelper(240, 120)
   // The paper, its fog and its grid follow the system's light or dark theme as it changes.
@@ -221,6 +227,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     const b = backdrop(darkQuery.matches)
     paper.set(b.paper)
     fog.color.set(b.paper)
+    gridLook.color.set(b.grid[0])
     scene.remove(grid)
     grid.dispose()
     grid = new GridHelper(240, 120, b.grid[0], b.grid[1])
@@ -481,7 +488,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
       camera,
     )
     const hit = raycaster.ray.intersectPlane(floor, new Vector3())
-    if (!hit || Math.abs(hit.x) >= HALF || Math.abs(hit.z) >= HALF) return null
+    if (!hit || !inGarden(hit)) return null
     return { x: hit.x, z: hit.z }
   }
 
@@ -549,8 +556,9 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     frame = requestAnimationFrame(tick)
     const reduced = reducedQuery.matches
     if (!reduced) time.value = (performance.now() - start) / 1000
-    const keep = (v: number) => Math.max(-HALF, Math.min(HALF, v))
-    controls.target.set(keep(controls.target.x), 0, keep(controls.target.z))
+    const t = controls.target
+    const k = Math.min(1, HALF / (Math.hypot(t.x, t.z) || 1))
+    t.set(t.x * k, 0, t.z * k)
     controls.update()
     if (animals.length > 0) {
       const byBrush = new Map<string, number>()

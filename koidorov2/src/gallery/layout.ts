@@ -16,7 +16,8 @@ const footprint = (b: Brush) =>
     ? { radius: PATCH / 2, height: 0 }
     : (FOOTPRINT[b.id] ?? { radius: 0.5, height: 1 })
 
-// One of every model brush and a patch of every ground, in rows by kind on a soil floor.
+// One of every model brush and a patch of every ground, in rows by kind on a soil floor. The
+// floor is round and the collection is wider, so the biggest trees at the back stand on the paper.
 export function galleryLayout(brushes: readonly Brush[] = BRUSHES): {
   garden: Garden
   labels: Label[]
@@ -71,8 +72,15 @@ export function galleryLayout(brushes: readonly Brush[] = BRUSHES): {
   }
   const front = Math.max(...placed.map((p) => p.z + footprint(p.b).radius))
   const back = Math.min(...placed.map((p) => p.z - footprint(p.b).radius))
+  for (const p of placed) p.z -= (front + back) / 2
+  // Then back until every ground patch lies whole on the round floor, with room for snapping
+  // to cells; big trees at the back may stand on the paper past the rim.
+  const edge = PATCH / 2 + CELL / 2
+  const room = (p: { x: number; z: number }) =>
+    Math.sqrt(HALF ** 2 - (Math.abs(p.x) + edge) ** 2) - edge - p.z
+  const nudge = Math.min(0, ...placed.filter((p) => p.b.kind === 'ground').map(room))
   for (const p of placed) {
-    p.z -= (front + back) / 2
+    p.z += nudge
     // Ground patches sit on whole cells.
     if (p.b.kind === 'ground') [p.x, p.z] = [snap(p.x), snap(p.z)]
   }

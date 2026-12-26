@@ -1,6 +1,6 @@
 import { SAVE_PROBLEM } from '@/pomo/storage'
 import { GROUNDS, isBrushId } from './brushes'
-import { blankGarden, type Garden, GRID, type Item } from './garden'
+import { BARE, blankGarden, CELL, type Garden, GRID, HALF, type Item, inGarden } from './garden'
 
 export const GARDEN_KEY = 'koidorov2.garden'
 export const CORRUPT_KEY = 'koidorov2.garden.corrupt'
@@ -76,7 +76,14 @@ export function parseGarden(text: string): Saved | null {
   ) {
     return null
   }
-  const items: Item[] = (o.items as Row[]).map(([brush, x, z, turn, scale, seed], n) => ({
+  // Gardens saved when the plot was square lose what lies outside the circle.
+  ground.forEach((_, i) => {
+    const x = -HALF + ((i % GRID) + 0.5) * CELL
+    const z = -HALF + (Math.floor(i / GRID) + 0.5) * CELL
+    if (!inGarden({ x, z })) ground[i] = BARE
+  })
+  const rows = (o.items as Row[]).filter(([, x, z]) => inGarden({ x, z }))
+  const items: Item[] = rows.map(([brush, x, z, turn, scale, seed], n) => ({
     id: n + 1,
     brush,
     x,

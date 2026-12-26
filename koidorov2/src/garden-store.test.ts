@@ -1,4 +1,4 @@
-import { blankGarden, GRID, paint } from './garden'
+import { BARE, blankGarden, CELL, GRID, HALF, inGarden, paint } from './garden'
 import {
   CORRUPT_KEY,
   GARDEN_KEY,
@@ -33,6 +33,14 @@ const painted = () => {
   return paint(g, 'lantern', [{ x: -2, z: -2 }], { size: 1, spacing: 1 }, mulberry32(4)).garden
 }
 
+const inside = (cell: number) =>
+  inGarden({
+    x: -HALF + ((cell % GRID) + 0.5) * CELL,
+    z: -HALF + (Math.floor(cell / GRID) + 0.5) * CELL,
+  })
+// What a square save should load as: its own ground inside the circle, bare outside.
+const trimmed = (ground: Uint8Array) => ground.map((c, i) => (inside(i) ? c : BARE))
+
 beforeEach(() => localStorage.clear())
 
 describe('garden store', () => {
@@ -45,16 +53,34 @@ describe('garden store', () => {
   it('keeps the ground of a garden saved before grass became the default', () => {
     const soil = { ...blankGarden(), ground: new Uint8Array(GRID * GRID) }
     saveGarden({ garden: soil, best: 0, fresh: [] })
-    expect(loadGarden().saved.garden.ground.every((c) => c === 0)).toBe(true)
+    expect(loadGarden().saved.garden.ground).toEqual(trimmed(soil.ground))
   })
 
   it('loads a garden with the new grounds, and older ones unchanged', () => {
     const old = { ...blankGarden(), ground: new Uint8Array(GRID * GRID).map((_, i) => i % 4) }
     saveGarden({ garden: old, best: 0, fresh: [] })
-    expect(loadGarden().saved.garden.ground).toEqual(old.ground)
+    expect(loadGarden().saved.garden.ground).toEqual(trimmed(old.ground))
     const stones = { ...blankGarden(), ground: new Uint8Array(GRID * GRID).fill(5) }
     saveGarden({ garden: stones, best: 0, fresh: [] })
-    expect(loadGarden().saved.garden.ground.every((c) => c === 5)).toBe(true)
+    expect(loadGarden().saved.garden.ground).toEqual(trimmed(stones.ground))
+  })
+
+  it('square save: loses its corners and the items standing in them', () => {
+    const grass = new Uint8Array(GRID * GRID).fill(1)
+    const items = [
+      { id: 1, brush: 'lantern', x: 15, z: 15, turn: 0, scale: 1, seed: 1 },
+      { id: 2, brush: 'phuong', x: 0, z: 0, turn: 0, scale: 1, seed: 2 },
+    ]
+    saveGarden({ garden: { ground: grass, items, nextId: 3 }, best: 0, fresh: [] })
+    const { garden } = loadGarden().saved
+    expect(garden.ground.every((c, i) => c === (inside(i) ? 1 : BARE))).toBe(true)
+    expect(garden.ground.some((c) => c === BARE)).toBe(true)
+    expect(garden.items.map((i) => i.brush)).toEqual(['phuong'])
+  })
+
+  it('round-trips a bare garden', () => {
+    saveGarden({ garden: blankGarden(), best: 0, fresh: [] })
+    expect(loadGarden().saved.garden).toEqual(blankGarden())
   })
 
   it('round-trips the garden, best count and New marks', () => {

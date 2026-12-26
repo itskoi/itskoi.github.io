@@ -59,20 +59,20 @@ describe('gallery layout', () => {
   it.each([
     ['eight timer', BRUSHES.filter((b) => b.kind !== 'tree' || b.species), 8],
     ['nineteen', BRUSHES, 19],
-  ] as const)('wraps the %s trees into more than one row, all inside the garden', (_, list, n) => {
+  ] as const)('wraps the %s trees into more than one row', (_, list, n) => {
     const trees = galleryLayout(list).labels.filter((l) => brush(l.id).kind === 'tree')
     expect(trees).toHaveLength(n)
     expect(new Set(trees.map((l) => l.z)).size).toBeGreaterThan(1)
-    for (const t of trees) {
-      expect(Math.abs(t.x) + radius(t.id)).toBeLessThan(HALF)
-      expect(Math.abs(t.z) + radius(t.id)).toBeLessThan(HALF)
-    }
+    for (const t of trees) expect(Math.abs(t.x) + radius(t.id)).toBeLessThan(HALF)
   })
 
-  it('never overlaps two footprints, and keeps everything inside the garden', () => {
+  it('keeps every ground patch whole on the round floor', () => {
+    for (const l of labels.filter((l) => brush(l.id).kind === 'ground'))
+      expect(Math.hypot(Math.abs(l.x) + 1, Math.abs(l.z) + 1)).toBeLessThanOrEqual(HALF)
+  })
+
+  it('never overlaps two footprints', () => {
     for (const [i, a] of labels.entries()) {
-      expect(Math.abs(a.x) + radius(a.id)).toBeLessThan(HALF)
-      expect(Math.abs(a.z) + radius(a.id)).toBeLessThan(HALF)
       for (const b of labels.slice(i + 1))
         expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(radius(a.id) + radius(b.id))
     }

@@ -1,6 +1,7 @@
 import type { Species } from '@/pomo/session'
 
-export const GROUNDS = ['soil', 'grass', 'path', 'water', 'gravel', 'stones'] as const
+// Bare comes last so saved codes keep their meaning; no brush paints it, it is the unpainted cell.
+export const GROUNDS = ['soil', 'grass', 'path', 'water', 'gravel', 'stones', 'bare'] as const
 export type Ground = (typeof GROUNDS)[number]
 export type BrushKind = 'ground' | 'plant' | 'mix' | 'tree' | 'decoration' | 'animal' | 'tool'
 

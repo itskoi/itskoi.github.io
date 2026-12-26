@@ -5,7 +5,7 @@ import { KEY } from '@/pomo/storage'
 import { App } from './App'
 import { DEFAULT_DETAIL, DETAIL_KEY } from './detail'
 import type { Point } from './garden'
-import { blankGarden, MAX_ITEMS } from './garden'
+import { BARE, blankGarden, MAX_ITEMS } from './garden'
 import { GARDEN_KEY, loadGarden, saveGarden } from './garden-store'
 import { LIGHT_KEY } from './light'
 
@@ -185,7 +185,7 @@ describe('edit and view', () => {
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: 'fake stroke' }))
     expect(localStorage.getItem(GARDEN_KEY) ?? '').not.toMatch(/"items":\[\[/)
-    expect(saved().garden.ground.some((c) => c !== 1)).toBe(false)
+    expect(saved().garden.ground.some((c) => c !== BARE)).toBe(false)
 
     await user.click(screen.getByRole('button', { name: 'Edit' }))
     expect(screen.getByRole('group', { name: 'Ground' })).toBeInTheDocument()

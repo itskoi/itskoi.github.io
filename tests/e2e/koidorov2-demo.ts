@@ -30,7 +30,8 @@ const pathZ = (x: number) => 4 * Math.sin(x / 6)
 const inBed = (b: Bed, x: number, z: number) =>
   ((x - b.x) / b.rx) ** 2 + ((z - b.z) / b.rz) ** 2 < 1
 const onPath = (x: number, z: number) => Math.abs(z - pathZ(x)) < 0.9
-const inPond = (x: number, z: number) => Math.hypot(x - 11, z - 11) < 3
+// The pond and its rocks sit well inside the round garden's 16 m rim.
+const inPond = (x: number, z: number) => Math.hypot(x - 9, z - 9) < 3
 
 export const DEMO_TREES = 40
 export const DEMO_PLANTS = 2000
@@ -83,7 +84,7 @@ export function demoGarden() {
   }
   items.push(row('lantern', -3, pathZ(-3) + 1.4), row('lantern', 4, pathZ(4) - 1.4))
   items.push(row('bench', 1, pathZ(1) + 2), row('corgi', 2, pathZ(2)))
-  items.push(row('rocks', 8.5, 8.5), row('rocks', 13, 8), row('rocks', 9, 13.5))
+  items.push(row('rocks', 6.5, 6.5), row('rocks', 11, 6), row('rocks', 7, 11.5))
   return {
     v: 1,
     best: 30,

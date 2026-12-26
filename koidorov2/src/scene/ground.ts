@@ -1,6 +1,6 @@
 import { Color, SRGBColorSpace } from 'three'
 import { brush } from '../brushes'
-import { CELL, GRID, HALF, type Item } from '../garden'
+import { BARE, CELL, GRID, HALF, type Item } from '../garden'
 import { FOOTPRINT } from '../models/models'
 import { paint } from '../palette'
 
@@ -12,11 +12,14 @@ const bytes = (hex: string, lift = true) => {
   )
   return [r * 255, g * 255, b * 255]
 }
-const COLORS = ['#c4a57c', '#9cbf7a', '#e6dcc2', '#6fa3b3', '#c9c4b6', '#a9a48f'].map((h) =>
-  bytes(h),
+// The last entry is bare's, never seen: bare pixels are see-through.
+const COLORS = ['#c4a57c', '#9cbf7a', '#e6dcc2', '#6fa3b3', '#c9c4b6', '#a9a48f', '#c4a57c'].map(
+  (h) => bytes(h),
 )
 // Smooth ground sits under tone mapping and real shade, so it uses slightly deeper tones.
-const RICH = ['#c4a682', '#6f8f4a', '#cdbb94', '#3f7a8a', '#b3ad9e', '#8f8a76'].map((h) => bytes(h))
+const RICH = ['#c4a682', '#6f8f4a', '#cdbb94', '#3f7a8a', '#b3ad9e', '#8f8a76', '#c4a682'].map(
+  (h) => bytes(h),
+)
 const GRASS = 1
 const GRAVEL = 4
 // From level 2 the lawn grows on Grass, and the soil between its sprays reads as deep olive shade.
@@ -39,13 +42,14 @@ function cellColours(ground: Uint8Array, colors: number[][]): GroundPixels {
   const data = new Uint8Array(GRID * GRID * 4)
   for (let iz = 0; iz < GRID; iz++) {
     for (let ix = 0; ix < GRID; ix++) {
-      const c = colors[ground[iz * GRID + ix]]
+      const code = ground[iz * GRID + ix]
+      const c = colors[code]
       const grain = 0.96 + (((ix * 73856093) ^ (iz * 19349663)) % 9) / 100 // a little variety per cell
       const o = ((GRID - 1 - iz) * GRID + ix) * 4
       data[o] = Math.min(255, c[0] * grain)
       data[o + 1] = Math.min(255, c[1] * grain)
       data[o + 2] = Math.min(255, c[2] * grain)
-      data[o + 3] = 255
+      data[o + 3] = code === BARE ? 0 : 255
     }
   }
   return { size: GRID, data }
@@ -119,7 +123,8 @@ export function groundPixels(
       const total = weights.reduce((a, b) => a + b, 0)
       // A narrow blend across the border keeps the curve from stair-stepping at 8 px a cell.
       const t = Math.min(1, (weights[first] - weights[second]) / total / 0.12) * 0.5 + 0.5
-      const [a, b] = [RICH_LAWN[second], RICH_LAWN[first]]
+      // Against bare there is nothing to blend into: the edge is the cut-out.
+      const [a, b] = [RICH_LAWN[second === BARE ? first : second], RICH_LAWN[first]]
       const patch = 0.92 + mottle(px / 24, py / 24) * 0.1 + mottle(px / 6, py / 6) * 0.04
       // Gravel and grass get a fine per-pixel grain; grass adds soft 10-pixel patches too.
       const grain =
@@ -134,7 +139,7 @@ export function groundPixels(
       data[o] = Math.min(255, (a[0] + (b[0] - a[0]) * t) * k)
       data[o + 1] = Math.min(255, (a[1] + (b[1] - a[1]) * t) * k)
       data[o + 2] = Math.min(255, (a[2] + (b[2] - a[2]) * t) * k)
-      data[o + 3] = 255
+      data[o + 3] = first === BARE ? 0 : 255
     }
   }
   return { size, data }

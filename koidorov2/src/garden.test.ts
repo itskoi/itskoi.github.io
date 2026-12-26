@@ -1,10 +1,14 @@
-import { brush } from './brushes'
+import { BRUSHES, brush } from './brushes'
 import {
+  BARE,
   blankGarden,
+  CELL,
   cellAt,
   type Garden,
   GRID,
+  HALF,
   type Item,
+  inGarden,
   MAX_ITEMS,
   move,
   paint,
@@ -27,11 +31,49 @@ const groundAt = (g: Garden, x: number, z: number) => g.ground[cellAt(x, z)]
 const count = (g: Garden, brush: string) => g.items.filter((i) => i.brush === brush).length
 
 describe('blank start', () => {
-  it('is all grass with nothing on it', () => {
+  it('is all bare with nothing on it', () => {
     const g = blankGarden()
     expect(g.ground).toHaveLength(GRID * GRID)
-    expect(g.ground.every((c) => c === 1)).toBe(true)
+    expect(g.ground.every((c) => c === BARE)).toBe(true)
     expect(g.items).toEqual([])
+  })
+
+  it('has no brush that paints bare', () => {
+    expect(BRUSHES.some((b) => b.kind === 'ground' && b.ground === 'bare')).toBe(false)
+  })
+})
+
+describe('round garden', () => {
+  const centre = (cell: number) => ({
+    x: -HALF + ((cell % GRID) + 0.5) * CELL,
+    z: -HALF + (Math.floor(cell / GRID) + 0.5) * CELL,
+  })
+
+  it('stroke past the rim: only cells whose centre is inside become path', () => {
+    const g = paint(blankGarden(), 'path', line(0, 20), { size: 1, spacing: 1 }, rand()).garden
+    const painted = [...g.ground.keys()].filter((i) => g.ground[i] === 2)
+    expect(painted.length).toBeGreaterThan(0)
+    expect(painted.every((i) => inGarden(centre(i)))).toBe(true)
+    expect(groundAt(g, 15.75, 0)).toBe(2)
+  })
+
+  it('old corner: Lantern outside the circle places nothing', () => {
+    expect(paint(blankGarden(), 'lantern', [{ x: 15, z: 15 }], opts, rand()).garden.items).toEqual(
+      [],
+    )
+  })
+
+  it('moving to the rim: a tree dragged out stops inside the circle', () => {
+    const g = paint(blankGarden(), 'phuong', [{ x: 0, z: 0 }], opts, rand()).garden
+    const moved = move(g, g.items[0].id, 20, 20).items[0]
+    expect(Math.hypot(moved.x, moved.z)).toBeLessThan(HALF)
+    expect(moved.x).toBeCloseTo(moved.z, 6)
+  })
+
+  it('planting on a new garden: plants appear and the cells stay bare', () => {
+    const g = paint(blankGarden(), 'feather', line(-4, 4), opts, rand()).garden
+    expect(count(g, 'feather')).toBeGreaterThan(0)
+    expect(g.ground.every((c) => c === BARE)).toBe(true)
   })
 })
 
@@ -41,7 +83,7 @@ describe('ground brushes', () => {
     const path = paint(soil, 'path', line(-2, 2), opts, rand()).garden
     expect(groundAt(path, 0, 0)).toBe(2)
     expect(groundAt(path, 4, 0)).toBe(0)
-    expect(groundAt(path, 0, 3)).toBe(1)
+    expect(groundAt(path, 0, 3)).toBe(BARE)
     const changed = path.ground.filter((c, i) => c !== soil.ground[i]).length
     expect(changed).toBeGreaterThan(0)
     expect(path.ground.every((c, i) => c === soil.ground[i] || c === 2)).toBe(true)
@@ -57,7 +99,7 @@ describe('ground brushes', () => {
 
   it('ignores points outside the garden', () => {
     const g = paint(blankGarden(), 'path', [{ x: 100, z: 100 }], opts, rand()).garden
-    expect(g.ground.every((c) => c === 1)).toBe(true)
+    expect(g.ground.every((c) => c === BARE)).toBe(true)
   })
 })
 
@@ -69,8 +111,8 @@ describe('new grounds', () => {
     ] as const) {
       const g = paint(blankGarden(), id, line(-3, 3), { size: 0.5, spacing: 1 }, rand()).garden
       expect(groundAt(g, 0, 0)).toBe(code)
-      expect(groundAt(g, 0, 3)).toBe(1)
-      expect(g.ground.every((c) => c === 1 || c === code)).toBe(true)
+      expect(groundAt(g, 0, 3)).toBe(BARE)
+      expect(g.ground.every((c) => c === BARE || c === code)).toBe(true)
     }
   })
 })
@@ -128,12 +170,12 @@ describe('tree, decoration and animal brushes', () => {
 })
 
 describe('eraser', () => {
-  it('returns cells to grass and removes items under the stroke', () => {
+  it('returns cells to bare and removes items under the stroke', () => {
     let g = paint(blankGarden(), 'path', line(-5, 5), opts, rand()).garden
     g = paint(g, 'feather', line(-5, 5), opts, rand()).garden
     g = paint(g, 'lantern', [{ x: 4, z: 0 }], opts, rand()).garden
     g = paint(g, 'eraser', line(-5, 0), { size: 0.6, spacing: 1 }, rand()).garden
-    expect(groundAt(g, -2, 0)).toBe(1)
+    expect(groundAt(g, -2, 0)).toBe(BARE)
     expect(groundAt(g, 3, 0)).toBe(2)
     expect(g.items.some((i) => i.x < -0.7)).toBe(false)
     expect(count(g, 'lantern')).toBe(1)

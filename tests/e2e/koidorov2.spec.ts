@@ -5,7 +5,7 @@ import { DEMO_PLANTS, DEMO_TREES, demoGarden, seedDemo } from './koidorov2-demo'
 
 // Each page renders WebGL in software here, so several at once starve the browser and time out.
 // Tests write localStorage from /favicon.svg, a cheap page on the same origin, then open the app
-// once: a first load of a fresh all-grass garden at Detail 3 takes most of a test's time limit.
+// once.
 test.describe.configure({ mode: 'default' })
 
 test('/koidorov2/ renders the Koidoro v2 timer', async ({ page }) => {
@@ -24,8 +24,8 @@ const savedGarden = (page: Page) =>
   page.evaluate(
     () => JSON.parse(localStorage.getItem('koidorov2.garden') ?? 'null') as SavedGarden | null,
   )
-// A new garden is all grass (cell code 1), which base64 encodes as repeating "AQEB".
-const untouched = (g: SavedGarden | null) => !g || /^(AQEB)+(AQ==|AQE=)?$/.test(g.ground)
+// A new garden is all bare (cell code 6), which base64 encodes as repeating "BgYG".
+const untouched = (g: SavedGarden | null) => !g || /^(BgYG)+(Bg==|BgY=)?$/.test(g.ground)
 
 async function drag(page: Page, dx = 160) {
   const canvas = page.locator('.garden-view canvas')
@@ -90,10 +90,30 @@ async function pixelAt(page: Page, selector: string, x: number, y: number) {
   )
 }
 
+// Share of the canvas in warm tan, the colour of soil and of the old slab under the garden.
+async function tanShare(page: Page) {
+  const png = (await page.locator('.garden-view canvas').screenshot()).toString('base64')
+  return page.evaluate(async (png) => {
+    const img = new Image()
+    img.src = `data:image/png;base64,${png}`
+    await img.decode()
+    const c = document.createElement('canvas')
+    c.width = img.width
+    c.height = img.height
+    const ctx = c.getContext('2d') as CanvasRenderingContext2D
+    ctx.drawImage(img, 0, 0)
+    const d = ctx.getImageData(0, 0, c.width, c.height).data
+    let n = 0
+    for (let i = 0; i < d.length; i += 4)
+      if (d[i] > d[i + 1] && d[i + 1] > d[i + 2] && d[i] - d[i + 2] > 45) n++
+    return n / (d.length / 4)
+  }, png)
+}
+
 const PAPER = [0xf5, 0xf1, 0xe7]
 const isPaper = (rgb: number[]) => rgb.every((v, i) => Math.abs(v - PAPER[i]) <= 2)
 
-// Level 1 keeps these software-rendered frames quick: the fresh all-grass lawn is heavy here.
+// Level 1 keeps these software-rendered frames quick.
 const openQuick = async (page: Page) => {
   await page.goto('/favicon.svg')
   await page.evaluate(() => localStorage.setItem('koidorov2.detail', '1'))
@@ -142,6 +162,20 @@ test.describe('the 3D garden', () => {
     })
     await page.goto('/koidorov2/')
     await expect(page.locator('.garden-view canvas')).toBeVisible()
+  })
+
+  test('a new garden is bare grid on paper, with no grass and no slab', async ({ page }) => {
+    await page.evaluate(() => localStorage.setItem('koidorov2.detail', '3'))
+    await page.reload()
+    const canvas = page.locator('.garden-view canvas')
+    await expect(canvas).toHaveAttribute('data-grass', '0')
+    await page.waitForTimeout(400)
+    expect(await tanShare(page)).toBe(0)
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await page.getByRole('button', { name: 'Soil' }).click()
+    await drag(page)
+    await page.waitForTimeout(400)
+    expect(await tanShare(page)).toBeGreaterThan(0.001)
   })
 
   test('a drag in View changes nothing', async ({ page }) => {
