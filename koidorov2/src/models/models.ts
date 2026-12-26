@@ -33,6 +33,7 @@ import {
   TREE_STYLES,
   tree,
 } from './detailed'
+import { bake } from './shade'
 
 type Part = { geometry: BufferGeometry; color: string }
 type Place = {
@@ -577,8 +578,16 @@ export const variantOf = (id: string, seed: number, detail: number) => seed % va
 
 // Level 1 is the original low-poly model; above it, models carry texture coordinates into
 // the leaf texture and are drawn with the cut-out material.
-export function model(id: string, detail = 1, variant = 0): BufferGeometry {
+// Trees and plants carry baked shade from level 2; shade = false builds them without it.
+export function model(id: string, detail = 1, variant = 0, shade = true): BufferGeometry {
   if (detail === 1) return build(BUILDERS[id](1))
+  const g = unshaded(id, detail, variant)
+  if (!shade || !(TREE_IDS.includes(id) || id in PLANTS)) return g
+  // Broadleaf colours and pine bark are exempt from the botanical band, so they darken freely.
+  return bake(g, { raw: id in TREE_STYLES || id === 'thong' || id === 'scotspine' })
+}
+
+function unshaded(id: string, detail: number, variant: number): BufferGeometry {
   if (id in TREE_STYLES) return tree(TREE_STYLES[id as keyof typeof TREE_STYLES], detail, variant)
   if (id === 'tre') return bambooClump(detail, variant)
   if (id === 'thong') return conifer(THONG, detail, variant)

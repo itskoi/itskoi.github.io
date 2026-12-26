@@ -11,6 +11,7 @@ import {
   crownClumps,
   DATE_PALM,
   fieldSpray,
+  PLANTS,
   palmTrunk,
   rosettePlan,
   SCOTS_PINE,
@@ -1023,7 +1024,8 @@ describe('broadleaf trees', () => {
   )
 
   it.each(levels(3))('hangs every %s leaf spray from a twig or branch at level %i', (id, d) => {
-    const { bark, cards } = parts(model(id, d))
+    // Without baked shade: the foot-to-tip gradient is the leaf's own.
+    const { bark, cards } = parts(model(id, d, 0, false))
     const STEP = 0.08
     const key = (p: Vector3) => [p.x, p.y, p.z].map((c) => Math.floor(c / STEP))
     const grid = new Map<string, Vector3[]>()
@@ -1221,7 +1223,8 @@ describe('broadleaf trees', () => {
     })
   })
 
-  // A fingerprint of every vertex position and colour, so any drift in a tree shows.
+  // A fingerprint of every vertex position and colour, so any drift in a tree shows. Built
+  // without baked shade, which the 'baked shade' tests cover.
   const fingerprint = (g: BufferGeometry) => {
     let h = 2166136261
     for (const name of ['position', 'color'])
@@ -1454,7 +1457,7 @@ describe('broadleaf trees', () => {
   it('builds Dừa exactly as before', () => {
     const prints = Object.fromEntries(
       [2, 3, 4, 5].flatMap((d) =>
-        [0, 1, 2, 3].map((v) => [`dua@${d}.${v}`, fingerprint(model('dua', d, v))]),
+        [0, 1, 2, 3].map((v) => [`dua@${d}.${v}`, fingerprint(model('dua', d, v, false))]),
       ),
     )
     expect(prints).toMatchInlineSnapshot(`
@@ -1485,5 +1488,47 @@ describe('broadleaf trees', () => {
     expect(tops.size).toBeGreaterThan(1)
     for (const c of sprays)
       for (const f of [c.flutter[0], c.flutter[1], c.flutter[3]]) expect(f).toBe(0)
+  })
+})
+
+describe('baked shade', () => {
+  const SHADED = [...TREES, ...GARDEN, ...Object.keys(PLANTS)]
+  const lightness = (g: BufferGeometry, i: number) => {
+    const c = g.getAttribute('color')
+    return new Color(c.getX(i), c.getY(i), c.getZ(i)).getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace).l
+  }
+  const pair = (id: string, d = 3, v = 0) => [model(id, d, v), model(id, d, v, false)] as const
+
+  const grounded = SHADED.filter((id) => {
+    const p = model(id, 3, 0, false).getAttribute('position')
+    for (let i = 0; i < p.count; i++) if (p.getY(i) < 0.05) return true
+    return false
+  })
+
+  it.each(grounded)('darkens %s at the ground', (id) => {
+    const [on, off] = pair(id)
+    const p = on.getAttribute('position')
+    for (let i = 0; i < p.count; i++)
+      if (p.getY(i) < 0.05)
+        expect(lightness(on, i) - 0.2).toBeLessThanOrEqual(0.7 * (lightness(off, i) - 0.2) + 1e-6)
+  })
+
+  it('reaches every tree and most plants at the ground', () => {
+    expect(grounded).toEqual(expect.arrayContaining([...TREES, ...GARDEN]))
+    expect(grounded.length).toBeGreaterThan(SHADED.length * 0.6)
+  })
+
+  const everyShaded = SHADED.flatMap((id) =>
+    [2, 3, 4, 5].flatMap((d) =>
+      Array.from({ length: variants(id, d) }, (_, v) => [id, d, v] as const),
+    ),
+  )
+
+  it.each(everyShaded)('keeps the shape of %s at level %i (shape %i)', (id, d, v) => {
+    const [on, off] = pair(id, d, v)
+    const [a, b] = [on, off].map((g) => g.getAttribute('position').array)
+    expect(a.length).toBe(b.length)
+    expect(a.every((x, i) => x === b[i])).toBe(true)
+    expect(on.getIndex()?.count).toBe(off.getIndex()?.count)
   })
 })

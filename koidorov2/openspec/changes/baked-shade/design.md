@@ -23,7 +23,7 @@ Trees and plants from level 2 are built once per id, variant and level (`model()
 - **A `shade` flag, default on**, on `model()` and `tree()`. With it off, both build exactly what they build today. Tests use it to build "without shade" for the ratio scenarios, the shape-unchanged check and the birch bark rule. A URL or global switch, as in the spike, was rejected: the strengths become constants.
 - **Strong strengths as constants:** clump 0.15, ground 0.35, depth 0.4, under-crown 0.45. The ground band is the lowest `min(0.5 m, 0.6 × height)`, eased with smoothstep. The bark term applies above the lowest leaf, easing out from 30% to 90% of the crown's reach.
 - **The depth term applies to every crown except the broadleaf `TREE_STYLES`.** Those get the clump term instead, and stacking both made them muddy in the spike.
-- **Fingerprints:** the timer-broadleaf and Dừa snapshots are re-recorded only after "Shape unchanged" passes, so the new hashes reflect colour alone.
+- **Fingerprints:** the timer-broadleaf and Dừa snapshots build with `shade` off and stay as recorded. They guard the unshaded build; the shade tests guard the shade. Re-recording them would have hidden any drift in shape behind the colour change.
 
 ## Risks / Trade-offs
 

@@ -8,15 +8,16 @@ Each task starts with a failing test and ends green with a commit: `feat(koidoro
 
 ## 2. Build the shade
 
-- [ ] 2.1 Revert the spike edits in `models/detailed.ts` and `models/models.ts`; the patch stays in the scratchpad. Add a `shade` flag, default on, to `model()` and `tree()`, and a `bake()` step that `model()` runs on every tree and plant from level 2. Write the ground term first: the lowest `min(0.5 m, 0.6 × height)`, strength 0.35, multiplied for ids exempt from the band (`TREE_STYLES`, Thông, Scots pine) and through `deepen` for the rest. Verify in `models/models.test.ts`:
+- [x] 2.1 Revert the spike edits in `models/detailed.ts` and `models/models.ts`; the patch stays in the scratchpad. Add a `shade` flag, default on, to `model()` and `tree()`, and a `bake()` step that `model()` runs on every tree and plant from level 2. Write the ground term first: the lowest `min(0.5 m, 0.6 × height)`, strength 0.35, multiplied for ids exempt from the band (`TREE_STYLES`, Thông, Scots pine) and through `deepen` for the rest. Verify in `models/models.test.ts`:
   - "Dark at the ground": every tree and plant that touches the ground;
   - "Shape unchanged": positions and index count equal with `shade` off, every tree and plant at levels 2–5;
   - the existing botanical-band tests pass, which covers "Floor kept";
   - the existing level-1 snapshot is unchanged, which covers "Level 1 untouched".
+  - Done: the bake lives in `models/shade.ts`. `tree()` gets its `shade` flag in 2.4, where it is first used. The Katsura twig test reads the leaf's foot-to-tip gradient with shade off.
 - [ ] 2.2 Add the depth term (strength 0.4) for every tree outside `TREE_STYLES`, and for plants. Verify "Deep inside other crowns" for Thông, Scots pine, Tre, Dừa, date palm, Cabbage tree and Screw pine
 - [ ] 2.3 Add the bark-in-crown term (strength 0.45): bark above the lowest leaf, easing out from 30% to 90% of the crown's reach. Verify "Bark inside the crown" for every tree
 - [ ] 2.4 Add the clump term in `tree()`, when `shade` is on: clump underside, creases within 1.4 clump radii, and cover under higher clumps, with strength 0.15. Verify "Clump undersides" for the twelve broadleaf trees
-- [ ] 2.5 Make the birch and maple bark test build with `shade` off (garden-detail MODIFIED). Re-record the timer-broadleaf and Dừa fingerprint snapshots, now that "Shape unchanged" proves only colours moved. Verify the whole `models` suite passes
+- [ ] 2.5 Make the birch and maple bark test build with `shade` off (garden-detail MODIFIED). Keep the timer-broadleaf and Dừa fingerprint snapshots unchanged by building them with `shade` off: they guard the unshaded build, while the shade tests guard the shade. Verify the whole `models` suite passes
 
 ## 3. Checks and review
 

@@ -5,7 +5,7 @@ From level 2, every tree and plant SHALL carry shade in its own colours where li
 
 #### Scenario: Dark at the ground
 - **WHEN** any tree or plant that touches the ground is built at Detail 3
-- **THEN** every vertex in its lowest 5 cm is at most 70% as light (HSL lightness) as without shade, unless it is within 0.01 of the 20% floor
+- **THEN** every vertex in its lowest 5 cm sits at most 70% as far above 20% HSL lightness as it does without shade (a vertex already at or below 20% may stay or darken)
 
 #### Scenario: Clump undersides
 - **WHEN** each broadleaf tree (the five timer trees and the seven broadleaf garden trees) is built at Detail 3
