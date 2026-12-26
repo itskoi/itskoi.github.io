@@ -1518,6 +1518,34 @@ describe('baked shade', () => {
     expect(grounded.length).toBeGreaterThan(SHADED.length * 0.6)
   })
 
+  const white = uv('white')
+  const isBark = (g: BufferGeometry, i: number) => {
+    const t = g.getAttribute('uv')
+    return t.getX(i) === white.u0 && t.getY(i) === white.v0
+  }
+  const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
+
+  it.each(['thong', 'scotspine', 'tre', 'dua', 'datepalm', 'cabbage', 'screwpine'])(
+    'darkens leaves deep inside %s more than outer ones',
+    (id) => {
+      const [on, off] = pair(id)
+      const p = on.getAttribute('position')
+      const leaves = Array.from({ length: p.count }, (_, i) => i).filter((i) => !isBark(on, i))
+      const mid = new Vector3()
+      for (const i of leaves) mid.add(new Vector3().fromBufferAttribute(p, i))
+      mid.divideScalar(leaves.length)
+      const high = leaves
+        .filter((i) => p.getY(i) > 0.6)
+        .map((i) => ({ d: new Vector3().fromBufferAttribute(p, i).distanceTo(mid), i }))
+        .sort((a, b) => a.d - b.d)
+      const share = ({ i }: { i: number }) => lightness(on, i) / lightness(off, i)
+      const half = high.length >> 1
+      expect(mean(high.slice(0, half).map(share))).toBeLessThanOrEqual(
+        mean(high.slice(half).map(share)) - 0.05,
+      )
+    },
+  )
+
   const everyShaded = SHADED.flatMap((id) =>
     [2, 3, 4, 5].flatMap((d) =>
       Array.from({ length: variants(id, d) }, (_, v) => [id, d, v] as const),

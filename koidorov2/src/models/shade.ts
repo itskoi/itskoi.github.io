@@ -1,5 +1,6 @@
-import { type BufferGeometry, Color } from 'three'
+import { type BufferGeometry, Color, Vector3 } from 'three'
 import { deepen } from '../palette'
+import { uv } from './leaves'
 
 // The share of light left at the darkest spot of each term: the mockup's strong setting.
 export const SHADE = { ground: 0.35, depth: 0.4, bark: 0.45, clump: 0.15 }
@@ -9,17 +10,40 @@ const smooth = (t: number) => {
   return x * x * (3 - 2 * x)
 }
 
-// Darkens a built tree or plant where light can't reach it. Band-exempt models (raw) are
-// multiplied; the rest move toward the botanical band's floor and never past it.
-export function bake(g: BufferGeometry, { raw }: { raw: boolean }): BufferGeometry {
+// Darkens a built tree or plant where light can't reach it: near the ground and, with depth,
+// leaves deep inside it. Band-exempt models (raw) are multiplied; the rest move toward the
+// botanical band's floor and never past it.
+export function bake(
+  g: BufferGeometry,
+  { raw, depth }: { raw: boolean; depth: boolean },
+): BufferGeometry {
   const pos = g.getAttribute('position')
   const col = g.getAttribute('color')
+  const tex = g.getAttribute('uv')
+  // Bark and solids sample the atlas's white patch; everything else is a leaf.
+  const white = uv('white')
+  const bark = (i: number) => tex.getX(i) === white.u0 && tex.getY(i) === white.v0
+  const v = new Vector3()
+  const mid = new Vector3()
   let top = 0
-  for (let i = 0; i < pos.count; i++) top = Math.max(top, pos.getY(i))
+  let leaves = 0
+  for (let i = 0; i < pos.count; i++) {
+    top = Math.max(top, pos.getY(i))
+    if (bark(i)) continue
+    mid.add(v.fromBufferAttribute(pos, i))
+    leaves++
+  }
+  if (leaves) mid.divideScalar(leaves)
+  let reach = 1e-3
+  for (let i = 0; i < pos.count; i++)
+    if (!bark(i)) reach = Math.max(reach, mid.distanceTo(v.fromBufferAttribute(pos, i)))
   const band = Math.min(0.5, 0.6 * top)
   const c = new Color()
   for (let i = 0; i < pos.count; i++) {
-    const k = SHADE.ground + (1 - SHADE.ground) * smooth(pos.getY(i) / band)
+    v.fromBufferAttribute(pos, i)
+    let k = SHADE.ground + (1 - SHADE.ground) * smooth(v.y / band)
+    if (depth && !bark(i))
+      k *= SHADE.depth + (1 - SHADE.depth) * Math.min(1, v.distanceTo(mid) / reach) ** 1.2
     if (k >= 1) continue
     c.fromBufferAttribute(col, i)
     const out = raw ? c.multiplyScalar(k) : deepen(c, k)

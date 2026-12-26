@@ -584,7 +584,11 @@ export function model(id: string, detail = 1, variant = 0, shade = true): Buffer
   const g = unshaded(id, detail, variant)
   if (!shade || !(TREE_IDS.includes(id) || id in PLANTS)) return g
   // Broadleaf colours and pine bark are exempt from the botanical band, so they darken freely.
-  return bake(g, { raw: id in TREE_STYLES || id === 'thong' || id === 'scotspine' })
+  return bake(g, {
+    raw: id in TREE_STYLES || id === 'thong' || id === 'scotspine',
+    // Broadleaf crowns shade clump by clump in tree() instead.
+    depth: !(id in TREE_STYLES),
+  })
 }
 
 function unshaded(id: string, detail: number, variant: number): BufferGeometry {
