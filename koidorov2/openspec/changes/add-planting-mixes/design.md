@@ -86,6 +86,15 @@ Chromium with Metal on the reference Apple M4, 1400×900 page, 2× pixels, the d
 
 The denser lawn costs nothing measurable. The demo garden holds the 75 fps ceiling at the default level 3 and stays well above 30 fps at level 5. Task 4.1 measures again with the finished build.
 
+Finished build (task 4.1), same method:
+
+| Garden | L1 | L2 | L3 | L4 | L5 |
+|---|---|---|---|---|---|
+| Demo (40 trees, 2,000 plants) | 75 / 75 / 64 | 75 / 75 / 75 | 75 / 75 / 75 | 75 / 75 / 75 | 57 / 57 / 57 |
+| Fresh all-grass garden, no items | 75 / 75 / 75 | 75 / 75 / 75 | 75 / 75 / 75 | 75 / 75 / 75 | 73 / 70 / 70 |
+
+The demo garden holds 60 fps or more in every reading at every level up to 4, so `DEFAULT_DETAIL` stays 3, and 57 fps at level 5 is well above 30. A fresh garden, which is all grass and what a new visitor sees first, holds the ceiling to level 4. Headless Chromium without a GPU renders the doubled lawn much more slowly: e2e setup now writes storage from a cheap page so the app loads only once.
+
 ## Changes (2026-12-26, during implementation)
 
 - "Finer bed grasses": the scenarios first said blades are no wider than 0.012 m and that Fountain grass's plumes hang lower at the tip than the base. `ribbon()` draws `width` to each side, so the approved blades are 0.022 m across; and in the approved mockup Fountain grass's plumes lean out at the ends of arching stems rather than hang tip-down. The scenarios now measure what was approved: no blade wider than 0.024 m at its base, and Fountain grass's plumes leaning further from upright than Feather grass's.
