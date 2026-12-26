@@ -1239,7 +1239,10 @@ describe('broadleaf trees', () => {
     const prints = Object.fromEntries(
       ids.flatMap((id) =>
         [2, 3, 4, 5].flatMap((d) =>
-          [0, 1, 2, 3].map((v) => [`${id}@${d}.${v}`, fingerprint(tree(TREE_STYLES[id], d, v))]),
+          [0, 1, 2, 3].map((v) => [
+            `${id}@${d}.${v}`,
+            fingerprint(tree(TREE_STYLES[id], d, v, false)),
+          ]),
         ),
       ),
     )
@@ -1567,6 +1570,19 @@ describe('baked shade', () => {
     )
     expect(inside.length).toBeGreaterThan(0)
     expect(mean(inside.map((i) => lightness(on, i) / lightness(off, i)))).toBeLessThanOrEqual(0.8)
+  })
+
+  it.each(Object.keys(TREE_STYLES))('darkens the clump undersides of %s', (id) => {
+    const [on, off] = pair(id)
+    const [p, n] = [on.getAttribute('position'), on.getAttribute('normal')]
+    const share = (i: number) => lightness(on, i) / lightness(off, i)
+    const high = Array.from({ length: p.count }, (_, i) => i).filter(
+      (i) => !isBark(on, i) && p.getY(i) > 0.6,
+    )
+    const down = high.filter((i) => n.getY(i) < -0.3).map(share)
+    const up = high.filter((i) => n.getY(i) > 0.3).map(share)
+    expect(down.length).toBeGreaterThan(0)
+    expect(mean(down)).toBeLessThanOrEqual(mean(up) - 0.05)
   })
 
   const everyShaded = SHADED.flatMap((id) =>

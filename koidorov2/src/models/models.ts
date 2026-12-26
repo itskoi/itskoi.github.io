@@ -581,7 +581,7 @@ export const variantOf = (id: string, seed: number, detail: number) => seed % va
 // Trees and plants carry baked shade from level 2; shade = false builds them without it.
 export function model(id: string, detail = 1, variant = 0, shade = true): BufferGeometry {
   if (detail === 1) return build(BUILDERS[id](1))
-  const g = unshaded(id, detail, variant)
+  const g = built(id, detail, variant, shade)
   if (!shade || !(TREE_IDS.includes(id) || id in PLANTS)) return g
   // Broadleaf colours and pine bark are exempt from the botanical band, so they darken freely.
   return bake(g, {
@@ -592,8 +592,9 @@ export function model(id: string, detail = 1, variant = 0, shade = true): Buffer
   })
 }
 
-function unshaded(id: string, detail: number, variant: number): BufferGeometry {
-  if (id in TREE_STYLES) return tree(TREE_STYLES[id as keyof typeof TREE_STYLES], detail, variant)
+function built(id: string, detail: number, variant: number, shade: boolean): BufferGeometry {
+  if (id in TREE_STYLES)
+    return tree(TREE_STYLES[id as keyof typeof TREE_STYLES], detail, variant, shade)
   if (id === 'tre') return bambooClump(detail, variant)
   if (id === 'thong') return conifer(THONG, detail, variant)
   if (id === 'scotspine') return conifer(SCOTS_PINE, detail, variant)

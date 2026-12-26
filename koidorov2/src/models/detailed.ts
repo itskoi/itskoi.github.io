@@ -12,6 +12,7 @@ import {
 import { deepen, paint } from '../palette'
 import { mulberry32, type Rand } from '../random'
 import { CENTRED, type Shape, uv } from './leaves'
+import { SHADE } from './shade'
 
 // Values for detail levels 1..5.
 export type Levels<T> = readonly [T, T, T, T, T]
@@ -623,6 +624,24 @@ export function stems(style: TreeStyle, detail: number, variant: number, rand: R
 
 export type Clump = { centre: Vector3; radius: number; squash: number }
 
+const unit = (t: number) => Math.min(1, Math.max(0, t))
+
+// Baked shade on a leaf at p: its clump's underside, the creases where clumps meet, and clumps
+// under higher ones sit in shade.
+function clumpShade(p: Vector3, own: Clump, clumps: Clump[]): number {
+  const under = unit(0.5 + (0.5 * (p.y - own.centre.y)) / (own.radius * own.squash))
+  let cover = 1
+  for (const o of clumps) {
+    if (o === own) continue
+    const d = p.distanceTo(o.centre) / o.radius
+    if (d < 1.4) cover *= 0.55 + 0.45 * unit((d - 0.7) / 0.7)
+    else if (o.centre.y > p.y + 0.1 && Math.hypot(o.centre.x - p.x, o.centre.z - p.z) < o.radius)
+      cover *= 0.85
+  }
+  const ball = (0.45 + 0.55 * under) * Math.max(0.5, cover)
+  return SHADE.clump + (1 - SHADE.clump) * ball
+}
+
 // One leafy clump at the end of each branch; long branches carry bigger ones.
 export function crownClumps(style: TreeStyle, limbs: { pieces: Piece[] }[], rand: Rand): Clump[] {
   const length = (b: { pieces: Piece[] }) =>
@@ -644,7 +663,12 @@ const onShell = (c: Clump, depth: number, rand: Rand) => {
 
 // A tree grown the way jx3d grows one: a trunk up the middle, branches spiralling off it, and
 // leaf cards hung from the outer pieces of each branch.
-export function tree(style: TreeStyle, detail: number, variant: number): BufferGeometry {
+export function tree(
+  style: TreeStyle,
+  detail: number,
+  variant: number,
+  shaded = true,
+): BufferGeometry {
   const rand = mulberry32(1000 + variant * 97 + detail)
   // Bark streaks draw from their own stream, so they never reshape the tree.
   const streak = mulberry32(3000 + variant * 97 + detail)
@@ -810,7 +834,7 @@ export function tree(style: TreeStyle, detail: number, variant: number): BufferG
     // Tops catch more light, and leaves deep in the crown sit in its shade.
     const sun = 0.8 + 0.35 * Math.min(1, Math.max(0, (p.y - low) / Math.max(0.01, high - low)))
     const depthShade = 0.45 + 0.55 * Math.min(1, p.distanceTo(centre) / reachOut) ** 1.5
-    const lit = sun * depthShade
+    const lit = sun * depthShade * (shaded ? clumpShade(p, node.clump, clumps) : 1)
     // Flowers open on the sunny outside of the crown, so they stay bright.
     const outer = p.distanceTo(centre) / reachOut
     const flower = rand() < bloom * (outer > 0.6 ? 1.6 : 0.3)
