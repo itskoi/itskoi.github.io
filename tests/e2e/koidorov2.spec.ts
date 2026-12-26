@@ -478,8 +478,11 @@ test.describe('the gallery', () => {
   }) => {
     await openAt(page, '1')
     const list = page.getByRole('list', { name: 'Brushes' })
-    for (const b of BRUSHES.filter((b) => b.kind !== 'tool'))
+    for (const b of BRUSHES.filter((b) => b.kind !== 'tool' && b.kind !== 'mix'))
       await expect(list.getByText(b.name, { exact: true })).toBeVisible()
+    // A mix has no model of its own, so the gallery leaves it out.
+    for (const b of BRUSHES.filter((b) => b.kind === 'mix'))
+      await expect(list.getByText(b.name, { exact: true })).toHaveCount(0)
     expect(BRUSHES.find((b) => b.id === 'da')?.at).toBe(52)
   })
 

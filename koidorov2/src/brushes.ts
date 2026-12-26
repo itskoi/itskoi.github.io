@@ -2,13 +2,14 @@ import type { Species } from '@/pomo/session'
 
 export const GROUNDS = ['soil', 'grass', 'path', 'water', 'gravel', 'stones'] as const
 export type Ground = (typeof GROUNDS)[number]
-export type BrushKind = 'ground' | 'plant' | 'tree' | 'decoration' | 'animal' | 'tool'
+export type BrushKind = 'ground' | 'plant' | 'mix' | 'tree' | 'decoration' | 'animal' | 'tool'
 
 type Base = { id: string; name: string; at: number; color: string }
 export type Brush = Base &
   (
     | { kind: 'ground'; ground: Ground }
     | { kind: 'plant' }
+    | { kind: 'mix'; low: string[]; mid: string[]; tall: string[] } // plant ids in three layers
     | { kind: 'tree'; species?: Species } // garden-only trees have no timer species
     | { kind: 'decoration' }
     | { kind: 'animal' }
@@ -82,6 +83,36 @@ export const BRUSHES: readonly Brush[] = [
   { id: 'poker', name: 'Red hot poker', kind: 'plant', at: 88, color: '#e0582a' },
   { id: 'verbena', name: 'Verbena', kind: 'plant', at: 90, color: '#8a4fc0' },
   { id: 'daisy', name: 'Daisy', kind: 'plant', at: 92, color: '#f2efe6' },
+  {
+    id: 'meadow',
+    name: 'Dry meadow',
+    kind: 'mix',
+    at: 94,
+    color: '#c9a45e',
+    low: ['fescue'],
+    mid: ['feather', 'yarrow', 'daisy'],
+    tall: ['cone', 'verbena'],
+  },
+  {
+    id: 'bank',
+    name: 'Grass bank',
+    kind: 'mix',
+    at: 96,
+    color: '#b9a27a',
+    low: ['fescue'],
+    mid: ['fountain', 'rudbeckia'],
+    tall: ['poker'],
+  },
+  {
+    id: 'cottage',
+    name: 'Cottage border',
+    kind: 'mix',
+    at: 98,
+    color: '#7f86d6',
+    low: ['geranium', 'heuchera'],
+    mid: ['lavender', 'salvia', 'sedum'],
+    tall: ['allium'],
+  },
 ]
 
 const BY_ID = new Map(BRUSHES.map((b) => [b.id, b]))
@@ -98,6 +129,7 @@ export const isBrushId = (id: unknown): id is string => typeof id === 'string' &
 export function strokeOptions(b: Brush, size: number, spacing: number) {
   switch (b.kind) {
     case 'plant':
+    case 'mix':
       return { size: 0.2 + size * 0.15, spacing: 0.15 + spacing * 0.06 }
     case 'tree':
       return { size: 1, spacing: 1.5 + spacing * 0.5 }

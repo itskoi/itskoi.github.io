@@ -67,6 +67,9 @@ describe('milestones', () => {
       'Red hot poker': 88,
       Verbena: 90,
       Daisy: 92,
+      'Dry meadow': 94,
+      'Grass bank': 96,
+      'Cottage border': 98,
     })
   })
 
@@ -91,10 +94,10 @@ describe('milestones', () => {
     for (const b of BRUSHES.filter((b) => b.at > 30)) expect(open).not.toContain(b.name)
   })
 
-  it('keeps going past Tre, one brush every two sessions up to Daisy at 92', () => {
+  it('keeps going past Tre, one brush every two sessions up to Cottage border at 98', () => {
     expect(nextUnlock(30)).toEqual({ left: 2, brushes: [brush('gravel')] })
     const after = BRUSHES.filter((b) => b.at > 30).map((b) => b.at)
-    expect(after).toEqual(Array.from({ length: 31 }, (_, i) => 32 + 2 * i))
+    expect(after).toEqual(Array.from({ length: 34 }, (_, i) => 32 + 2 * i))
   })
 
   it('unlocks the garden trees after Đa', () => {
@@ -108,6 +111,24 @@ describe('milestones', () => {
 
   it('unlocks the border plants after the garden trees', () => {
     expect(nextUnlock(74)).toEqual({ left: 2, brushes: [brush('geranium')] })
+  })
+
+  it('unlocks the mixes after the plants, Cottage border last', () => {
+    const open = unlockedAt(96)
+    for (const b of BRUSHES.filter((b) => b.kind === 'plant')) expect(open).toContain(b.name)
+    expect(open).toEqual(expect.arrayContaining(['Dry meadow', 'Grass bank']))
+    expect(open).not.toContain('Cottage border')
+    expect(nextUnlock(96)).toEqual({ left: 2, brushes: [brush('cottage')] })
+  })
+
+  it('unlocks every plant of a mix before the mix', () => {
+    const mixes = BRUSHES.flatMap((b) => (b.kind === 'mix' ? [b] : []))
+    expect(mixes.map((m) => m.name)).toEqual(['Dry meadow', 'Grass bank', 'Cottage border'])
+    for (const m of mixes)
+      for (const id of [...m.low, ...m.mid, ...m.tall]) {
+        expect(brush(id).kind).toBe('plant')
+        expect(brush(id).at).toBeLessThan(m.at)
+      }
   })
 })
 
@@ -124,8 +145,8 @@ describe('progress', () => {
   })
 
   it('has none once everything is unlocked', () => {
-    expect(nextUnlock(92)).toBeNull()
-    expect(unlockedAt(92)).toHaveLength(BRUSHES.length)
+    expect(nextUnlock(98)).toBeNull()
+    expect(unlockedAt(98)).toHaveLength(BRUSHES.length)
   })
 
   it('lists what a session crossed', () => {

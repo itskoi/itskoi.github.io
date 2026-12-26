@@ -29,7 +29,8 @@ import { FOOTPRINT, MODEL_IDS, model, tint, treeModel, variants } from './models
 
 const TREES = BRUSHES.flatMap((b) => (b.kind === 'tree' && b.species ? [b.species] : []))
 const GARDEN = BRUSHES.flatMap((b) => (b.kind === 'tree' && !b.species ? [b.id] : []))
-const PAINTED = BRUSHES.filter((b) => b.kind !== 'ground' && b.kind !== 'tool').map((b) => b.id)
+// A mix paints other plants' models and has none of its own.
+const PAINTED = BRUSHES.filter((b) => !['ground', 'tool', 'mix'].includes(b.kind)).map((b) => b.id)
 
 // Every atlas shape a geometry's triangles sample.
 function shapesUsedBy(g: BufferGeometry) {

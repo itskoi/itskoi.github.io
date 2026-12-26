@@ -4,7 +4,7 @@ import { FOOTPRINT } from '../models/models'
 import { galleryLayout } from './layout'
 
 const ORDER = ['ground', 'plant', 'tree', 'decoration', 'animal']
-const SHOWN = BRUSHES.filter((b) => b.kind !== 'tool')
+const SHOWN = BRUSHES.filter((b) => b.kind !== 'tool' && b.kind !== 'mix')
 const radius = (id: string) => (brush(id).kind === 'ground' ? 1 : FOOTPRINT[id].radius)
 
 describe('gallery layout', () => {
