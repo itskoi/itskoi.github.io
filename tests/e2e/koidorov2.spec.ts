@@ -350,7 +350,8 @@ for (const light of [100, 50, 150])
           const ctx = c.getContext('2d') as CanvasRenderingContext2D
           ctx.drawImage(img, 0, 0)
           const light = (p: { x: number; y: number }) => {
-            const d = ctx.getImageData(p.x - 3, p.y - 3, 7, 7).data
+            // A wide patch: the level-4 shadow is speckled, so a few pixels can land on a dark fleck.
+            const d = ctx.getImageData(p.x - 10, p.y - 10, 21, 21).data
             let sum = 0
             for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2]
             return sum
