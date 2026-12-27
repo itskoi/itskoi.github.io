@@ -39,6 +39,12 @@ async function drag(page: Page, dx = 160) {
   await page.mouse.up()
 }
 
+// Brushes sit under tabs: open the tab, then pick from its panel.
+async function pickBrush(page: Page, tab: string, name: string) {
+  await page.getByRole('tab', { name: new RegExp(`^${tab}`) }).click()
+  await page.getByRole('tabpanel').getByRole('button', { name, exact: true }).click()
+}
+
 // Share of pixels that differ noticeably between two screenshots of the same size.
 async function changedShare(page: Page, a: Buffer, b: Buffer) {
   return page.evaluate(
@@ -171,7 +177,7 @@ test.describe('the 3D garden', () => {
     await page.waitForTimeout(400)
     expect(await tanShare(page)).toBe(0)
     await page.getByRole('button', { name: 'Edit' }).click()
-    await page.getByRole('button', { name: 'Soil' }).click()
+    await pickBrush(page, 'Ground', 'Soil')
     await drag(page)
     await page.waitForTimeout(400)
     expect(await tanShare(page)).toBeGreaterThan(0.001)
@@ -184,9 +190,9 @@ test.describe('the 3D garden', () => {
 
   test('paints soil and a drift in Edit, kept after a reload', async ({ page }) => {
     await page.getByRole('button', { name: 'Edit' }).click()
-    await page.getByRole('button', { name: 'Soil', exact: true }).click()
+    await pickBrush(page, 'Ground', 'Soil')
     await drag(page)
-    await page.getByRole('button', { name: 'Feather grass' }).click()
+    await pickBrush(page, 'Plants', 'Feather grass')
     await drag(page)
     await page.reload()
     const g = await savedGarden(page)
@@ -197,7 +203,7 @@ test.describe('the 3D garden', () => {
   test('turns the camera with Move in Edit, then paints again with a brush', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.getByRole('button', { name: 'Edit' }).click()
-    await page.getByRole('button', { name: 'Move' }).click()
+    await pickBrush(page, 'Tools', 'Move')
     const canvas = page.locator('.garden-view canvas')
     // With the pointer off the canvas no cursor is drawn, so only a camera turn changes much of the picture.
     const still = async () => {
@@ -211,17 +217,17 @@ test.describe('the 3D garden', () => {
     await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
     expect(await changedShare(page, before, await still())).toBeGreaterThan(0.05)
 
-    await page.getByRole('button', { name: 'Soil', exact: true }).click()
+    await pickBrush(page, 'Ground', 'Soil')
     await drag(page)
     expect(untouched(await savedGarden(page))).toBe(false)
   })
 
   test('selects a tree and deletes it', async ({ page }) => {
     await page.getByRole('button', { name: 'Edit' }).click()
-    await page.getByRole('group', { name: 'Trees' }).getByRole('button', { name: 'Phượng' }).click()
+    await pickBrush(page, 'Trees', 'Phượng')
     await click(page)
     expect((await savedGarden(page))?.items).toHaveLength(1)
-    await page.getByRole('button', { name: 'Select', exact: true }).click()
+    await pickBrush(page, 'Tools', 'Select')
     await click(page)
     await page.getByRole('button', { name: 'Delete' }).click()
     expect((await savedGarden(page))?.items).toHaveLength(0)
@@ -257,13 +263,13 @@ test.describe('grass field', () => {
     await soilGarden(page, 3)
     expect(await blades(page)).toBe('0')
     await page.getByRole('button', { name: 'Edit' }).click()
-    await page.getByRole('button', { name: 'Grass', exact: true }).click()
+    await pickBrush(page, 'Ground', 'Grass')
     await drag(page)
     expect(Number(await blades(page))).toBeGreaterThan(0)
     await page.getByRole('slider', { name: 'Detail' }).fill('1')
     expect(await blades(page)).toBe('0')
     await page.getByRole('slider', { name: 'Detail' }).fill('3')
-    await page.getByRole('button', { name: 'Path', exact: true }).click()
+    await pickBrush(page, 'Ground', 'Path')
     await drag(page)
     expect(await blades(page)).toBe('0')
   })
@@ -277,7 +283,7 @@ test.describe('grass field', () => {
     const grassBefore = Number(await blades(page))
     expect(await stones()).toBe('0')
     await page.getByRole('button', { name: 'Edit' }).click()
-    await page.getByRole('button', { name: 'Stepping stones' }).click()
+    await pickBrush(page, 'Ground', 'Stepping stones')
     await drag(page)
     expect(Number(await stones())).toBeGreaterThan(0)
     expect(Number(await blades(page))).toBeLessThan(grassBefore)
@@ -291,7 +297,7 @@ test.describe('grass field', () => {
     await soilGarden(page, 1)
     await page.goto('/koidorov2/?unlock=all')
     await page.getByRole('button', { name: 'Edit' }).click()
-    await page.getByRole('button', { name: 'Dry meadow' }).click()
+    await pickBrush(page, 'Mixes', 'Dry meadow')
     await drag(page)
     await expect.poll(async () => (await savedGarden(page))?.items.length ?? 0).toBeGreaterThan(0)
     const kinds = new Set((await savedGarden(page))?.items.map(([id]) => id))
@@ -306,7 +312,7 @@ test.describe('grass field', () => {
     await soilGarden(page, 1)
     await page.goto('/koidorov2/?unlock=all')
     await page.getByRole('button', { name: 'Edit' }).click()
-    await page.getByRole('button', { name: 'Tropical bed' }).click()
+    await pickBrush(page, 'Mixes', 'Tropical bed')
     await drag(page)
     await expect.poll(async () => (await savedGarden(page))?.items.length ?? 0).toBeGreaterThan(0)
     const kinds = new Set((await savedGarden(page))?.items.map(([id]) => id))
@@ -326,9 +332,9 @@ test.describe('grass field', () => {
   test('paints grass and a drift at Detail 3, kept after a reload', async ({ page }) => {
     await soilGarden(page, 3)
     await page.getByRole('button', { name: 'Edit' }).click()
-    await page.getByRole('button', { name: 'Grass', exact: true }).click()
+    await pickBrush(page, 'Ground', 'Grass')
     await drag(page)
-    await page.getByRole('button', { name: 'Feather grass' }).click()
+    await pickBrush(page, 'Plants', 'Feather grass')
     await drag(page)
     await page.reload()
     const g = await savedGarden(page)
@@ -558,6 +564,52 @@ test.describe('grid on the paper', () => {
   })
 })
 
+test.describe('brush panel', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/favicon.svg')
+    await page.evaluate(() => localStorage.clear())
+    await page.goto('/koidorov2/?unlock=all')
+    await page.getByRole('button', { name: 'Edit' }).click()
+  })
+
+  test('shows each tree as an avatar of its own model', async ({ page }) => {
+    await page.getByRole('tab', { name: /^Trees/ }).click()
+    const src = async (name: string) => {
+      const img = page
+        .getByRole('tabpanel')
+        .getByRole('button', { name, exact: true })
+        .locator('img')
+      await expect(img).toHaveAttribute('src', /^data:image\/png/)
+      return (await img.getAttribute('src')) ?? ''
+    }
+    const [phuong, mai] = [await src('Phượng'), await src('Mai')]
+    expect(phuong).not.toBe(mai)
+    // Share of pixels that are not see-through, so a blank buffer cannot pass.
+    const inked = await page.evaluate(async (url) => {
+      const img = new Image()
+      img.src = url
+      await img.decode()
+      const c = document.createElement('canvas')
+      c.width = img.width
+      c.height = img.height
+      const ctx = c.getContext('2d') as CanvasRenderingContext2D
+      ctx.drawImage(img, 0, 0)
+      const d = ctx.getImageData(0, 0, c.width, c.height).data
+      let n = 0
+      for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++
+      return n / (d.length / 4)
+    }, phuong)
+    expect(inked).toBeGreaterThan(0.05)
+  })
+
+  test('stays short with every plant unlocked at 1280×800', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.getByRole('tab', { name: /^Plants/ }).click()
+    const box = await page.locator('.brushbar').boundingBox()
+    expect(box?.height).toBeLessThanOrEqual(460)
+  })
+})
+
 test.describe('paper page style', () => {
   const INK = 'rgb(37, 35, 30)'
   const PAPER_RGB = 'rgb(245, 241, 231)'
@@ -608,9 +660,9 @@ test.describe('paper page style', () => {
 
   test('draws Delete in clay', async ({ page }) => {
     await page.getByRole('button', { name: 'Edit' }).click()
-    await page.getByRole('group', { name: 'Trees' }).getByRole('button', { name: 'Phượng' }).click()
+    await pickBrush(page, 'Trees', 'Phượng')
     await click(page)
-    await page.getByRole('button', { name: 'Select', exact: true }).click()
+    await pickBrush(page, 'Tools', 'Select')
     await click(page)
     const del = page.getByRole('button', { name: 'Delete' })
     expect(await del.evaluate((e) => getComputedStyle(e).color)).toBe(CLAY)
@@ -623,6 +675,19 @@ test.describe('paper page style', () => {
     expect(await view.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(INK)
     expect(await view.evaluate((e) => getComputedStyle(e).color)).toBe(PAPER_RGB)
     expect(await edit.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe(INK)
+  })
+
+  test('draws the open tab as an ink pill and the picked brush as an ink ring', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'Edit' }).click()
+    await pickBrush(page, 'Trees', 'Phượng')
+    const tab = page.getByRole('tab', { name: 'Trees' })
+    expect(await tab.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(INK)
+    expect(await tab.evaluate((e) => getComputedStyle(e).color)).toBe(PAPER_RGB)
+    const phuong = page.getByRole('tabpanel').getByRole('button', { name: 'Phượng' })
+    expect(await phuong.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe(INK)
+    expect(await phuong.evaluate((e) => getComputedStyle(e).boxShadow)).toContain(INK)
   })
 
   test('uses a dark panel with readable text in the dark theme', async ({ page }) => {

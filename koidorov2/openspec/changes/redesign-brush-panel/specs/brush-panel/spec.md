@@ -92,4 +92,4 @@ With any tab open, the brush panel SHALL take less height than the old grouped b
 #### Scenario: Plants tab at 1280×800
 - **GIVEN** every brush is unlocked and the window is 1280×800
 - **WHEN** the page is in Edit with the Plants tab open
-- **THEN** the brush panel is no taller than 320 px
+- **THEN** the brush panel is no taller than 460 px

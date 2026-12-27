@@ -1,29 +1,9 @@
 import { useEffect, useRef } from 'react'
-import {
-  Color,
-  DirectionalLight,
-  DoubleSide,
-  FrontSide,
-  HemisphereLight,
-  Mesh,
-  MeshLambertMaterial,
-  NeutralToneMapping,
-  NoToneMapping,
-  PerspectiveCamera,
-  Scene,
-  WebGLRenderer,
-} from 'three'
+import { Color, Mesh, PerspectiveCamera, Scene, WebGLRenderer } from 'three'
 import type { Species } from '@/pomo/session'
-import { leafTexture } from './models/leaves'
 import { treeModel } from './models/models'
-import {
-  backdrop,
-  GROUND_LIGHT,
-  HEMI_INTENSITY,
-  SKY_LIGHT,
-  SUN_INTENSITY,
-  SUN_LIGHT,
-} from './palette'
+import { backdrop } from './palette'
+import { studio } from './studio'
 
 const SPIN = 0.25 // radians a second
 
@@ -46,22 +26,11 @@ export function GrowingTree({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
     renderer.setSize(el.clientWidth, el.clientHeight, false)
     const scene = new Scene()
-    renderer.toneMapping = detail > 1 ? NeutralToneMapping : NoToneMapping // as the garden does
-    scene.add(new HemisphereLight(SKY_LIGHT, GROUND_LIGHT, (HEMI_INTENSITY * light) / 100))
-    const sun = new DirectionalLight(SUN_LIGHT, (SUN_INTENSITY * light) / 100)
-    sun.position.set(3, 6, 2)
-    scene.add(sun)
+    const look = studio(renderer, scene, detail, light)
     const geometry = treeModel(species, stage, detail)
     geometry.computeBoundingBox()
     const top = Math.max(0.6, geometry.boundingBox?.max.y ?? 1)
-    const leaves = detail > 1 ? leafTexture() : null
-    const material = new MeshLambertMaterial({
-      vertexColors: true,
-      map: leaves,
-      alphaTest: leaves ? 0.35 : 0,
-      side: leaves ? DoubleSide : FrontSide,
-    })
-    const tree = new Mesh(geometry, material)
+    const tree = new Mesh(geometry, look.material)
     scene.add(tree)
     const camera = new PerspectiveCamera(35, el.clientWidth / el.clientHeight || 1, 0.05, 50)
     camera.position.set(top * 1.6, top * 0.9, top * 1.6)
@@ -86,8 +55,7 @@ export function GrowingTree({
       cancelAnimationFrame(frame)
       darkQuery.removeEventListener('change', showBackdrop)
       geometry.dispose()
-      material.dispose()
-      leaves?.dispose()
+      look.dispose()
       renderer.dispose()
     }
   }, [species, stage, detail, light])

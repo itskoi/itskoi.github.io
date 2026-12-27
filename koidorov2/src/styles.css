@@ -195,51 +195,94 @@ button[aria-pressed="true"] {
   flex-direction: column;
   gap: 12px;
 }
-.brush-groups {
+.brush-top {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px 20px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
 }
-.brush-group {
+.brush-tabs {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 4px;
 }
-.brush-group-name {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
+.brush-tab {
+  position: relative;
+  padding: 6px 14px;
+  border-color: transparent;
+  font-weight: 600;
+}
+/* The open tab is an ink pill, like the pressed mode. */
+.brush-tab[aria-selected="true"] {
+  background: var(--fg);
+  border-color: var(--fg);
+  color: var(--bg);
+}
+.brush-tab-new {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
 }
 .brush-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
 }
 .brush {
   position: relative;
-  width: 68px;
-  min-height: 64px;
-  padding: 6px 2px;
+  width: 74px;
+  padding: 6px 2px 8px;
+  border-color: transparent;
   border-radius: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
   font-size: 12px;
+  font-weight: 400;
   line-height: 1.15;
   text-align: center;
 }
+/* The picked brush is an ink ring, so its avatar stays in view. */
 .brush[aria-pressed="true"] {
-  border-radius: 12px;
+  background: none;
+  border-color: transparent;
+  color: var(--fg);
+  box-shadow: inset 0 0 0 2px var(--fg);
 }
 .brush:disabled {
   color: var(--muted);
   cursor: not-allowed;
 }
-.brush:disabled .brush-swatch {
+.brush-picture {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+}
+.brush:disabled .brush-picture {
   opacity: 0.3;
+  filter: grayscale(0.7);
+}
+.brush-avatar {
+  width: 52px;
+  height: 52px;
+}
+.brush-icon {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .brush-swatch {
   width: 24px;
@@ -249,12 +292,14 @@ button[aria-pressed="true"] {
   flex: none;
 }
 .brush-swatch[data-kind="ground"] {
-  border-radius: 6px;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
 }
 .brush-new {
   position: absolute;
-  top: -6px;
-  right: -4px;
+  top: -4px;
+  right: -2px;
   padding: 0 6px;
   border-radius: 999px;
   background: var(--accent);
@@ -266,9 +311,7 @@ button[aria-pressed="true"] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 20px;
-  padding-top: 10px;
-  border-top: 1px solid var(--rule);
+  gap: 8px 14px;
 }
 .brush-controls label {
   display: flex;

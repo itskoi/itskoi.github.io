@@ -68,6 +68,14 @@ function withSessions(n: number, lastSpecies: State['lastSpecies'] = 'phuong') {
 const setup = () => ({ user: userEvent.setup(), ...render(<App />) })
 const picker = () => screen.getByRole('group', { name: /Choose your tree/ })
 const saved = () => loadGarden().saved
+type User = ReturnType<typeof userEvent.setup>
+// Brushes sit under tabs: open the tab, then pick from its panel.
+const openTab = (user: User, tab: string) =>
+  user.click(screen.getByRole('tab', { name: new RegExp(`^${tab}`) }))
+async function pickBrush(user: User, tab: string, name: string) {
+  await openTab(user, tab)
+  await user.click(within(screen.getByRole('tabpanel')).getByRole('button', { name }))
+}
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -163,6 +171,7 @@ describe('progress', () => {
     const { user } = setup()
     expect(screen.getByText('23')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Edit' }))
+    await openTab(user, 'Plants')
     expect(screen.getByRole('button', { name: 'Coneflower' })).toBeEnabled()
   })
 
@@ -177,7 +186,7 @@ describe('edit and view', () => {
   it('opens in View with no brush bar', () => {
     setup()
     expect(screen.getByRole('button', { name: 'View' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.queryByRole('group', { name: 'Ground' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tablist', { name: 'Brushes' })).not.toBeInTheDocument()
     expect(screen.getByTestId('garden')).toHaveAttribute('data-mode', 'view')
   })
 
@@ -188,22 +197,22 @@ describe('edit and view', () => {
     expect(saved().garden.ground.some((c) => c !== BARE)).toBe(false)
 
     await user.click(screen.getByRole('button', { name: 'Edit' }))
-    expect(screen.getByRole('group', { name: 'Ground' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Soil' }))
+    expect(screen.getByRole('tablist', { name: 'Brushes' })).toBeInTheDocument()
+    await pickBrush(user, 'Ground', 'Soil')
     await user.click(screen.getByRole('button', { name: 'fake stroke' }))
     expect(saved().garden.ground.some((c) => c === 0)).toBe(true)
 
     await user.click(screen.getByRole('button', { name: 'View' }))
-    expect(screen.queryByRole('group', { name: 'Ground' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('tablist', { name: 'Brushes' })).not.toBeInTheDocument()
   })
 
   it('says a drag turns the camera while Move is picked', async () => {
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: 'Edit' }))
     expect(screen.getByText(/^Drag to paint/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Move' }))
+    await pickBrush(user, 'Tools', 'Move')
     expect(screen.getByText(/^Drag to turn/)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Grass' }))
+    await pickBrush(user, 'Ground', 'Grass')
     expect(screen.getByText(/^Drag to paint/)).toBeInTheDocument()
   })
 
@@ -211,7 +220,7 @@ describe('edit and view', () => {
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: 'Start Work' }))
     await user.click(screen.getByRole('button', { name: 'Edit' }))
-    await user.click(screen.getByRole('button', { name: 'Feather grass' }))
+    await pickBrush(user, 'Plants', 'Feather grass')
     await user.click(screen.getByRole('button', { name: 'fake stroke' }))
     expect(saved().garden.items.length).toBeGreaterThan(0)
     expect(screen.getByRole('timer')).toBeInTheDocument()
@@ -220,7 +229,7 @@ describe('edit and view', () => {
   it('undoes and redoes a stroke', async () => {
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: 'Edit' }))
-    await user.click(screen.getByRole('button', { name: 'Feather grass' }))
+    await pickBrush(user, 'Plants', 'Feather grass')
     await user.click(screen.getByRole('button', { name: 'fake stroke' }))
     const n = saved().garden.items.length
     await user.click(screen.getByRole('button', { name: 'Undo' }))
@@ -243,7 +252,7 @@ describe('edit and view', () => {
     saveGarden({ garden: { ...garden, items }, best: 0, fresh: [] })
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: 'Edit' }))
-    await user.click(screen.getByRole('button', { name: 'Feather grass' }))
+    await pickBrush(user, 'Plants', 'Feather grass')
     await user.click(screen.getByRole('button', { name: 'fake stroke' }))
     expect(screen.getByRole('status')).toHaveTextContent(/garden is full/)
   })
@@ -296,7 +305,8 @@ describe('dev unlock-all', () => {
     window.history.replaceState(null, '', '/?unlock=all')
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: 'Edit' }))
-    const trees = screen.getByRole('group', { name: 'Trees' })
+    await openTab(user, 'Trees')
+    const trees = screen.getByRole('tabpanel')
     expect(within(trees).getByRole('button', { name: 'Đa' })).toBeEnabled()
     expect(within(picker()).getByRole('button', { name: 'Đa' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -309,6 +319,7 @@ describe('dev unlock-all', () => {
   it('opens only the starters without the parameter', async () => {
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: 'Edit' }))
+    await openTab(user, 'Trees')
     expect(screen.getByRole('button', { name: 'Đa, unlocks at 52 sessions' })).toBeDisabled()
   })
 })
@@ -357,14 +368,12 @@ describe('select', () => {
   it('picks a tree, turns it and deletes it', async () => {
     const { user } = setup()
     await user.click(screen.getByRole('button', { name: 'Edit' }))
-    await user.click(
-      within(screen.getByRole('group', { name: 'Trees' })).getByRole('button', { name: 'Phượng' }),
-    )
+    await pickBrush(user, 'Trees', 'Phượng')
     strokePoints = [{ x: 1, z: 1 }]
     await user.click(screen.getByRole('button', { name: 'fake stroke' }))
     expect(saved().garden.items).toHaveLength(1)
 
-    await user.click(screen.getByRole('button', { name: 'Select' }))
+    await pickBrush(user, 'Tools', 'Select')
     strokePoints = [{ x: 1.2, z: 1.1 }]
     await user.click(screen.getByRole('button', { name: 'fake stroke' }))
     await user.click(screen.getByRole('button', { name: 'Turn' }))

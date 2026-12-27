@@ -52,7 +52,7 @@ Delete `gallery/index.html`, `src/gallery/`, the `.gallery*` and `.garden-labels
 
 ## Risks / Trade-offs
 
-- [Some models take tens of milliseconds to build at level 3] → Drawing one per frame keeps each pause short. Task 3.4 measures the Trees tab on the M4. If any single model blocks for more than 100 ms, draw that kind at level 2 instead.
+- [Some models take tens of milliseconds to build at level 3] → Drawing one per frame keeps each pause short. Task 3.4 measures the Trees tab on the M4. If any single model blocks for more than 100 ms, draw that kind at level 2 instead. Measured 2026-12-27 on the M4 (Chromium, three runs, `?unlock=all`): all 19 tree avatars show 381 to 388 ms after the Trees tab opens, and no task runs longer than 50 ms, so every level stays at 3.
 - [`toDataURL` can return a blank image if the drawing buffer was cleared] → Read it straight after `render()` in the same task, and check in e2e that an avatar has non-transparent pixels.
 - [A thin plant may read poorly at 56 px] → Framing fills the frame. The mockup step lets the user reject the look before any code is written.
 - [Old links to `/koidorov2/gallery/` now show not-found] → Accepted: the gallery was a dev and review page, not a user feature.
@@ -61,3 +61,9 @@ Delete `gallery/index.html`, `src/gallery/`, the `.gallery*` and `.garden-labels
 ## Migration Plan
 
 Static site, one deploy. To roll back, revert the commits. No saved data changes, so a rollback leaves gardens and unlocks intact.
+
+## Changes
+
+- 2026-12-27: The "Shorter panel" limit went from 320 px to 460 px. 320 px was a guess written before the mockup. The approved mockup has the Plants tab in three rows of 30 plants, with Size, Spacing, Undo and Redo wrapping under the tabs. Built that way, it measures 444 px at 1280×800.
+- 2026-12-27: Avatars are framed by a sample of each model's vertices, not its bounding sphere or box corners. With either of those, round crowns filled only about half the frame. The camera centres on the vertices' projected extent and backs off until they span 92% of the frame.
+- 2026-12-27: The shared studio helper uses the garden's cut-out leaf material and sun position, so the growing tree now lights its crown as the garden does (garden-look: Growing tree matches).

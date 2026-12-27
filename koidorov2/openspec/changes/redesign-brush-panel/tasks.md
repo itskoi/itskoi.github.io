@@ -12,23 +12,23 @@
 
 ## 3. Avatars
 
-- [ ] 3.1 Move GrowingTree's lights and material into one shared helper that `GrowingTree.tsx` calls. Verify that the existing "stands the growing tree on paper during Work" and dark-backdrop e2e tests still pass
-- [ ] 3.2 Write `avatarQueue(draw)` in `src/avatars.ts`: one draw per animation frame, a cache by id, removal on cancel, and `null` forever once draw fails to start. Test it in `avatars.test.ts` with a fake draw: "Opening Trees twice" draws no id twice, a cancelled id is never drawn, and a draw that throws gives `null` and is not retried (brush-panel: Avatars do not slow the page, Avatar fallback)
-- [ ] 3.3 Write the real WebGL draw: one shared alpha renderer at 128×128, models built at `DEFAULT_DETAIL`, bounding-sphere framing from the garden camera's direction, and a mix drawn as its `low[0]`, `mid[0]` and `tall[0]` together. Export `useAvatar(id)`. Verify with a unit test that the framing helper fits a 0.3 m and a 12 m box to the same share of the frame
-- [ ] 3.4 Measure on the M4 how long opening the Trees tab takes until all 19 avatars show, and the longest single draw. Record both in this design's Risks section. If any draw takes more than 100 ms, draw that kind at level 2 and measure again
+- [x] 3.1 Move GrowingTree's lights and material into one shared helper that `GrowingTree.tsx` calls. Verify that the existing "stands the growing tree on paper during Work" and dark-backdrop e2e tests still pass
+- [x] 3.2 Write `avatarQueue(draw)` in `src/avatars.ts`: one draw per animation frame, a cache by id, removal on cancel, and `null` forever once draw fails to start. Test it in `avatars.test.ts` with a fake draw: "Opening Trees twice" draws no id twice, a cancelled id is never drawn, and a draw that throws gives `null` and is not retried (brush-panel: Avatars do not slow the page, Avatar fallback)
+- [x] 3.3 Write the real WebGL draw: one shared alpha renderer at 128×128, models built at `DEFAULT_DETAIL`, bounding-sphere framing from the garden camera's direction, and a mix drawn as its `low[0]`, `mid[0]` and `tall[0]` together. Export `useAvatar(id)`. Verify with a unit test that the framing helper fits a 0.3 m and a 12 m box to the same share of the frame
+- [x] 3.4 Measure on the M4 how long opening the Trees tab takes until all 19 avatars show, and the longest single draw. Record both in this design's Risks section. If any draw takes more than 100 ms, draw that kind at level 2 and measure again
 
 ## 4. Tabbed panel
 
-- [ ] 4.1 Turn `BrushBar` into tabs: a tablist in `GROUPS` order, one tabpanel, opening on `brush(picked).kind`, arrow, Home and End keys, and a New dot on any tab that holds a fresh brush. Rewrite `BrushBar.test.tsx` from groups to tabs. Verify there: "Switching tabs", "Screen reader", "Keyboard", "Picked tree", "New on a closed tab", "Locked bench", the existing Trees-order and Move tests run through the Trees and Tools tabs, and garden-painting "Mixes group"
-- [ ] 4.2 Show avatars on model and mix brushes, colour tiles on grounds, and line icons on tools, with the colour dot while an avatar is drawing or when there is no WebGL. Verify in `BrushBar.test.tsx` with `useAvatar` mocked: "Tools tab" (three distinct icons and no dot), "No 3D" (dots that can still be picked), and a model brush that shows an `img` once its avatar resolves
-- [ ] 4.3 Style the panel: the open tab as an ink pill, the picked brush as an ink ring, a faded avatar when locked, and a layout that fits in 320 px. Update the "paper page style" e2e tests to look for the ring and the tab pill (page-look: Open tab and picked brush)
-- [ ] 4.4 Add a `pickBrush(page, tab, name)` helper to `tests/e2e/koidorov2.spec.ts` and send every brush click through it. Add e2e tests: on the Trees tab, Phượng's and Mai's avatars are different images, each with non-transparent pixels ("Trees look different"); with `?unlock=all` at 1280×800, the Plants tab panel is no taller than 320 px ("Shorter panel"). Verify that the whole koidorov2 e2e suite passes
+- [x] 4.1 Turn `BrushBar` into tabs: a tablist in `GROUPS` order, one tabpanel, opening on `brush(picked).kind`, arrow, Home and End keys, and a New dot on any tab that holds a fresh brush. Rewrite `BrushBar.test.tsx` from groups to tabs. Verify there: "Switching tabs", "Screen reader", "Keyboard", "Picked tree", "New on a closed tab", "Locked bench", the existing Trees-order and Move tests run through the Trees and Tools tabs, and garden-painting "Mixes group"
+- [x] 4.2 Show avatars on model and mix brushes, colour tiles on grounds, and line icons on tools, with the colour dot while an avatar is drawing or when there is no WebGL. Verify in `BrushBar.test.tsx` with `useAvatar` mocked: "Tools tab" (three distinct icons and no dot), "No 3D" (dots that can still be picked), and a model brush that shows an `img` once its avatar resolves
+- [x] 4.3 Style the panel: the open tab as an ink pill, the picked brush as an ink ring, a faded avatar when locked, and a layout that fits in 460 px. Update the "paper page style" e2e tests to look for the ring and the tab pill (page-look: Open tab and picked brush)
+- [x] 4.4 Add a `pickBrush(page, tab, name)` helper to `tests/e2e/koidorov2.spec.ts` and send every brush click through it. Add e2e tests: on the Trees tab, Phượng's and Mai's avatars are different images, each with non-transparent pixels ("Trees look different"); with `?unlock=all` at 1280×800, the Plants tab panel is no taller than 460 px ("Shorter panel"). Verify that the whole koidorov2 e2e suite passes
 
 ## 5. Checks and approval
 
-- [ ] 5.1 Run `bun run check`, `bun run test`, `bun run lint` and the koidorov2 e2e suite. All must pass, except for known failures unrelated to this change, which are named in the commit. Verify that `openspec validate redesign-brush-panel --strict` passes
+- [x] 5.1 Run `bun run check`, `bun run test`, `bun run lint` and the koidorov2 e2e suite. All must pass, except for known failures unrelated to this change, which are named in the commit. Verify that `openspec validate redesign-brush-panel --strict` passes
 - [ ] 5.2 Take screenshots of each tab in light and dark with `?unlock=all`, and of a locked state at count 23. Verify by **the user's approval**
-- [ ] 5.3 Delete the throwaway avatar spike from 1.1. Verify that no spike files remain (`git status`)
+- [x] 5.3 Delete the throwaway avatar spike from 1.1. Verify that no spike files remain (`git status`)
 
 ## Workflow follow-up
 
