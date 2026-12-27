@@ -1,6 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
 import { PerspectiveCamera, Vector3 } from 'three'
-import { BRUSHES } from '../../koidorov2/src/brushes'
 import { DEMO_PLANTS, DEMO_TREES, demoGarden, seedDemo } from './koidorov2-demo'
 
 // Each page renders WebGL in software here, so several at once starve the browser and time out.
@@ -513,14 +512,14 @@ test.describe('the Light slider', () => {
   })
 })
 
-test.describe('the gallery', () => {
+test.describe('grid on the paper', () => {
   const openAt = async (page: Page, detail: string) => {
     await page.goto('/favicon.svg')
     await page.evaluate((d) => {
       localStorage.clear()
       localStorage.setItem('koidorov2.detail', d)
     }, detail)
-    await page.goto('/koidorov2/gallery/')
+    await page.goto('/koidorov2/')
     await expect(page.locator('.garden-view canvas')).toBeVisible()
   }
 
@@ -556,142 +555,6 @@ test.describe('the gallery', () => {
     expect(near).toBeGreaterThanOrEqual(0.85)
     expect(near).toBeLessThanOrEqual(0.98)
     expect(far).toBeGreaterThan(near)
-  })
-
-  test('shows every brush on a fresh device, even ones unlocked at 52 sessions', async ({
-    page,
-  }) => {
-    await openAt(page, '1')
-    const list = page.getByRole('list', { name: 'Brushes' })
-    for (const b of BRUSHES.filter((b) => b.kind !== 'tool' && b.kind !== 'mix'))
-      await expect(list.getByText(b.name, { exact: true })).toBeVisible()
-    // A mix has no model of its own, so the gallery leaves it out.
-    for (const b of BRUSHES.filter((b) => b.kind === 'mix'))
-      await expect(list.getByText(b.name, { exact: true })).toHaveCount(0)
-    expect(BRUSHES.find((b) => b.id === 'da')?.at).toBe(52)
-  })
-
-  test("shows this change's brushes, with 3D stepping stones from level 2", async ({ page }) => {
-    await openAt(page, '3')
-    const list = page.getByRole('list', { name: 'Brushes' })
-    for (const name of [
-      'Thông',
-      'Bằng lăng',
-      'Dừa',
-      'Đa',
-      'Fern',
-      'Lavender',
-      'Hydrangea',
-      'Boulder',
-      'Cairn',
-      'Gravel',
-      'Stepping stones',
-    ])
-      await expect(list.getByText(name, { exact: true })).toBeVisible()
-    const stones = () => page.locator('.garden-view canvas').getAttribute('data-stones')
-    expect(Number(await stones())).toBeGreaterThan(0)
-    await page.getByRole('slider', { name: 'Detail' }).fill('1')
-    expect(await stones()).toBe('0')
-  })
-
-  test('labels all eleven garden trees', async ({ page }) => {
-    await openAt(page, '3')
-    const list = page.getByRole('list', { name: 'Brushes' })
-    const garden = BRUSHES.filter((b) => b.kind === 'tree' && !b.species)
-    expect(garden).toHaveLength(11)
-    for (const b of garden) await expect(list.getByText(b.name, { exact: true })).toBeVisible()
-  })
-
-  test('shares the Light preference with the garden', async ({ page }) => {
-    await openAt(page, '1')
-    await page.evaluate(() => localStorage.setItem('koidorov2.light', '120'))
-    await page.reload()
-    const slider = page.getByRole('slider', { name: 'Light' })
-    await expect(slider).toHaveValue('120')
-    await slider.fill('80')
-    await page.goto('/koidorov2/')
-    await expect(page.getByRole('slider', { name: 'Light' })).toHaveValue('80')
-  })
-
-  test('/koidorov2/gallery without a slash redirects', async ({ page }) => {
-    await page.goto('/koidorov2/gallery')
-    await expect(page).toHaveURL(/\/koidorov2\/gallery\/$/)
-  })
-
-  test('a left-drag turns the camera, and the Phượng label follows inside the canvas', async ({
-    page,
-  }) => {
-    await openAt(page, '1')
-    const canvas = await page.locator('.garden-view canvas').boundingBox()
-    if (!canvas) throw new Error('no canvas')
-    const tag = page.locator('.garden-labels li', { hasText: 'Phượng' })
-    await page.waitForTimeout(500)
-    const before = await tag.boundingBox()
-    const [cx, cy] = [canvas.x + canvas.width / 2, canvas.y + canvas.height / 2]
-    await page.mouse.move(cx, cy)
-    await page.mouse.down()
-    await page.mouse.move(cx + 160, cy, { steps: 12 })
-    await page.mouse.up()
-    await page.waitForTimeout(1000)
-    const after = await tag.boundingBox()
-    if (!before || !after) throw new Error('no label')
-    expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeGreaterThan(5)
-    expect(after.x).toBeGreaterThanOrEqual(canvas.x)
-    expect(after.y).toBeGreaterThanOrEqual(canvas.y)
-    expect(after.x + after.width).toBeLessThanOrEqual(canvas.x + canvas.width)
-    expect(after.y + after.height).toBeLessThanOrEqual(canvas.y + canvas.height)
-  })
-
-  test('shares the Detail preference with the garden', async ({ page }) => {
-    await openAt(page, '2')
-    const slider = page.getByRole('slider', { name: 'Detail' })
-    await expect(slider).toHaveValue('2')
-    await slider.fill('5')
-    await page.goto('/koidorov2/')
-    await expect(page.getByRole('slider', { name: 'Detail' })).toHaveValue('5')
-  })
-
-  test('leaves the saved garden and timer state byte-for-byte alone', async ({ page }) => {
-    await seedDemo(page)
-    await page.evaluate(() => {
-      localStorage.setItem('koidorov2.detail', '1')
-      localStorage.setItem('koidoro.state', localStorage.getItem('koidoro.state') ?? '{"v":1}')
-    })
-    const snapshot = () =>
-      page.evaluate(() =>
-        Object.fromEntries(
-          Object.keys(localStorage)
-            .filter((k) => k !== 'koidorov2.detail')
-            .map((k) => [k, localStorage.getItem(k)]),
-        ),
-      )
-    const saved = await snapshot()
-    expect(saved['koidorov2.garden']).toBeTruthy()
-    expect(saved['koidoro.state']).toBeTruthy()
-    await page.goto('/koidorov2/gallery/')
-    const canvas = await page.locator('.garden-view canvas').boundingBox()
-    if (!canvas) throw new Error('no canvas')
-    await page.mouse.move(canvas.x + 200, canvas.y + 200)
-    await page.mouse.down()
-    await page.mouse.move(canvas.x + 320, canvas.y + 260, { steps: 8 })
-    await page.mouse.up()
-    await page.getByRole('slider', { name: 'Detail' }).fill('2')
-    await page.waitForTimeout(500)
-    expect(await snapshot()).toEqual(saved)
-  })
-
-  test('opens from the link on the v2 page', async ({ page }) => {
-    await page.goto('/koidorov2/')
-    await page.getByRole('link', { name: 'Gallery' }).click()
-    await expect(page).toHaveURL(/\/koidorov2\/gallery\/$/)
-    await expect(page.getByRole('list', { name: 'Brushes' })).toBeAttached()
-  })
-
-  test('links back to the garden', async ({ page }) => {
-    await openAt(page, '1')
-    await page.getByRole('link', { name: /Garden/ }).click()
-    await expect(page).toHaveURL(/\/koidorov2\/$/)
-    await expect(page.getByRole('heading', { name: 'Koidoro' })).toBeVisible()
   })
 })
 
@@ -839,7 +702,7 @@ test.describe('dark garden backdrop', () => {
       localStorage.clear()
       localStorage.setItem('koidorov2.detail', '3')
     })
-    await page.goto('/koidorov2/gallery/')
+    await page.goto('/koidorov2/')
     await expect(page.locator('.garden-view canvas')).toBeVisible()
     const canvas = page.locator('.garden-view canvas')
     const box = await canvas.boundingBox()

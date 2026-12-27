@@ -1,6 +1,6 @@
 import { LIGHT_MAX, LIGHT_MIN, saveLight } from './light'
 
-// The Light preference, shared by the garden, the gallery and the growing tree through saveLight.
+// The Light preference, shared by the garden and the growing tree through saveLight.
 export function LightSlider({
   light,
   onChange,

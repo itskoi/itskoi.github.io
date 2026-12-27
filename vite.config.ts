@@ -2,7 +2,7 @@ import { fileURLToPath, URL } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { type Connect, defineConfig } from 'vite'
 
-const APPS = ['pomo', 'koidorov2', 'koidorov2/gallery']
+const APPS = ['pomo', 'koidorov2']
 
 // Vite's SPA fallback serves the portfolio for `/pomo`; GitHub Pages redirects it, so match that.
 const appRedirect: Connect.NextHandleFunction = (req, res, next) => {

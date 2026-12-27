@@ -1,6 +1,5 @@
 import { saveDetail } from './detail'
 
-// The Detail preference, shared by the garden and the gallery through saveDetail.
 export function DetailSlider({
   detail,
   onChange,
