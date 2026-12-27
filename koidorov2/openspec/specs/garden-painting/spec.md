@@ -116,7 +116,7 @@ The garden SHALL be saved on the device after every change and restored on the n
 - **THEN** it is backed up, the user is told, and a blank garden is shown
 
 ### Requirement: Mix brushes
-The brush bar SHALL offer mix brushes in a Mixes group after Plants. Each mix SHALL name its plants in three layers: low, mid and tall. The mixes SHALL include:
+The brush panel SHALL offer mix brushes in a Mixes tab after Plants. Each mix SHALL name its plants in three layers: low, mid and tall. The mixes SHALL include:
 
 | Mix | Low | Mid | Tall |
 |---|---|---|---|
@@ -126,15 +126,15 @@ The brush bar SHALL offer mix brushes in a Mixes group after Plants. Each mix SH
 
 #### Scenario: Mixes group
 - **WHEN** every brush is unlocked
-- **THEN** the brush bar shows a Mixes group after Plants holding Dry meadow, Grass bank, Cottage border and Tropical bed, in that order
+- **THEN** the brush panel shows a Mixes tab after Plants that holds Dry meadow, Grass bank, Cottage border and Tropical bed, in that order
 
 #### Scenario: Only its own plants
 - **WHEN** the user paints a long Dry meadow stroke
 - **THEN** it leaves only blue fescue, feather grass, yarrow, daisy, coneflower and verbena
 
 #### Scenario: Not in the gallery
-- **WHEN** the gallery is open
-- **THEN** it shows no mix, because a mix adds no model of its own
+- **WHEN** the Mixes tab is open
+- **THEN** each mix's avatar is drawn from its plants' models, because a mix adds no model of its own; the gallery it was once left out of no longer exists
 
 ### Requirement: Mix strokes paint in layers
 A mix stroke SHALL scatter plants within the brush size along the stroke, at no more than the density spacing sets for plants. Low plants SHALL be spread evenly and SHALL be the most numerous. Mid plants SHALL come in small drifts of one kind. Tall plants SHALL be the fewest, each standing alone. Plants SHALL keep their room: no plant stands closer to another than 0.6 times the wider one's footprint radius, and tall, then mid, then low plants claim room first.

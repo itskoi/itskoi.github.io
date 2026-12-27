@@ -31,11 +31,11 @@ The garden SHALL be lit by a white ambient light and a white sun, at every Detai
 - **THEN** the sun and the sky light are white, and the light bounced from below is paper-coloured
 
 ### Requirement: Swatches match the garden
-Each brush swatch in the brush bar SHALL show its brush colour through the same palette the garden uses.
+Each ground tile in the brush panel SHALL show its ground colour through the same palette the garden uses. Model brushes show avatars drawn by the garden's own renderer, as set in the brush panel spec.
 
 #### Scenario: Soil swatch
-- **WHEN** the brush bar is shown
-- **THEN** the Soil swatch has the palette's soil colour, which for a colour inside the band is the authored one
+- **WHEN** the brush panel's Ground tab is open
+- **THEN** the Soil tile has the palette's soil colour, which for a colour inside the band is the authored one
 
 ### Requirement: Growing tree matches
 The growing tree beside the timer SHALL use the same palette, light and Light setting as the garden.

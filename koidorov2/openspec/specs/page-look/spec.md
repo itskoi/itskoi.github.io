@@ -6,7 +6,7 @@ The v2 page's fonts, colours and control styles around the garden, in light and 
 ## Requirements
 
 ### Requirement: Paper page style
-The v2 page and its gallery SHALL use Instrument Sans for text and IBM Plex Mono for the clock and other numbers. They SHALL use ink `#25231e` text on paper `#f5f1e7`, leaf green `#4d6a48` as the accent, clay `#a6634a` for delete, and hairlines `#d9d1bf`. The Koidoro logo keeps Pixelify Sans.
+The v2 page SHALL use Instrument Sans for text and IBM Plex Mono for the clock and other numbers. It SHALL use ink `#25231e` text on paper `#f5f1e7`, leaf green `#4d6a48` as the accent, clay `#a6634a` for delete, and hairlines `#d9d1bf`. The Koidoro logo keeps Pixelify Sans.
 
 #### Scenario: Fonts
 - **WHEN** the v2 page is open in the light theme
@@ -21,11 +21,16 @@ The v2 page and its gallery SHALL use Instrument Sans for text and IBM Plex Mono
 - **THEN** its delete button is clay `#a6634a`
 
 ### Requirement: Active choice is a dark pill
-The pressed brush and the pressed Edit or View mode SHALL be drawn as a dark ink pill with paper-coloured text.
+The pressed Edit or View mode and the open brush tab SHALL be drawn as a dark ink pill with paper-coloured text. The picked brush SHALL be drawn with an ink ring around it, so its avatar stays visible.
 
 #### Scenario: Pressed mode
 - **WHEN** the user switches to View mode
 - **THEN** the View button has an ink background and paper text, and the Edit button does not
+
+#### Scenario: Open tab and picked brush
+- **GIVEN** the page is in Edit with Phượng picked
+- **WHEN** the Trees tab is open
+- **THEN** the Trees tab has an ink background and paper text, and Phượng has an ink ring with its avatar unfilled
 
 ### Requirement: Dark paper theme
 When the system prefers a dark theme, the v2 page SHALL use a dark panel `#222932`, light ink text and a lighter leaf-green accent, with text contrast of at least 4.5:1.
@@ -35,7 +40,7 @@ When the system prefers a dark theme, the v2 page SHALL use a dark panel `#22293
 - **THEN** the side panel is `#222932` and body text and accent text each have a contrast of at least 4.5:1 against it
 
 ### Requirement: v1 keeps its look
-The paper style SHALL apply only to the v2 page and its gallery. `/pomo/` SHALL keep its fonts and colours.
+The paper style SHALL apply only to the v2 page. `/pomo/` SHALL keep its fonts and colours.
 
 #### Scenario: v1 unchanged
 - **WHEN** `/pomo/` is opened

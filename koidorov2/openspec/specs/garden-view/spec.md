@@ -14,7 +14,7 @@ The system SHALL show the garden as a 3D scene, with every starter brush drawn a
 - **THEN** each is shown as a 3D model on the ground
 
 ### Requirement: Camera
-The user SHALL be able to orbit, tilt and zoom around the garden: with the mouse by right-drag and wheel, and on touch with two fingers. In View, a left-drag or one-finger drag SHALL also move the camera. In Edit, the brush bar's Tools group SHALL offer a Move tool; while it is picked, a left-drag or one-finger drag SHALL move the camera and SHALL NOT paint, erase or select. With any other brush picked, a left-drag in Edit SHALL paint as before.
+The user SHALL be able to orbit, tilt and zoom around the garden: with the mouse by right-drag and wheel, and on touch with two fingers. In View, a left-drag or one-finger drag SHALL also move the camera. In Edit, the brush panel's Tools tab SHALL offer a Move tool; while it is picked, a left-drag or one-finger drag SHALL move the camera and SHALL NOT paint, erase or select. With any other brush picked, a left-drag in Edit SHALL paint as before.
 
 #### Scenario: Zoom
 - **WHEN** the user scrolls the wheel over the garden
