@@ -179,13 +179,6 @@ A faint grid of lines SHALL lie on the paper around the garden and fade into the
 - **WHEN** a grid line runs away from the camera
 - **THEN** it is fainter far from the garden than near it
 
-### Requirement: Thin soil slab
-The garden SHALL sit on a slab no thicker than 0.25 m, coloured soil-tan, so it reads as a model on a table.
-
-#### Scenario: Slab edge
-- **WHEN** the garden is viewed from the side
-- **THEN** the slab under the ground is at most 0.25 m tall and brown
-
 ### Requirement: Baked shade
 From level 2, every tree and plant SHALL carry shade in its own colours where light can't reach: near the ground, under broadleaf leaf clumps, deep inside other crowns, and on bark inside the crown. The shade SHALL be built into the model, adding no per-frame cost and leaving shape untouched. Band parts SHALL darken toward the 20% floor, never past it. Level 1, rocks, water, features and grounds stay unshaded. "Without shade" means the same model built with the shade turned off.
 
@@ -235,3 +228,20 @@ From level 2, each of the five timer broadleaf trees SHALL draw its leaves from 
 #### Scenario: Character
 - **WHEN** the mean HSL of each tree's leaf colours is taken
 - **THEN** Phượng has the yellowest hue of the five, Đào the lowest saturation, and Đa the lowest lightness, while Phượng still has some leaf colour darker than 45% lightness
+
+### Requirement: Bare cells show the paper
+A bare cell SHALL draw no ground: the paper and its own grid show through it. The garden SHALL draw only the circle's rim on the paper, in the paper grid's colours for the current theme, and no grid of its own.
+
+#### Scenario: New garden
+- **WHEN** a new garden is viewed from above
+- **THEN** the circle shows only the paper and the paper's grid, with a rim line round its edge and no 0.5 m cell grid inside it
+
+#### Scenario: Painted patch
+- **GIVEN** a new garden
+- **WHEN** the user paints a patch of grass in the middle
+- **THEN** the patch shows grass with no grid lines on it, and the cells round it still show the paper
+
+#### Scenario: Dark theme
+- **GIVEN** the system prefers a dark theme
+- **WHEN** a new garden is shown
+- **THEN** the rim line is lighter than the dark paper, as the paper grid is

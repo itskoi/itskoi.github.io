@@ -27,7 +27,7 @@
 ## 5. Checks and approval
 
 - [x] 5.1 Run `bun run check`, `bun run test`, `bun run lint` and the koidorov2 e2e suite. All must pass, except for known failures unrelated to this change, which are named in the commit. Verify that `openspec validate redesign-brush-panel --strict` passes
-- [ ] 5.2 Take screenshots of each tab in light and dark with `?unlock=all`, and of a locked state at count 23. Verify by **the user's approval**
+- [x] 5.2 Take screenshots of each tab in light and dark with `?unlock=all`, and of a locked state at count 23. Verify by **the user's approval**. Approved 2026-12-27
 - [x] 5.3 Delete the throwaway avatar spike from 1.1. Verify that no spike files remain (`git status`)
 
 ## Workflow follow-up
