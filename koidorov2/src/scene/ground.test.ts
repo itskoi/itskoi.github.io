@@ -1,9 +1,9 @@
 import { Color, SRGBColorSpace } from 'three'
 import { BRUSHES } from '../brushes'
 import { BARE, CELL, GRID, HALF, type Item } from '../garden'
-import { groundPixels } from './ground'
+import { distanceField, groundPixels } from './ground'
 
-const [GRASS, PATH] = [1, 2]
+const [GRASS, PATH, WATER] = [1, 2, 3]
 const grass = () => new Uint8Array(GRID * GRID).fill(GRASS)
 const tree = (x: number, z: number): Item => ({
   id: 1,
@@ -215,5 +215,67 @@ describe('ground texture', () => {
     const { size, data } = groundPixels(g, [], 3)
     for (let i = 0; i < size * size; i++)
       if (alpha(data, i) === 255) expect(data[i * 4 + 1] - data[i * 4 + 2]).toBeGreaterThan(20)
+  })
+})
+
+describe('pond', () => {
+  // A side × side pond of Water centred on the garden, in grass or bare.
+  const pond = (side: number, around = GRASS) => {
+    const g = new Uint8Array(GRID * GRID).fill(around)
+    const lo = GRID / 2 - side / 2
+    for (let iz = lo; iz < lo + side; iz++)
+      for (let ix = lo; ix < lo + side; ix++) g[iz * GRID + ix] = WATER
+    return g
+  }
+  const hsl = (data: Uint8Array, i: number) =>
+    new Color()
+      .setRGB(data[i * 4] / 255, data[i * 4 + 1] / 255, data[i * 4 + 2] / 255, SRGBColorSpace)
+      .getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace)
+
+  it('measures each water cell from the bank: 0.5 at the edge, 1.5 in the middle of a 4 × 4', () => {
+    const d = distanceField(pond(4), WATER)
+    const cell = (ix: number, iz: number) => d[iz * GRID + ix]
+    expect(cell(30, 30)).toBeCloseTo(0.5)
+    expect(cell(33, 31)).toBeCloseTo(0.5)
+    expect(cell(31, 31)).toBeCloseTo(1.5)
+    expect(cell(32, 32)).toBeCloseTo(1.5)
+    expect(cell(10, 10)).toBe(0) // not water
+  })
+
+  it('takes no bank from bare cells', () => {
+    const d = distanceField(pond(4, BARE), WATER)
+    expect(d[30 * GRID + 30]).toBe(4)
+  })
+
+  it('passes from dark earth to an olive shallow to a darker teal middle at Detail 3', () => {
+    const { data } = groundPixels(pond(8), [], 3)
+    // a row from the west bank (x = -2 m) into the middle (x = 0)
+    const bank = hsl(data, pixelAt(-1.95, 0.1))
+    const shallow = hsl(data, pixelAt(-1.75, 0.1))
+    const middle = hsl(data, pixelAt(-0.1, 0.1))
+    expect(bank.h * 360).toBeGreaterThan(20)
+    expect(bank.h * 360).toBeLessThan(55) // earth
+    expect(bank.l).toBeLessThan(shallow.l) // dark and wet
+    expect(shallow.h * 360).toBeGreaterThan(55)
+    expect(shallow.h * 360).toBeLessThan(90) // olive
+    expect(middle.h * 360).toBeGreaterThan(170)
+    expect(middle.h * 360).toBeLessThan(200) // teal
+    expect(middle.l).toBeLessThan(shallow.l)
+  })
+
+  it('ends water at the cut-out against bare, with no bank', () => {
+    const { data } = groundPixels(pond(8, BARE), [], 3)
+    const edge = hsl(data, pixelAt(-1.9, 0.1))
+    expect(edge.h * 360).toBeGreaterThan(170)
+  })
+
+  it('keeps Water flat blue at Detail 2', () => {
+    const { data } = groundPixels(pond(8), [], 2)
+    const at = (ix: number, iz: number) => (GRID - 1 - iz) * GRID + ix
+    const edge = hsl(data, at(28, 30))
+    const middle = hsl(data, at(31, 31))
+    // the same blue right up to the bank, give or take each cell's small grain
+    for (const c of [edge, middle]) expect(c.h * 360).toBeGreaterThan(180)
+    expect(Math.abs(edge.h - middle.h) * 360).toBeLessThan(3)
   })
 })

@@ -42,8 +42,8 @@
 
 ## 5. Pond
 
-- [ ] 5.1 Add the per-cell distance field to `ground.ts`, measured to the nearest painted cell of another ground, with bare cells not counted as sources. Verify in `scene/ground.test.ts`: distances for a 4 × 4 pond in grass (0.5 at its edge cells, 1.5 in the middle), and no source from bare cells.
-- [ ] 5.2 Paint the bank band and depth tone on Water from level 3. Verify in `scene/ground.test.ts`:
+- [x] 5.1 Add the per-cell distance field to `ground.ts`, measured to the nearest painted cell of another ground, with bare cells not counted as sources. Verify in `scene/ground.test.ts`: distances for a 4 × 4 pond in grass (0.5 at its edge cells, 1.5 in the middle), and no source from bare cells.
+- [x] 5.2 Paint the bank band and depth tone on Water from level 3. Verify in `scene/ground.test.ts`:
   - "Bank and depth": dark earth, then olive, then a darker teal middle;
   - no bank against bare cells;
   - "Level 2": flat blue;

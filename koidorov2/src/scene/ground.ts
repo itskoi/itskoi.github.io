@@ -22,7 +22,24 @@ const RICH = ['#c4a682', '#6f8f4a', '#cdbb94', '#3f7a8a', '#b3ad9e', '#8f8a76', 
   (h) => bytes(h),
 )
 const GRASS = 1
+const WATER = 3
 const GRAVEL = 4
+// A pond from level 3: dark wet earth at the bank, muddy olive shallows, deep teal in the middle.
+const WET = bytes('#4e3f2e')
+const SHALLOW = bytes('#6a6a46')
+const MID = bytes('#3e6a6c')
+const DEEP = bytes('#21434a')
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
+const mix = (p: number[], q: number[], t: number) => p.map((v, i) => v + (q[i] - v) * t)
+const waterTone = (d: number) =>
+  mix(
+    mix(mix(WET, SHALLOW, smooth(0.2, 0.42, d)), MID, smooth(0.45, 1.1, d)),
+    DEEP,
+    smooth(1, 2.4, d),
+  )
 // From level 2 the lawn grows on Grass, and the soil between its sprays reads as deep olive shade.
 const LAWN_FROM = 2
 const UNDER_LAWN = bytes('#566a1c', false)
@@ -37,6 +54,52 @@ const SHADE: Record<string, number> = { tree: 0.45, plant: 0.3, decoration: 0.25
 const DARKEST = 0.7
 
 export type GroundPixels = { size: number; data: Uint8Array }
+
+// For each cell of ground g: its distance in cells to the nearest painted cell of another ground,
+// measured from the cell's edge (0.5 less than centre to centre), capped at 4. Bare cells and the
+// garden's rim are not sources. Other cells get 0.
+export function distanceField(ground: Uint8Array, g: number): Float32Array {
+  const far = 1e6
+  const d = new Float32Array(GRID * GRID)
+  for (let i = 0; i < d.length; i++) d[i] = ground[i] === g || ground[i] === BARE ? far : 0
+  const at = (x: number, z: number) =>
+    x < 0 || z < 0 || x >= GRID || z >= GRID ? far : d[z * GRID + x]
+  const r2 = Math.SQRT2
+  for (let z = 0; z < GRID; z++)
+    for (let x = 0; x < GRID; x++) {
+      const i = z * GRID + x
+      d[i] = Math.min(
+        d[i],
+        at(x - 1, z) + 1,
+        at(x, z - 1) + 1,
+        at(x - 1, z - 1) + r2,
+        at(x + 1, z - 1) + r2,
+      )
+    }
+  for (let z = GRID - 1; z >= 0; z--)
+    for (let x = GRID - 1; x >= 0; x--) {
+      const i = z * GRID + x
+      d[i] = Math.min(
+        d[i],
+        at(x + 1, z) + 1,
+        at(x, z + 1) + 1,
+        at(x + 1, z + 1) + r2,
+        at(x - 1, z + 1) + r2,
+      )
+    }
+  for (let i = 0; i < d.length; i++) d[i] = ground[i] === g ? Math.min(4, d[i] - 0.5) : 0
+  return d
+}
+
+// A field's bilinear value at a point in cells, 0 at the near-left corner.
+export function sample(field: Float32Array, x: number, z: number) {
+  const fx = Math.min(GRID - 1, Math.max(0, x - 0.5))
+  const fz = Math.min(GRID - 1, Math.max(0, z - 0.5))
+  const [ix, iz] = [Math.min(GRID - 2, Math.floor(fx)), Math.min(GRID - 2, Math.floor(fz))]
+  const [tx, tz] = [fx - ix, fz - iz]
+  const v = (a: number, b: number) => field[(iz + b) * GRID + ix + a]
+  return (v(0, 0) * (1 - tx) + v(1, 0) * tx) * (1 - tz) + (v(0, 1) * (1 - tx) + v(1, 1) * tx) * tz
+}
 
 // Rows run from the far edge (z = HALF) down, the way the ground plane shows the texture.
 function cellColours(ground: Uint8Array, colors: number[][]): GroundPixels {
@@ -100,6 +163,7 @@ export function groundPixels(
     }
   }
   const weights = new Float32Array(RICH.length)
+  const wet = distanceField(ground, WATER)
   for (let py = 0; py < size; py++) {
     const z = (size - py - 0.5) / SCALE // in cells, 0 at the near edge
     for (let px = 0; px < size; px++) {
@@ -126,7 +190,8 @@ export function groundPixels(
       // A narrow blend across the border keeps the curve from stair-stepping at 8 px a cell.
       const t = Math.min(1, (weights[first] - weights[second]) / total / 0.12) * 0.5 + 0.5
       // Against bare there is nothing to blend into: the edge is the cut-out.
-      const [a, b] = [RICH_LAWN[second === BARE ? first : second], RICH_LAWN[first]]
+      const look = (g: number) => (g === WATER ? waterTone(sample(wet, x, z)) : RICH_LAWN[g])
+      const [a, b] = [look(second === BARE ? first : second), look(first)]
       const patch = 0.92 + mottle(px / 24, py / 24) * 0.1 + mottle(px / 6, py / 6) * 0.04
       // Gravel and grass get a fine per-pixel grain; grass adds soft 10-pixel patches too.
       const grain =
