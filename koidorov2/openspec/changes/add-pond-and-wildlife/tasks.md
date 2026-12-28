@@ -60,9 +60,9 @@
 
 ## 6. Checks and approval
 
-- [ ] 6.1 Run `bun run check`, `bun run test`, `bun run lint` and the koidorov2 e2e suite. All must pass, except known failures unrelated to this change, which are named in the commit. Measure the demo garden with a pond and ten of each new animal on the M4 at levels 3 to 5, as in `add-tropical-plants`, and record it in `design.md` (garden-detail: Smooth at the default level).
+- [x] 6.1 Run `bun run check`, `bun run test`, `bun run lint` and the koidorov2 e2e suite. All must pass, except known failures unrelated to this change, which are named in the commit. Measure the demo garden with a pond and ten of each new animal on the M4 at levels 3 to 5, as in `add-tropical-plants`, and record it in `design.md` (garden-detail: Smooth at the default level).
 - [ ] 6.2 Take screenshots of the pond at Detail 3 and 5, a songbird hopping and in flight, each butterfly kind, and the Animals tab. Verify by **the user's approval**.
-- [ ] 6.3 Delete the throwaway spike in `koidorov2/spike/`. Verify that no spike files remain (`git status`) and that `openspec validate add-pond-and-wildlife --strict` passes.
+- [x] 6.3 Delete the throwaway spike in `koidorov2/spike/`. Verify that no spike files remain (`git status`) and that `openspec validate add-pond-and-wildlife --strict` passes.
 
 ## Workflow follow-up
 

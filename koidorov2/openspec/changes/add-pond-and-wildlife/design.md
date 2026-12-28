@@ -126,3 +126,22 @@ Alternative considered: lowering ground vertices under water into a real basin. 
 ## Migration Plan
 
 None needed. Saved gardens keep their ground codes and items. Rolling back is reverting the commits.
+
+## Measurement (task 6.1, 2026-12-28)
+
+Headless Chromium with Metal (ANGLE) on the reference Apple M4, 1400×900 page, 2× pixels, dev server. Each figure is three 3-second readings after a 4-second warm-up. Headless frames are capped at 60.
+
+| Garden | L3 | L4 | L5 |
+|---|---|---|---|
+| Demo (40 trees, 2,000 plants) | 60 / 60 / 60 | 60 / 60 / 60 | 58 / 58 / 58 |
+| Demo plus a 5 × 3.5 m pond, 10 songbirds and 10 butterflies | 60 / 60 / 60 | 60 / 60 / 60 | 56 / 56 / 55 |
+
+The pond and twenty animals cost nothing at levels 3 and 4, and 2 to 3 fps at level 5. `DEFAULT_DETAIL` stays 3.
+
+## Changes (2026-12-28, during implementation)
+
+- **Robin size.** The mockup's robin measured 17 cm. It is built at the mockup's proportions and scaled to 0.82, so it is 14 cm, as the spec asks.
+- **Darkest parts.** The robin's eyes and beak and the butterfly's body use `#453b33` rather than near-black, so they stay inside the botanical band under any tint.
+- **Wing beats.** Butterfly beats are 6.5 to 7.3 Hz, and 2.5 Hz in a glide, never a whole number of beats in a quarter second, so two looks a quarter second apart always differ.
+- **Butterfly meshes.** Each butterfly kind is its own set of meshes (body and two wings), so the body takes one draw call per kind rather than one for all: 12 draw calls for butterflies instead of 9.
+- **Soft parts** live in `models/soft.ts`, shared by the animals and the pond's plants.
