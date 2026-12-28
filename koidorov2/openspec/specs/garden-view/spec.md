@@ -47,11 +47,16 @@ A button SHALL switch between Edit and View, and the page SHALL open in View. In
 - **THEN** the stroke is painted and the timer keeps running
 
 ### Requirement: Breeze and wandering
-Plants and trees SHALL sway in a light breeze, and each animal SHALL move near where it was placed: the corgi wanders, and the songbird and butterfly move in their own ways, set out below. Under reduced motion both SHALL stop and everything SHALL be shown still, each animal at its placed spot in its resting pose.
+Plants and trees SHALL sway in a light breeze, and each animal SHALL move near where it was placed: the corgi, golden retriever and British shorthair wander, and the songbird and butterfly move in their own ways, set out below. Under reduced motion both SHALL stop and everything SHALL be shown still, each animal at its placed spot in its resting pose.
 
 #### Scenario: Reduced motion
 - **WHEN** the user's system asks for reduced motion
 - **THEN** nothing sways and animals stand still at their placed spot
+
+#### Scenario: Pets wander
+- **GIVEN** a Corgi, a Golden retriever and a British shorthair in the garden
+- **WHEN** their positions are sampled every second for ten minutes
+- **THEN** each sample is within 1.6 m of the pet's placed spot, each pet faces the way it moves, and the three do not move in step
 
 ### Requirement: Animals stay near their spot
 Every animal SHALL stay within 1.6 m of where it was placed, measured along the ground, and SHALL face the way it is moving. Two animals placed with different seeds SHALL NOT move in step. An animal's movement SHALL depend only on its seed and the time, so it does not jump when items elsewhere change.
