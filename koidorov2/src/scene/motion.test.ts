@@ -84,12 +84,23 @@ describe('behave', () => {
       }
   })
 
-  it('keeps the corgi within 1.6 m too', () => {
+  it('keeps the corgi, retriever and cat within 1.6 m too, facing the way they walk', () => {
     for (const seed of SEEDS)
       for (const t of seconds(600)) {
         const w = wander(seed, t, false)
         expect(Math.hypot(w.dx, w.dz)).toBeLessThanOrEqual(WANDER_RADIUS)
+        const [a, b] = [wander(seed, t - 1e-3, false), wander(seed, t + 1e-3, false)]
+        const way = Math.atan2(-(b.dz - a.dz), b.dx - a.dx)
+        expect(
+          Math.abs(Math.atan2(Math.sin(way - w.heading), Math.cos(way - w.heading))),
+        ).toBeLessThan(0.05)
       }
+  })
+
+  it('walks three pets placed with different seeds out of step', () => {
+    const pets = [3, 17, 911].map((seed) => seconds(60).map((t) => wander(seed, t, false).dx))
+    expect(pets[0]).not.toEqual(pets[1])
+    expect(pets[1]).not.toEqual(pets[2])
   })
 
   it.each(RIG_IDS)('never jumps: a %s moves under 10 cm in a 60th of a second', (id) => {

@@ -1,8 +1,19 @@
 import { useEffect, useState } from 'react'
-import { Box3, Mesh, PerspectiveCamera, Scene, Sphere, Vector3, WebGLRenderer } from 'three'
+import {
+  Box3,
+  DoubleSide,
+  Mesh,
+  MeshLambertMaterial,
+  PerspectiveCamera,
+  Scene,
+  Sphere,
+  Vector3,
+  WebGLRenderer,
+} from 'three'
 import { type Brush, brush } from './brushes'
 import { DEFAULT_DETAIL } from './detail'
 import { FOOTPRINT, MODEL_IDS, model } from './models/models'
+import { isPet, loadPet, type PetModel } from './models/pets'
 import { studio } from './studio'
 
 type Done = (url: string | null) => void
@@ -12,6 +23,8 @@ type Done = (url: string | null) => void
 export function avatarQueue(
   draw: (id: string) => string,
   nextFrame: (step: () => void) => void = requestAnimationFrame,
+  // A pet's request waits for its model; loaded or not, it is then drawn.
+  prepare: (id: string) => Promise<unknown> | undefined = () => undefined,
 ) {
   const drawn = new Map<string, string>()
   const queue: { id: string; done: Done }[] = []
@@ -48,9 +61,17 @@ export function avatarQueue(
         return () => {}
       }
       const job = { id, done }
-      queue.push(job)
-      schedule()
+      let cancelled = false
+      const enqueue = () => {
+        if (cancelled) return
+        queue.push(job)
+        schedule()
+      }
+      const wait = prepare(id)
+      if (wait) wait.then(enqueue, enqueue)
+      else enqueue()
       return () => {
+        cancelled = true
         const i = queue.indexOf(job)
         if (i >= 0) queue.splice(i, 1)
       }
@@ -134,7 +155,10 @@ function drawAvatar(id: string): string {
   stage ??= makeStage()
   const { canvas, renderer, scene, material, camera } = stage
   const meshes = parts(brush(id)).map((p) => {
-    const mesh = new Mesh(model(p.id, DEFAULT_DETAIL), material)
+    const pet = DEFAULT_DETAIL > 1 ? loaded.get(p.id) : undefined
+    const mesh = pet
+      ? new Mesh(pet.geometry, new MeshLambertMaterial({ map: pet.texture, side: DoubleSide }))
+      : new Mesh(model(p.id, DEFAULT_DETAIL), material)
     mesh.position.set(p.x, 0, p.z)
     scene.add(mesh)
     return mesh
@@ -145,12 +169,17 @@ function drawAvatar(id: string): string {
   const url = canvas.toDataURL()
   for (const mesh of meshes) {
     scene.remove(mesh)
-    mesh.geometry.dispose()
+    // A pet's model is shared with the garden; only its avatar material is this draw's.
+    if (mesh.material === material) mesh.geometry.dispose()
+    else (mesh.material as MeshLambertMaterial).dispose()
   }
   return url
 }
 
-const avatars = avatarQueue(drawAvatar)
+const loaded = new Map<string, PetModel>()
+const avatars = avatarQueue(drawAvatar, requestAnimationFrame, (id) =>
+  DEFAULT_DETAIL > 1 && isPet(id) ? loadPet(id).then((m) => loaded.set(id, m)) : undefined,
+)
 
 // The avatar's image URL, or null while it is drawn or when this device cannot draw 3D.
 export function useAvatar(id: string): string | null {

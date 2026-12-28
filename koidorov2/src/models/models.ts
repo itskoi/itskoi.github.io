@@ -327,6 +327,31 @@ const soft = (d: number, w: number, h: number, depth: number) =>
     ? new RoundedBoxGeometry(w, h, depth, at(d, [1, 1, 1, 2, 3]), Math.min(w, h, depth) * 0.3)
     : new BoxGeometry(w, h, depth)
 
+type Coat = { coat: string; pale: string; dark: string }
+const CORGI: Coat = { coat: '#d98b45', pale: '#f3ece0', dark: '#b86f32' }
+const RETRIEVER: Coat = { coat: '#d9a55b', pale: '#ecd3a0', dark: '#b98a45' }
+const SHORTHAIR: Coat = { coat: '#454346', pale: '#4f4d50', dark: '#3c3b3d' }
+
+// The pets' draft: the corgi's soft boxes in another coat and size. From level 2 the garden swaps
+// it for the pet's own model once that has loaded.
+function pet(d: number, c: Coat, k: number): Part[] {
+  return [
+    placed(soft(d, 0.55, 0.22, 0.26), c.coat, { y: 0.24 }),
+    placed(new BoxGeometry(0.5, 0.08, 0.22), c.pale, { y: 0.15 }),
+    placed(soft(d, 0.2, 0.2, 0.2), c.coat, { x: 0.34, y: 0.38 }),
+    placed(new BoxGeometry(0.1, 0.08, 0.12), c.pale, { x: 0.47, y: 0.34 }),
+    placed(new ConeGeometry(0.05, 0.12, 4), c.dark, { x: 0.32, y: 0.53, z: 0.06 }),
+    placed(new ConeGeometry(0.05, 0.12, 4), c.dark, { x: 0.32, y: 0.53, z: -0.06 }),
+    ...[
+      [0.18, 0.08],
+      [0.18, -0.08],
+      [-0.18, 0.08],
+      [-0.18, -0.08],
+    ].map(([x, z]) => placed(new BoxGeometry(0.07, 0.13, 0.07), c.dark, { x, z, y: 0.065 })),
+    placed(new IcosahedronGeometry(0.05, 0), c.pale, { x: -0.3, y: 0.3 }),
+  ].map((p) => ({ ...p, geometry: p.geometry.scale(k, k, k) }))
+}
+
 // Pushes each corner in or out by a seeded amount; corners that share a position move together,
 // so the solid stays closed.
 function lumpy(g: BufferGeometry, amount: number) {
@@ -510,21 +535,9 @@ const BUILDERS: Record<string, (detail: number) => Part[]> = {
       placed(new BoxGeometry(0.08, 0.6, 0.08), '#6b4a2e', { x, y: 0.3, z: -0.17 }),
     ]),
   ],
-  corgi: (d) => [
-    placed(soft(d, 0.55, 0.22, 0.26), '#d98b45', { y: 0.24 }),
-    placed(new BoxGeometry(0.5, 0.08, 0.22), '#f3ece0', { y: 0.15 }),
-    placed(soft(d, 0.2, 0.2, 0.2), '#d98b45', { x: 0.34, y: 0.38 }),
-    placed(new BoxGeometry(0.1, 0.08, 0.12), '#f3ece0', { x: 0.47, y: 0.34 }),
-    placed(new ConeGeometry(0.05, 0.12, 4), '#b86f32', { x: 0.32, y: 0.53, z: 0.06 }),
-    placed(new ConeGeometry(0.05, 0.12, 4), '#b86f32', { x: 0.32, y: 0.53, z: -0.06 }),
-    ...[
-      [0.18, 0.08],
-      [0.18, -0.08],
-      [-0.18, 0.08],
-      [-0.18, -0.08],
-    ].map(([x, z]) => placed(new BoxGeometry(0.07, 0.13, 0.07), '#b86f32', { x, z, y: 0.065 })),
-    placed(new IcosahedronGeometry(0.05, 0), '#f3ece0', { x: -0.3, y: 0.3 }),
-  ],
+  corgi: (d) => pet(d, CORGI, 1),
+  retriever: (d) => pet(d, RETRIEVER, 1.25),
+  shorthair: (d) => pet(d, SHORTHAIR, 0.65),
   // spike: new plants, level-1 drafts
   geranium: () => [
     placed(new IcosahedronGeometry(0.22, 0), '#5f8a48', { y: 0.12, sy: 0.6 }),
@@ -665,7 +678,9 @@ export const FOOTPRINT: Record<string, { radius: number; height: number }> = {
   cairn: { radius: 0.45, height: 0.8 },
   lantern: { radius: 0.4, height: 1.4 },
   bench: { radius: 0.8, height: 0.95 },
-  corgi: { radius: 0.6, height: 0.6 },
+  corgi: { radius: 0.6, height: 0.7 },
+  retriever: { radius: 0.7, height: 0.95 },
+  shorthair: { radius: 0.35, height: 0.45 },
   songbird: { radius: 0.15, height: 0.15 },
   butterfly: { radius: 0.1, height: 0.06 },
 }

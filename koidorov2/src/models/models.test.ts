@@ -524,6 +524,7 @@ describe('models', () => {
         "phuong@2": 372,
         "phuong@3": 372,
         "poker": 156,
+        "retriever": 396,
         "rocks": 324,
         "rowan": 372,
         "rudbeckia": 180,
@@ -531,6 +532,7 @@ describe('models', () => {
         "scotspine": 180,
         "screwpine": 216,
         "sedum": 156,
+        "shorthair": 396,
         "songbird": 774,
         "strelitzia": 90,
         "thong": 180,
@@ -1990,5 +1992,32 @@ describe('animal rigs', () => {
       expect(span).toBeGreaterThanOrEqual(0.09)
       expect(span).toBeLessThanOrEqual(0.12)
     }
+  })
+})
+
+describe('pet drafts', () => {
+  const length = (id: string, d: number) => {
+    const b = new Box3().setFromBufferAttribute(model(id, d).getAttribute('position') as never)
+    return b.max.x - b.min.x
+  }
+  // The body's colour: the first vertex belongs to the body box.
+  const coat = (id: string) => {
+    const c = model(id, 1).getAttribute('color')
+    return new Color(c.getX(0), c.getY(0), c.getZ(0)).getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace)
+  }
+
+  it.each([1, 2, 3, 4, 5])(
+    'makes the retriever longer than the corgi, the cat shorter, at %i',
+    (d) => {
+      expect(length('retriever', d)).toBeGreaterThan(length('corgi', d))
+      expect(length('shorthair', d)).toBeLessThan(length('corgi', d))
+    },
+  )
+
+  it('colours the retriever golden and the cat dark', () => {
+    const golden = coat('retriever')
+    expect(golden.h * 360).toBeGreaterThan(30)
+    expect(golden.h * 360).toBeLessThan(45)
+    expect(coat('shorthair').l).toBeLessThan(0.3)
   })
 })

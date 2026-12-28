@@ -46,6 +46,7 @@ import { isRig, type Joint, poseMatrices, type RigId, rig } from '../models/anim
 import { fieldSpray, stone } from '../models/detailed'
 import { leafTexture } from '../models/leaves'
 import { FOOTPRINT, MODEL_IDS, model, tint, variantOf, variants } from '../models/models'
+import { isPet, loadPet, type PetId } from '../models/pets'
 import { BUTTERFLY_KINDS, type ButterflyKind, butterflyKind, wingTexture } from '../models/wings'
 import {
   backdrop,
@@ -242,6 +243,30 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   let geometries = new Map<string, BufferGeometry>()
   let materials = makeMaterials(1, time, leaves)
   const key = (id: string, variant: number) => `${id}:${variant}`
+  // Pets drawn from their own models from level 2, once loaded; until then, their draft.
+  const pets = new Map<PetId, { geometry: BufferGeometry; material: MeshLambertMaterial }>()
+  const asked = new Set<PetId>()
+  let destroyed = false
+  function askForPet(id: PetId) {
+    asked.add(id)
+    loadPet(id).then(
+      (m) => {
+        if (destroyed) return
+        pets.set(id, {
+          geometry: m.geometry,
+          material: new MeshLambertMaterial({ map: m.texture, side: DoubleSide }),
+        })
+        const old = meshes.get(key(id, 0))
+        if (old) {
+          scene.remove(old)
+          old.dispose()
+          meshes.delete(key(id, 0))
+        }
+        if (state) setItems(state.garden.items)
+      },
+      (e) => console.warn(`${id} keeps its draft:`, e),
+    )
+  }
 
   // Everything a level decides: models, materials, light and shadows. The old ones are freed.
   function setDetail(level: number) {
@@ -582,6 +607,8 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     for (const [k, geometry] of geometries) {
       const id = k.slice(0, k.indexOf(':'))
       const list = groups.get(k) ?? []
+      if (detail > 1 && list.length > 0 && isPet(id) && !asked.has(id)) askForPet(id)
+      const pet = detail > 1 && isPet(id) ? pets.get(id) : undefined
       let mesh = meshes.get(k)
       if (!mesh || mesh.instanceMatrix.count < list.length) {
         if (mesh) {
@@ -591,8 +618,12 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
         const capacity = Math.max(16, 2 ** Math.ceil(Math.log2(list.length + 1)))
         const material = materials.get(id)
         if (!material) continue
-        mesh = new InstancedMesh(geometry, material.look, capacity)
-        if (material.depth) mesh.customDepthMaterial = material.depth
+        mesh = new InstancedMesh(
+          pet?.geometry ?? geometry,
+          pet?.material ?? material.look,
+          capacity,
+        )
+        if (material.depth && !pet) mesh.customDepthMaterial = material.depth
         // Plants are too low to throw a shadow worth drawing; animals walk, and the map is not redrawn as they do.
         mesh.castShadow = brush(id).kind === 'tree' || brush(id).kind === 'decoration'
         mesh.receiveShadow = true
@@ -757,6 +788,8 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   return {
     update,
     destroy() {
+      destroyed = true
+      for (const p of pets.values()) p.material.dispose()
       cancelAnimationFrame(frame)
       darkQuery.removeEventListener('change', showBackdrop)
       grid.dispose()

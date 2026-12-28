@@ -61,6 +61,44 @@ describe('avatar queue', () => {
     expect(later).toHaveBeenCalledWith(null)
     expect(spy).toHaveBeenCalledTimes(1)
   })
+
+  it("waits for a pet's model before drawing it, whether it loads or not", async () => {
+    const frames: (() => void)[] = []
+    const spy = vi.fn((id: string) => `url:${id}`)
+    const loads: Record<string, Promise<void>> = {
+      corgi: Promise.resolve(),
+      retriever: Promise.reject(new Error('offline')),
+    }
+    const q = avatarQueue(
+      spy,
+      (f) => frames.push(f),
+      (id) => loads[id],
+    )
+    const done = vi.fn()
+    q.request('corgi', done)
+    q.request('retriever', done)
+    expect(frames).toHaveLength(0)
+    await Promise.allSettled(Object.values(loads))
+    await Promise.resolve()
+    while (frames.length) frames.shift()?.()
+    expect(done.mock.calls).toEqual([['url:corgi'], ['url:retriever']])
+  })
+
+  it('never draws a pet whose request was cancelled while its model loaded', async () => {
+    const frames: (() => void)[] = []
+    const spy = vi.fn((id: string) => `url:${id}`)
+    const load = Promise.resolve()
+    const q = avatarQueue(
+      spy,
+      (f) => frames.push(f),
+      () => load,
+    )
+    q.request('corgi', () => {})()
+    await load
+    await Promise.resolve()
+    while (frames.length) frames.shift()?.()
+    expect(spy).not.toHaveBeenCalled()
+  })
 })
 
 describe('avatar framing', () => {

@@ -133,6 +133,8 @@ export const BRUSHES: readonly Brush[] = [
   },
   { id: 'songbird', name: 'Songbird', kind: 'animal', at: 116, color: '#d8733a' },
   { id: 'butterfly', name: 'Butterfly', kind: 'animal', at: 118, color: '#e9822b' },
+  { id: 'retriever', name: 'Golden retriever', kind: 'animal', at: 120, color: '#d9a55b' },
+  { id: 'shorthair', name: 'British shorthair', kind: 'animal', at: 122, color: '#3b3a3c' },
 ]
 
 const BY_ID = new Map(BRUSHES.map((b) => [b.id, b]))

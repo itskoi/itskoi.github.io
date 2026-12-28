@@ -354,23 +354,24 @@ test.describe('grass field', () => {
   })
 })
 
+// Bare soil at Detail 3, so nothing but the animals can move.
+async function wildGarden(page: Page, items: unknown[]) {
+  await page.goto('/favicon.svg')
+  await page.evaluate((items) => {
+    localStorage.clear()
+    const ground = btoa('\0'.repeat(64 * 64))
+    localStorage.setItem(
+      'koidorov2.garden',
+      JSON.stringify({ v: 1, best: 0, fresh: [], ground, items }),
+    )
+    localStorage.setItem('koidorov2.detail', '3')
+  }, items)
+  await page.goto('/pomo/')
+  await page.waitForTimeout(500)
+  return page.locator('.garden-view canvas').screenshot()
+}
+
 test.describe('songbirds and butterflies', () => {
-  // Bare soil at Detail 3, so nothing but the animals can move.
-  async function wildGarden(page: Page, items: unknown[]) {
-    await page.goto('/favicon.svg')
-    await page.evaluate((items) => {
-      localStorage.clear()
-      const ground = btoa('\0'.repeat(64 * 64))
-      localStorage.setItem(
-        'koidorov2.garden',
-        JSON.stringify({ v: 1, best: 0, fresh: [], ground, items }),
-      )
-      localStorage.setItem('koidorov2.detail', '3')
-    }, items)
-    await page.goto('/pomo/')
-    await page.waitForTimeout(500)
-    return page.locator('.garden-view canvas').screenshot()
-  }
   const flock = [0, 1, 2, 3, 4].flatMap((k) => [
     ['songbird', k - 2, 1, 0, 1, 10 + k],
     ['butterfly', k - 2, -1, 0, 1, 20 + k],
@@ -388,6 +389,59 @@ test.describe('songbirds and butterflies', () => {
   test('rest still under reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const first = await wildGarden(page, flock)
+    await page.waitForTimeout(1000)
+    expect((await page.locator('.garden-view canvas').screenshot()).equals(first)).toBe(true)
+  })
+})
+
+test.describe('pets', () => {
+  const pets = [
+    ['corgi', -2, 0, 0, 1, 31],
+    ['retriever', 0, 0, 0, 1, 32],
+    ['shorthair', 2, 0, 0, 1, 33],
+  ]
+
+  // The model files themselves; in dev, Vite also serves each import as a `.glb?import&url` module.
+  const MODEL = /\.glb$/
+
+  test('fetch no model for a garden without pets', async ({ page }) => {
+    const glbs: string[] = []
+    page.on('request', (r) => {
+      if (MODEL.test(r.url())) glbs.push(r.url())
+    })
+    await wildGarden(page, [['songbird', 0, 0, 0, 1, 1]])
+    await page.waitForTimeout(500)
+    expect(glbs).toEqual([])
+  })
+
+  test('load their models, show on the canvas and move', async ({ page }) => {
+    const empty = await wildGarden(page, [])
+    const loaded = ['corgi', 'retriever', 'shorthair'].map((id) =>
+      page.waitForResponse((r) => r.url().endsWith(`/${id}.glb`) && r.ok()),
+    )
+    const first = await wildGarden(page, pets)
+    await Promise.all(loaded)
+    expect(first.equals(empty)).toBe(false)
+    await page.waitForTimeout(1000)
+    expect((await page.locator('.garden-view canvas').screenshot()).equals(first)).toBe(false)
+  })
+
+  test('still show and move as drafts when their models cannot load', async ({ page }) => {
+    await page.route(MODEL, (route) => route.abort())
+    const empty = await wildGarden(page, [])
+    const first = await wildGarden(page, pets)
+    expect(first.equals(empty)).toBe(false)
+    await page.waitForTimeout(1000)
+    expect((await page.locator('.garden-view canvas').screenshot()).equals(first)).toBe(false)
+  })
+
+  test('stand still under reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const loaded = page.waitForResponse((r) => r.url().endsWith('/shorthair.glb'))
+    await wildGarden(page, pets)
+    await loaded
+    await page.waitForTimeout(500)
+    const first = await page.locator('.garden-view canvas').screenshot()
     await page.waitForTimeout(1000)
     expect((await page.locator('.garden-view canvas').screenshot()).equals(first)).toBe(true)
   })
