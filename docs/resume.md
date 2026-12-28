@@ -8,19 +8,18 @@ Ho Chi Minh City, Vietnam · [itskoiwork@gmail.com](mailto:itskoiwork@gmail.com)
 
 *AI calorie-tracking app for Vietnamese users. Sole AI engineer on a \~6-person product team.*
 
-- **Wao Companion (AI health agent, POC)** `LangGraph (JS)` `NestJS`\
-  Built an LLM agent that answers nutrition, exercise and app-support questions, personalized to each user's profile and behavior and grounded in nutritionist-approved guidelines. Guardrails check that every figure comes from a tool result and every answer cites a guideline.
-  - Built the eval with the QC, PO and nutrition teams: 1,000 hand-written test cases, guideline-match checks and a human-validated LLM tone judge. The agent chose correctly to answer, clarify or decline in **93%** of cases. Of graded replies, **95%** were complete, **92%** factually correct and **89%** grounded in user data or guidelines.
-- **Meal suggestions** `Python` `PyTorch` `LightGBM` `FastAPI`\
-  Built a system that suggests meals a user is likely to eat and that fit their remaining calories and macros. Two-tower retrieval finds candidate meals, then a ranker predicts which ones the user will accept and keep logging. Portion fitting and rule-based safety filters run outside the models. Chose LightGBM over DCN-v2, which gave no significant gain. Offline, on simulated users: **new-meal recall@10 +59%** over popularity, **NDCG@5 +5%** over frequency ranking and **accept rate +13%** over no ranker. Shipped to 10% of users in beta.
-- **Voice Log search (\~20% of food logs)** `React Native` `NestJS` `Typesense`\
-  Built the search pipeline behind voice logging. A cloud LLM turns a Vietnamese transcript into structured queries (food, brand, alternative names, tags, grams). These search the food and recipe catalog, and results are reranked by preparation state (raw, cooked, processed), brand and food group. **Recall@3 up 30 percentage points** over keyword search alone, on 500 hand-labeled queries. Reused the brand-aware ranking in Meal Scan (photo logging).
+- **Wao Companion (AI health agent, POC)** `LangGraph` `NestJS`\
+  Built an LLM agent that answers nutrition, exercise and app-support questions, personalized to each user's profile and behavior and grounded in nutritionist-approved guidelines. Guardrails check that every figure comes from a tool result and every answer cites a guideline. Evaluated deterministic behavior (the answer/clarify/decline choice, guideline matches) with rule-based checks, and open-ended replies (completeness, correctness, tone) with a human-validated LLM judge. On the evaluation set, the agent correctly chose whether to answer, clarify or decline in **93%** of cases. Of graded replies, **95%** were complete, **92%** factually correct and **89%** grounded in user data or guidelines.
+- **Meal suggestions** `PyTorch` `LightGBM` `FastAPI`\
+  Built a retrieve-and-rerank system that suggests meals a user is likely to eat and that fit their remaining calories and macros. A two-tower model retrieves candidate meals, then LightGBM reranks them by how likely the user is to accept and keep logging each one. DCN-v2 was also evaluated as the reranker and gave no significant gain over LightGBM. Portion fitting and rule-based safety filters run outside the models. On the evaluation set, both stages beat the baseline system: retrieval **recall@10 +47%** and **recall@100 +11%**; reranking **NDCG@5 +5%**. Shipped to 10% of users in beta.
+- **Voice Log search (\~20% of food logs)** `NestJS` `Typesense`\
+  Built the search pipeline behind voice logging. A cloud LLM turns a Vietnamese transcript into structured queries (food, brand, alternative names, tags, grams). These search the food and recipe catalog, and results are reranked by preparation state (raw, cooked, processed), brand and food group. **Recall@10 up 22%** over keyword search alone, on an evaluation set of 1,000 hand-labeled queries. Reused the brand-aware ranking in Meal Scan (photo logging).
 - **Spec-driven development (SDD) workflow** `GitHub Spec Kit` `Playwright` `Maestro`\
-  One of the first two engineers on Wao's spec-driven AI workflow (Sep 2025): Jira ticket → AI-written spec → task list → implementation → AI code review. Added explicit task lists after agents lost context mid-task and shipped bugs. Proposed agent-run end-to-end tests, now used on web and mobile.
+  One of the first two engineers on Wao's spec-driven AI workflow: Jira ticket → AI-written spec → task list → implementation → AI code review. Added explicit task lists after agents lost context mid-task and shipped bugs. Proposed agent-run end-to-end tests, now used on web and mobile.
 
 ### **AI Engineer** @ Uniquify | Oct 2023 – Feb 2025
 
-- **SoC documentation chatbot** `LangGraph Python` `FastAPI` `Vue.js` `vLLM`\
+- **SoC documentation chatbot** `LangGraph` `FastAPI` `Vue.js` `vLLM`\
   Led a 4-person team building a RAG chatbot over \~2 GB of chip-design software manuals for the SoC and IP teams, using self-hosted, on-premises LLMs. Cut command lookup from about a minute of searching PDFs to under 10 seconds, with **95% answer accuracy** on a hand-built eval set based on the teams' real lookup tasks.
 - Built AI training modules (CV, NLP, LLMs, MLOps) and ran seminars and workshops to mentor the AI team.
 
