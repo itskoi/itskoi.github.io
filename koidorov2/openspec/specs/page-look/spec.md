@@ -1,7 +1,7 @@
 # page-look Specification
 
 ## Purpose
-The v2 page's fonts, colours and control styles around the garden, in light and dark, while v1 at /pomo/ keeps its own look.
+The v2 page's fonts, colours and control styles around the garden, in light and dark, at /pomo/.
 
 ## Requirements
 
@@ -38,13 +38,6 @@ When the system prefers a dark theme, the v2 page SHALL use a dark panel `#22293
 #### Scenario: Dark theme
 - **WHEN** the v2 page is opened with a dark colour-scheme preference
 - **THEN** the side panel is `#222932` and body text and accent text each have a contrast of at least 4.5:1 against it
-
-### Requirement: v1 keeps its look
-The paper style SHALL apply only to the v2 page. `/pomo/` SHALL keep its fonts and colours.
-
-#### Scenario: v1 unchanged
-- **WHEN** `/pomo/` is opened
-- **THEN** its accent is still tomato red `#bf3b2b` and its text is still set in Alegreya Sans
 
 ### Requirement: Paper UI approval
 The paper UI and the veined leaves SHALL be approved by the user from screenshots of the v2 page in light and dark and of the gallery at levels 3 and 5, before this change is complete. This is checked by review, not by an automated test.

@@ -2,9 +2,9 @@ schema: spec-driven
 skillsScope: project
 
 context: |
-  Koidoro v2 lives inside the itskoi.github.io repo: page at koidorov2/index.html (served at /koidorov2/), code in koidorov2/src/ (unit tests beside it; e2e in ../tests/e2e/koidorov2.spec.ts). The only edits outside koidorov2/ are build/test config and moving v1 timer effects into a hook in ../src/pomo/.
+  Koidoro v2 lives inside the itskoi.github.io repo: page at ../pomo/index.html (served at /pomo/, which v2 took over from v1), code in koidorov2/src/ (unit tests beside it; e2e in ../tests/e2e/koidorov2.spec.ts). The only edits outside koidorov2/ are build/test config and moving v1 timer effects into a hook in ../src/pomo/.
   Bun runs scripts; Vite bundles; Vitest + Playwright test; Biome lints. Follow ../specs/constitution.md and ../CLAUDE.md.
-  v2 shares v1's saved timer state (localStorage koidoro.state) and imports v1's timer modules from ../src/pomo/; /pomo/ must not change behaviour.
+  v2 shares v1's saved timer state (localStorage koidoro.state) and imports v1's timer modules from ../src/pomo/. v1's own page is retired.
   Write tasks test-first: every task names the test that proves it.
   Approved design: ../docs/superpowers/specs/2026-12-21-koidorov2-design.md. Mockup: https://claude.ai/artifact/6DWuM6GpboNu3Mi7oeoyWi
 

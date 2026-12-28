@@ -7,15 +7,15 @@ import { DEMO_PLANTS, DEMO_TREES, demoGarden, seedDemo } from './koidorov2-demo'
 // once.
 test.describe.configure({ mode: 'default' })
 
-test('/koidorov2/ renders the Koidoro v2 timer', async ({ page }) => {
-  await page.goto('/koidorov2/')
+test('/pomo/ renders the Koidoro v2 timer', async ({ page }) => {
+  await page.goto('/pomo/')
   await expect(page.getByRole('heading', { name: 'Koidoro' })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Start/ })).toBeVisible()
 })
 
-test('/koidorov2 without a slash redirects to v2', async ({ page }) => {
-  await page.goto('/koidorov2')
-  await expect(page).toHaveURL(/\/koidorov2\/$/)
+test('/pomo without a slash redirects to v2', async ({ page }) => {
+  await page.goto('/pomo')
+  await expect(page).toHaveURL(/\/pomo\/$/)
 })
 
 type SavedGarden = { ground: string; items: [string, number, number, number, number, number][] }
@@ -122,7 +122,7 @@ const isPaper = (rgb: number[]) => rgb.every((v, i) => Math.abs(v - PAPER[i]) <=
 const openQuick = async (page: Page) => {
   await page.goto('/favicon.svg')
   await page.evaluate(() => localStorage.setItem('koidorov2.detail', '1'))
-  await page.goto('/koidorov2/')
+  await page.goto('/pomo/')
 }
 
 test('draws the garden on paper', async ({ page }) => {
@@ -165,7 +165,7 @@ test.describe('the 3D garden', () => {
       localStorage.clear()
       localStorage.setItem('koidorov2.detail', '1')
     })
-    await page.goto('/koidorov2/')
+    await page.goto('/pomo/')
     await expect(page.locator('.garden-view canvas')).toBeVisible()
   })
 
@@ -255,7 +255,7 @@ test.describe('grass field', () => {
       },
       [detail, patch / 2],
     )
-    await page.goto('/koidorov2/')
+    await page.goto('/pomo/')
   }
   const blades = (page: Page) => page.locator('.garden-view canvas').getAttribute('data-grass')
 
@@ -278,7 +278,7 @@ test.describe('grass field', () => {
     page,
   }) => {
     await soilGarden(page, 3, 16)
-    await page.goto('/koidorov2/?unlock=all')
+    await page.goto('/pomo/?unlock=all')
     const stones = () => page.locator('.garden-view canvas').getAttribute('data-stones')
     const grassBefore = Number(await blades(page))
     expect(await stones()).toBe('0')
@@ -295,7 +295,7 @@ test.describe('grass field', () => {
     page,
   }) => {
     await soilGarden(page, 1)
-    await page.goto('/koidorov2/?unlock=all')
+    await page.goto('/pomo/?unlock=all')
     await page.getByRole('button', { name: 'Edit' }).click()
     await pickBrush(page, 'Mixes', 'Dry meadow')
     await drag(page)
@@ -310,7 +310,7 @@ test.describe('grass field', () => {
     page,
   }) => {
     await soilGarden(page, 1)
-    await page.goto('/koidorov2/?unlock=all')
+    await page.goto('/pomo/?unlock=all')
     await page.getByRole('button', { name: 'Edit' }).click()
     await pickBrush(page, 'Mixes', 'Tropical bed')
     await drag(page)
@@ -367,7 +367,7 @@ test.describe('songbirds and butterflies', () => {
       )
       localStorage.setItem('koidorov2.detail', '3')
     }, items)
-    await page.goto('/koidorov2/')
+    await page.goto('/pomo/')
     await page.waitForTimeout(500)
     return page.locator('.garden-view canvas').screenshot()
   }
@@ -408,7 +408,7 @@ test.describe('pond', () => {
       )
       localStorage.setItem('koidorov2.detail', String(detail))
     }, detail)
-    await page.goto('/koidorov2/')
+    await page.goto('/pomo/')
     await page.waitForTimeout(500)
   }
   const canvas = (page: Page) => page.locator('.garden-view canvas')
@@ -453,7 +453,7 @@ test('returns to the exact level-1 picture after visiting level 5', async ({ pag
     )
     localStorage.setItem('koidorov2.detail', '1')
   })
-  await page.goto('/koidorov2/')
+  await page.goto('/pomo/')
   const canvas = page.locator('.garden-view canvas')
   const slider = page.getByRole('slider', { name: 'Detail' })
   await page.waitForTimeout(500)
@@ -483,7 +483,7 @@ for (const light of [100, 50, 150])
         JSON.stringify({ v: 1, best: 3, fresh: [], ground, items }),
       )
     }, light)
-    await page.goto('/koidorov2/')
+    await page.goto('/pomo/')
     const canvas = page.locator('.garden-view canvas')
     const box = await canvas.boundingBox()
     if (!box) throw new Error('no canvas')
@@ -555,7 +555,7 @@ test.describe('the Light slider', () => {
       )
       localStorage.setItem('koidorov2.detail', '1')
     })
-    await page.goto('/koidorov2/')
+    await page.goto('/pomo/')
     await expect(page.locator('.garden-view canvas')).toBeVisible()
   })
 
@@ -606,7 +606,7 @@ test.describe('grid on the paper', () => {
       localStorage.clear()
       localStorage.setItem('koidorov2.detail', d)
     }, detail)
-    await page.goto('/koidorov2/')
+    await page.goto('/pomo/')
     await expect(page.locator('.garden-view canvas')).toBeVisible()
   }
 
@@ -649,7 +649,7 @@ test.describe('brush panel', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/favicon.svg')
     await page.evaluate(() => localStorage.clear())
-    await page.goto('/koidorov2/?unlock=all')
+    await page.goto('/pomo/?unlock=all')
     await page.getByRole('button', { name: 'Edit' }).click()
   })
 
@@ -709,7 +709,7 @@ test.describe('paper page style', () => {
       localStorage.clear()
       localStorage.setItem('koidorov2.detail', '1')
     })
-    await page.goto('/koidorov2/')
+    await page.goto('/pomo/')
     await expect(page.locator('.garden-view canvas')).toBeVisible()
   })
 
@@ -798,15 +798,6 @@ test.describe('paper page style', () => {
     })
     for (const c of contrast) expect(c).toBeGreaterThanOrEqual(4.5)
   })
-
-  test('leaves /pomo/ in tomato red and Alegreya Sans', async ({ page }) => {
-    await page.goto('/pomo/')
-    const accent = await page.evaluate(() =>
-      getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
-    )
-    expect(accent.toLowerCase()).toBe('#bf3b2b')
-    expect(await style(page, 'body', 'font-family')).toMatch(/^"?Alegreya Sans/)
-  })
 })
 
 test.describe('dark garden backdrop', () => {
@@ -848,7 +839,7 @@ test.describe('dark garden backdrop', () => {
       localStorage.clear()
       localStorage.setItem('koidorov2.detail', '3')
     })
-    await page.goto('/koidorov2/')
+    await page.goto('/pomo/')
     await expect(page.locator('.garden-view canvas')).toBeVisible()
     const canvas = page.locator('.garden-view canvas')
     const box = await canvas.boundingBox()

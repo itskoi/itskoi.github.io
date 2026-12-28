@@ -101,5 +101,5 @@ export async function seedDemo(page: Page) {
     localStorage.clear()
     localStorage.setItem('koidorov2.garden', text)
   }, saved)
-  await page.goto('/koidorov2/')
+  await page.goto('/pomo/')
 }

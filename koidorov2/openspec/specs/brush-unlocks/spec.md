@@ -72,12 +72,12 @@ On the development server only, opening the page with `?unlock=all` SHALL treat 
 
 #### Scenario: Dev server
 - **GIVEN** the dev server and a count of 0
-- **WHEN** the user opens `/koidorov2/?unlock=all`
+- **WHEN** the user opens `/pomo/?unlock=all`
 - **THEN** every brush can be picked, and after reloading without the parameter only the count-0 brushes are unlocked
 
 #### Scenario: Production build
 - **GIVEN** the production build and a count of 0
-- **WHEN** the user opens `/koidorov2/?unlock=all`
+- **WHEN** the user opens `/pomo/?unlock=all`
 - **THEN** only the count-0 brushes are unlocked
 
 ### Requirement: Garden tree milestones
