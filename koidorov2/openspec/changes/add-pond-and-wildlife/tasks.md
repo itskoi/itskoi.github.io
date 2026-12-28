@@ -15,12 +15,12 @@
 
 ## 3. Songbird and butterfly models
 
-- [ ] 3.1 Add soft-shaded parts with position-based colours to `models.ts`, plus `rig(id, detail)` (named joints with pivots), and make `model(id, detail)` merge a rig's joints in their rest pose. Verify in `models/models.test.ts`:
+- [x] 3.1 Add soft-shaded parts with position-based colours to `models.ts`, plus `rig(id, detail)` (named joints with pivots), and make `model(id, detail)` merge a rig's joints in their rest pose. Verify in `models/models.test.ts`:
   - a rig's joints merged equal `model()`;
   - solid parts point at the atlas's `white` cell from level 2;
   - existing models are unchanged: their triangle-count snapshot still passes.
-- [ ] 3.2 Build the songbird rig at levels 1 to 5. Verify in `models/models.test.ts`: "Robin size and colours", separate head, wing and leg joints, and the existing every-model and triangles-never-fall checks.
-- [ ] 3.3 Build the butterfly rig at levels 1 to 5, and the four painted wing textures with wing-space uvs. Verify in `models/models.test.ts`: "Wingspan" and the every-model checks. Verify in a new `models/wings.test.ts` that:
+- [x] 3.2 Build the songbird rig at levels 1 to 5. Verify in `models/models.test.ts`: "Robin size and colours", separate head, wing and leg joints, and the existing every-model and triangles-never-fall checks.
+- [x] 3.3 Build the butterfly rig at levels 1 to 5, and the four painted wing textures with wing-space uvs. Verify in `models/models.test.ts`: "Wingspan" and the every-model checks. Verify in a new `models/wings.test.ts` that:
   - "Four kinds" appear over 200 seeds;
   - each kind's texture is opaque inside its wing outline and clear outside it, using a recording `ctx` proxy as the leaf tests do.
 

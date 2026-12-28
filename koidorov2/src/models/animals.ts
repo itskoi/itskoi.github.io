@@ -143,6 +143,8 @@ const INK = '#453b33'
 const OLIVE = '#7a6446'
 const ROBIN = '#d8733a'
 const BELLY = '#eee4d2'
+// The robin is drawn at the mockup's proportions, then brought down to a real robin's 14 cm.
+const ROBIN_SIZE = 0.82
 
 function songbird(d: number): Joint[] {
   const curve = at(d, [1, 3, 5, 6, 8])
@@ -228,7 +230,7 @@ function songbird(d: number): Joint[] {
     ],
     d,
   )
-  return [
+  const joints: Joint[] = [
     { name: 'body', parent: null, pivot: new Vector3(0, 0.058, 0), geometry: body },
     { name: 'head', parent: 'body', pivot: new Vector3(0.038, 0.034, 0), geometry: head },
     { name: 'wingL', parent: 'body', pivot: new Vector3(0.012, 0.02, 0.03), geometry: wing(1) },
@@ -236,6 +238,11 @@ function songbird(d: number): Joint[] {
     { name: 'legL', parent: null, pivot: new Vector3(0.004, 0.03, 0.011), geometry: leg },
     { name: 'legR', parent: null, pivot: new Vector3(0.004, 0.03, -0.011), geometry: leg.clone() },
   ]
+  for (const j of joints) {
+    j.geometry.scale(ROBIN_SIZE, ROBIN_SIZE, ROBIN_SIZE)
+    j.pivot.multiplyScalar(ROBIN_SIZE)
+  }
+  return joints
 }
 
 // A butterfly: slender body, antennae, and two pairs of wings in wing-space uvs, so the
@@ -317,7 +324,7 @@ export function jointMatrix(id: RigId, joint: Joint, pose: Pose, out = new Matri
     if (joint.name === 'body') e.z = -0.35 * pose.peck
     else if (joint.name === 'head') {
       e.z = -pose.peck
-      p.y -= 0.025 * pose.peck
+      p.y -= 0.025 * ROBIN_SIZE * pose.peck
     } else if (joint.name === 'wingL') e.set(1.45 * (1 - open) - pose.flap * open, 1.3 * open, 0)
     else if (joint.name === 'wingR') e.set(-1.45 * (1 - open) + pose.flap * open, -1.3 * open, 0)
     else if (pose.flying >= 0.5) s.setScalar(0.0001) // legs tuck away in flight

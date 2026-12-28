@@ -1,6 +1,7 @@
 import { Box3, type BufferGeometry, Color, SRGBColorSpace, Triangle, Vector3 } from 'three'
 import { BRUSHES } from '../brushes'
 import { mulberry32 } from '../random'
+import { poseMatrices, REST, RIG_IDS, rig } from './animals'
 import {
   at,
   bambooCanes,
@@ -26,6 +27,7 @@ import {
 } from './detailed'
 import { ATLAS, BLADE_GREY, CENTRED, paddleBlade, RECTS, type Shape, uv } from './leaves'
 import { FOOTPRINT, MODEL_IDS, model, tint, treeModel, variants } from './models'
+import { BUTTERFLY_KINDS } from './wings'
 
 const TREES = BRUSHES.flatMap((b) => (b.kind === 'tree' && b.species ? [b.species] : []))
 const GARDEN = BRUSHES.flatMap((b) => (b.kind === 'tree' && !b.species ? [b.id] : []))
@@ -1893,5 +1895,100 @@ describe('bed grasses', () => {
     expect(mean(plumes(feather).map((p) => p.base.y))).toBeGreaterThan(mean(leafTips))
     const lean = (id: string) => mean(plumes(model(id, 3)).map((p) => Math.acos(p.up.y)))
     expect(lean('fountain')).toBeGreaterThan(lean('feather'))
+  })
+})
+
+describe('animal rigs', () => {
+  const box = (g: BufferGeometry) =>
+    new Box3().setFromBufferAttribute(g.getAttribute('position') as never)
+  const hsl = (g: BufferGeometry, i: number) => {
+    const c = g.getAttribute('color')
+    return new Color(c.getX(i), c.getY(i), c.getZ(i)).getHSL({ h: 0, s: 0, l: 0 }, SRGBColorSpace)
+  }
+
+  it.each(RIG_IDS.flatMap((id) => [1, 2, 3, 4, 5].map((d) => [id, d] as const)))(
+    '%s at level %i: its joints in the resting pose make up the model',
+    (id, d) => {
+      const joints = rig(id, d)
+      const ms = poseMatrices(id, joints, REST[id])
+      const g = model(id, d)
+      const pos = g.getAttribute('position')
+      let k = 0
+      const v = new Vector3()
+      joints.forEach((j, n) => {
+        const p = j.geometry.getAttribute('position')
+        for (let i = 0; i < p.count; i++, k++) {
+          v.fromBufferAttribute(p, i).applyMatrix4(ms[n])
+          expect(pos.getX(k)).toBeCloseTo(v.x, 6)
+          expect(pos.getY(k)).toBeCloseTo(v.y, 6)
+          expect(pos.getZ(k)).toBeCloseTo(v.z, 6)
+        }
+      })
+      expect(k).toBe(pos.count)
+    },
+  )
+
+  it.each(RIG_IDS.flatMap((id) => [2, 3, 4, 5].map((d) => [id, d] as const)))(
+    '%s at level %i samples only the white patch and never flutters',
+    (id, d) => {
+      const g = model(id, d)
+      const [uvs, flt] = [g.getAttribute('uv'), g.getAttribute('flutter')]
+      const w = uv('white')
+      for (let i = 0; i < uvs.count; i++) {
+        expect(uvs.getX(i)).toBe(w.u0)
+        expect(uvs.getY(i)).toBe(w.v0)
+        expect(flt.getX(i)).toBe(0)
+      }
+    },
+  )
+
+  it('gives the songbird a head, two wings and two legs apart from its body', () => {
+    expect(rig('songbird', 3).map((j) => j.name)).toEqual([
+      'body',
+      'head',
+      'wingL',
+      'wingR',
+      'legL',
+      'legR',
+    ])
+    expect(rig('butterfly', 3).map((j) => j.name)).toEqual(['body', 'wingL', 'wingR'])
+  })
+
+  it.each([1, 2, 3, 4, 5])('builds a robin 12 to 16 cm long at level %i', (d) => {
+    const size = box(model('songbird', d)).getSize(new Vector3())
+    expect(size.x).toBeGreaterThanOrEqual(0.12)
+    expect(size.x).toBeLessThanOrEqual(0.16)
+  })
+
+  it('colours the robin with an orange breast and a brown back', () => {
+    const g = model('songbird', 3)
+    const pos = g.getAttribute('position')
+    const b = box(g)
+    const size = b.getSize(new Vector3())
+    let breast = 0
+    let back = 0
+    for (let i = 0; i < pos.count; i++) {
+      // tail to beak and ground to crown, both 0..1
+      const x = (pos.getX(i) - b.min.x) / size.x
+      const y = (pos.getY(i) - b.min.y) / size.y
+      const c = hsl(g, i)
+      const orange = c.h * 360 > 10 && c.h * 360 < 35 && c.s > 0.5
+      const brown = c.h * 360 > 20 && c.h * 360 < 50 && c.s < 0.4 && c.l < 0.5
+      if (x > 0.55 && x < 0.8 && y > 0.3 && y < 0.6 && orange) breast++
+      if (x > 0.2 && x < 0.5 && y > 0.65 && brown) back++
+    }
+    expect(breast).toBeGreaterThan(10)
+    expect(back).toBeGreaterThan(10)
+  })
+
+  it.each([1, 2, 3, 4, 5])('spreads butterfly wings 9 to 12 cm at level %i', (d) => {
+    for (const kind of BUTTERFLY_KINDS) {
+      const joints = rig('butterfly', d, kind)
+      const wingL = box(joints[1].geometry)
+      const wingR = box(joints[2].geometry)
+      const span = wingL.max.z - wingR.min.z
+      expect(span).toBeGreaterThanOrEqual(0.09)
+      expect(span).toBeLessThanOrEqual(0.12)
+    }
   })
 })
