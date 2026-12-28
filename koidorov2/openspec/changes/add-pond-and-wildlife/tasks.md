@@ -36,7 +36,7 @@
   - "On the ground": height at most 10 cm, wings folded, when not flying;
   - "A flight": at least one flight a minute, wings flapping, landing again, never above 1.5 m;
   - "In the air": 0.3 to 1.2 m, wing angle changes over a quarter second.
-- [ ] 4.3 Draw both as one instanced mesh per (brush, joint) in `scene.ts`, posed each frame from `behave`, with a painted-wing material per butterfly kind. Skip their ground shade in `groundPixels`. Verify:
+- [x] 4.3 Draw both as one instanced mesh per (brush, joint) in `scene.ts`, posed each frame from `behave`, with a painted-wing material per butterfly kind. Skip their ground shade in `groundPixels`. Verify:
   - in `scene/ground.test.ts`: "A placed songbird" (texture identical with and without it, at Detail 3), while a corgi still darkens the ground;
   - in `tests/e2e/koidorov2.spec.ts`: a placed songbird and butterfly show on the canvas; two screenshots 1 s apart differ near them; with reduced motion emulated they do not.
 

@@ -42,9 +42,11 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { type Brush, brush } from '../brushes'
 import { type Garden, GRID, HALF, type Item, inGarden, type Point } from '../garden'
+import { isRig, type Joint, poseMatrices, type RigId, rig } from '../models/animals'
 import { fieldSpray, stone } from '../models/detailed'
 import { leafTexture } from '../models/leaves'
 import { FOOTPRINT, MODEL_IDS, model, tint, variantOf, variants } from '../models/models'
+import { BUTTERFLY_KINDS, type ButterflyKind, butterflyKind, wingTexture } from '../models/wings'
 import {
   backdrop,
   GROUND_LIGHT,
@@ -59,7 +61,7 @@ import {
 import { gardenRim } from './garden-grid'
 import { grassBlades } from './grass-field'
 import { groundPixels } from './ground'
-import { BREEZE, SWAY_AMOUNT, wander } from './motion'
+import { BREEZE, behave, SWAY_AMOUNT, wander } from './motion'
 import { STONE_RADIUS, steppingStones } from './stones'
 
 export type SceneState = {
@@ -138,7 +140,7 @@ function makeMaterials(detail: number, time: { value: number }, leaves: Texture)
       if (detail === 1) {
         const m = new MeshLambertMaterial({
           vertexColors: true,
-          side: kind === 'plant' ? DoubleSide : undefined,
+          side: kind === 'plant' || kind === 'animal' ? DoubleSide : undefined,
         })
         return [id, { look: sway ? withSway(m, sway, time) : m, depth: null }]
       }
@@ -256,7 +258,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     dropField()
     dropStones()
     geometries = new Map(
-      MODEL_IDS.flatMap((id) =>
+      MODEL_IDS.filter((id) => !isRig(id)).flatMap((id) =>
         Array.from(
           { length: variants(id, level) },
           (_, v) => [key(id, v), model(id, level, v)] as const,
@@ -264,6 +266,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
       ),
     )
     materials = makeMaterials(level, time, leaves)
+    buildRigs(level)
     renderer.toneMapping = level >= TONE_FROM ? NeutralToneMapping : NoToneMapping
     const shadows = level >= SHADOWS_FROM
     renderer.shadowMap.enabled = shadows
@@ -383,6 +386,99 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   let state: SceneState | null = null
   let animals: Item[] = []
 
+  // Songbirds and butterflies: one instanced mesh per moving part, posed every frame. Butterflies
+  // come as one set per kind, each kind's wings painted with its own texture from level 2.
+  type RigSet = {
+    id: RigId
+    kind: ButterflyKind | null
+    joints: Joint[]
+    meshes: InstancedMesh[]
+    wings: Material | null
+    items: Item[]
+  }
+  let rigSets: RigSet[] = []
+  function rigMeshes(set: RigSet, capacity: number) {
+    const look = materials.get(set.id)?.look
+    if (!look) return []
+    return set.joints.map((j) => {
+      const mesh = new InstancedMesh(
+        j.geometry,
+        set.wings && j.name.startsWith('wing') ? set.wings : look,
+        capacity,
+      )
+      mesh.count = 0
+      mesh.receiveShadow = true
+      mesh.frustumCulled = false
+      scene.add(mesh)
+      return mesh
+    })
+  }
+  function buildRigs(level: number) {
+    dropRigs()
+    const sets: [RigId, ButterflyKind | null][] = [
+      ['songbird', null],
+      ...BUTTERFLY_KINDS.map((k) => ['butterfly', k] as [RigId, ButterflyKind]),
+    ]
+    rigSets = sets.map(([id, kind]) => {
+      const set: RigSet = {
+        id,
+        kind,
+        joints: rig(id, level, kind ?? undefined),
+        meshes: [],
+        wings:
+          kind && level > 1
+            ? new MeshLambertMaterial({ map: wingTexture(kind), side: DoubleSide, alphaTest: 0.5 })
+            : null,
+        items: [],
+      }
+      set.meshes = rigMeshes(set, 16)
+      return set
+    })
+  }
+  function dropRigs() {
+    for (const set of rigSets) {
+      for (const mesh of set.meshes) {
+        scene.remove(mesh)
+        mesh.dispose()
+      }
+      for (const j of set.joints) j.geometry.dispose()
+      if (set.wings instanceof MeshLambertMaterial) set.wings.map?.dispose()
+      set.wings?.dispose()
+    }
+    rigSets = []
+  }
+  function setRigItems(items: Item[]) {
+    for (const set of rigSets) {
+      set.items = items.filter(
+        (i) => i.brush === set.id && (!set.kind || butterflyKind(i.seed) === set.kind),
+      )
+      if (set.meshes[0] && set.meshes[0].instanceMatrix.count < set.items.length) {
+        for (const mesh of set.meshes) {
+          scene.remove(mesh)
+          mesh.dispose()
+        }
+        set.meshes = rigMeshes(set, 2 ** Math.ceil(Math.log2(set.items.length + 1)))
+      }
+      for (const mesh of set.meshes) mesh.count = set.items.length
+    }
+  }
+  const placement = new Matrix4()
+  const jointWorld = new Matrix4()
+  function poseRigs(reduced: boolean) {
+    for (const set of rigSets)
+      set.items.forEach((i, n) => {
+        const pose = behave(set.id, i.seed, time.value, reduced)
+        scratch.p.set(i.x + pose.dx, pose.dy, i.z + pose.dz)
+        scratch.q.setFromAxisAngle(UP, reduced ? i.turn : pose.heading)
+        scratch.s.setScalar(i.scale)
+        placement.compose(scratch.p, scratch.q, scratch.s)
+        poseMatrices(set.id, set.joints, pose).forEach((m, k) => {
+          set.meshes[k].setMatrixAt(n, jointWorld.multiplyMatrices(placement, m))
+          set.meshes[k].instanceMatrix.needsUpdate = true
+        })
+      })
+  }
+
   function place(mesh: InstancedMesh, n: number, i: Item, dx = 0, dz = 0, heading = i.turn) {
     scratch.p.set(i.x + dx, 0, i.z + dz)
     scratch.q.setFromAxisAngle(UP, heading)
@@ -429,7 +525,8 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
       mesh.instanceMatrix.needsUpdate = true
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
     }
-    animals = items.filter((i) => brush(i.brush).kind === 'animal')
+    animals = items.filter((i) => brush(i.brush).kind === 'animal' && !isRig(i.brush))
+    setRigItems(items)
   }
 
   function update(next: SceneState) {
@@ -566,6 +663,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
         m.instanceMatrix.needsUpdate = true
       }
     }
+    poseRigs(reduced)
     renderer.render(scene, camera)
   }
   tick()
@@ -589,6 +687,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
         m.depth?.dispose()
       }
       for (const m of meshes.values()) m.dispose()
+      dropRigs()
       dropField()
       dropStones()
       leaves.dispose()

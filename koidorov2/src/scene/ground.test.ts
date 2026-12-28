@@ -155,6 +155,14 @@ describe('ground texture', () => {
     expect(brightness(moved, pixelAt(5, 5))).toBeLessThan(brightness(plain, pixelAt(5, 5)) * 0.8)
   })
 
+  it("leaves no shade under a songbird or a butterfly, but keeps the corgi's", () => {
+    const plain = groundPixels(grass(), [], 3).data
+    for (const id of ['songbird', 'butterfly'])
+      expect(groundPixels(grass(), [{ ...tree(0, 0), brush: id }], 3).data).toEqual(plain)
+    const corgi = groundPixels(grass(), [{ ...tree(0, 0), brush: 'corgi' }], 3).data
+    expect(brightness(corgi, pixelAt(0, 0))).toBeLessThan(brightness(plain, pixelAt(0, 0)))
+  })
+
   const bare = () => new Uint8Array(GRID * GRID).fill(BARE)
   const alpha = (data: Uint8Array, i: number) => data[i * 4 + 3]
 

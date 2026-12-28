@@ -354,6 +354,45 @@ test.describe('grass field', () => {
   })
 })
 
+test.describe('songbirds and butterflies', () => {
+  // Bare soil at Detail 3, so nothing but the animals can move.
+  async function wildGarden(page: Page, items: unknown[]) {
+    await page.goto('/favicon.svg')
+    await page.evaluate((items) => {
+      localStorage.clear()
+      const ground = btoa('\0'.repeat(64 * 64))
+      localStorage.setItem(
+        'koidorov2.garden',
+        JSON.stringify({ v: 1, best: 0, fresh: [], ground, items }),
+      )
+      localStorage.setItem('koidorov2.detail', '3')
+    }, items)
+    await page.goto('/koidorov2/')
+    await page.waitForTimeout(500)
+    return page.locator('.garden-view canvas').screenshot()
+  }
+  const flock = [0, 1, 2, 3, 4].flatMap((k) => [
+    ['songbird', k - 2, 1, 0, 1, 10 + k],
+    ['butterfly', k - 2, -1, 0, 1, 20 + k],
+  ])
+
+  test('show on the canvas and move', async ({ page }) => {
+    const empty = await wildGarden(page, [])
+    const first = await wildGarden(page, flock)
+    expect(first.equals(empty)).toBe(false)
+    await page.waitForTimeout(1000)
+    const later = await page.locator('.garden-view canvas').screenshot()
+    expect(later.equals(first)).toBe(false)
+  })
+
+  test('rest still under reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const first = await wildGarden(page, flock)
+    await page.waitForTimeout(1000)
+    expect((await page.locator('.garden-view canvas').screenshot()).equals(first)).toBe(true)
+  })
+})
+
 test('returns to the exact level-1 picture after visiting level 5', async ({ page }) => {
   test.setTimeout(90_000)
   await page.emulateMedia({ reducedMotion: 'reduce' })

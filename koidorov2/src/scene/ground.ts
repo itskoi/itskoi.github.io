@@ -1,6 +1,7 @@
 import { Color, SRGBColorSpace } from 'three'
 import { brush } from '../brushes'
 import { BARE, CELL, GRID, HALF, type Item } from '../garden'
+import { isRig } from '../models/animals'
 import { FOOTPRINT } from '../models/models'
 import { paint } from '../palette'
 
@@ -81,7 +82,8 @@ export function groundPixels(
   const light = new Float32Array(size * size).fill(1)
   for (const i of items) {
     const kind = brush(i.brush).kind
-    const strength = SHADE[kind] ?? 0
+    // Songbirds and butterflies move off their spot, so a shade there would mark nothing.
+    const strength = isRig(i.brush) ? 0 : (SHADE[kind] ?? 0)
     const r = (FOOTPRINT[i.brush]?.radius ?? 0.5) * i.scale * (kind === 'tree' ? 0.75 : 0.9)
     const rp = (r / CELL) * SCALE
     const cx = ((i.x + HALF) / CELL) * SCALE
