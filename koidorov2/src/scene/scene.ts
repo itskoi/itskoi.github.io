@@ -62,6 +62,7 @@ import { gardenRim } from './garden-grid'
 import { grassBlades } from './grass-field'
 import { groundPixels } from './ground'
 import { BREEZE, behave, SWAY_AMOUNT, wander } from './motion'
+import { CLUMP_KINDS, clump, lilyPad, pebble, pondLife, pondSurface, waterLily } from './pond'
 import { STONE_RADIUS, steppingStones } from './stones'
 
 export type SceneState = {
@@ -257,6 +258,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     meshes.clear()
     dropField()
     dropStones()
+    dropPond()
     geometries = new Map(
       MODEL_IDS.filter((id) => !isRig(id)).flatMap((id) =>
         Array.from(
@@ -357,6 +359,89 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     stones.geometry.dispose()
     stones.dispose()
     stones = null
+  }
+
+  // The pond from level 3: its moving surface, and its pads, lilies, pebbles and bank clumps,
+  // each kind one instanced mesh.
+  let pond: (Mesh | InstancedMesh)[] = []
+  function paintPond(next: SceneState) {
+    dropPond()
+    const ground = next.garden.ground
+    const surface = detail >= 3 ? pondSurface(ground, time) : null
+    canvas.dataset.pond = String(surface ? surface.geometry.getAttribute('position').count / 6 : 0)
+    if (!surface) return
+    pond.push(surface)
+    const solid = materials.get('rocks')?.look
+    const swaying = materials.get('feather')?.look
+    if (!solid || !swaying) return
+    const life = pondLife(ground, detail)
+    const tone = new Color()
+    const lay = (
+      geometry: BufferGeometry,
+      material: Material,
+      rows: { x: number; z: number; turn: number }[],
+      size: (i: number) => [number, number, number],
+      shade: (i: number) => number,
+    ) => {
+      if (!rows.length) return geometry.dispose()
+      const mesh = new InstancedMesh(geometry, material, rows.length)
+      rows.forEach((r, i) => {
+        scratch.p.set(r.x, 0, r.z)
+        scratch.q.setFromAxisAngle(UP, r.turn)
+        scratch.s.set(...size(i))
+        mesh.setMatrixAt(i, scratch.m.compose(scratch.p, scratch.q, scratch.s))
+        mesh.setColorAt(i, tone.setScalar(shade(i)))
+      })
+      mesh.receiveShadow = true
+      mesh.frustumCulled = false
+      pond.push(mesh)
+    }
+    const { pads, lilies, pebbles, clumps } = life
+    lay(
+      lilyPad(detail),
+      solid,
+      pads,
+      (i) => [pads[i].size, 1, pads[i].size],
+      (i) => 0.9 + pads[i].tone * 0.15,
+    )
+    for (const pink of [false, true]) {
+      const rows = lilies.filter((l) => l.pink === pink)
+      lay(
+        waterLily(pink, detail),
+        solid,
+        rows,
+        () => [1, 1, 1],
+        () => 1,
+      )
+    }
+    const s = (i: number) => pebbles[i].size
+    lay(
+      pebble(detail),
+      solid,
+      pebbles,
+      (i) => [s(i), s(i), s(i)],
+      (i) => 0.85 + pebbles[i].tone * 0.3,
+    )
+    for (const kind of CLUMP_KINDS) {
+      const rows = clumps.filter((c) => c.kind === kind)
+      lay(
+        clump(kind, detail),
+        swaying,
+        rows,
+        (i) => [rows[i].size, rows[i].size, rows[i].size],
+        () => 1,
+      )
+    }
+    for (const m of pond) scene.add(m)
+  }
+  function dropPond() {
+    for (const m of pond) {
+      scene.remove(m)
+      m.geometry.dispose()
+      if (m instanceof InstancedMesh) m.dispose()
+      else (m.material as Material).dispose()
+    }
+    pond = []
   }
 
   function paintGround(next: SceneState) {
@@ -548,6 +633,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     if (relevel || prev?.garden.ground !== next.garden.ground) {
       paintField(next)
       paintStones(next)
+      paintPond(next)
       renderer.shadowMap.needsUpdate = true
     }
     const edit = next.mode === 'edit'
@@ -688,6 +774,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
       }
       for (const m of meshes.values()) m.dispose()
       dropRigs()
+      dropPond()
       dropField()
       dropStones()
       leaves.dispose()

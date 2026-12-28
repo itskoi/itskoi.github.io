@@ -48,11 +48,11 @@
   - no bank against bare cells;
   - "Level 2": flat blue;
   - the existing ground tests still pass.
-- [ ] 5.3 Add the pond overlay over Water cells from level 3, on the shared time uniform, faded at the bank. Verify in `tests/e2e/koidorov2.spec.ts`:
+- [x] 5.3 Add the pond overlay over Water cells from level 3, on the shared time uniform, faded at the bank. Verify in `tests/e2e/koidorov2.spec.ts`:
   - "Moving water": a patch of pond differs 1 s apart;
   - "Reduced motion": no difference;
   - at Detail 2 there is no overlay (`canvas.dataset.pond` is 0, set like `dataset.stones`).
-- [ ] 5.4 Add `scene/pond.ts` for pads, water lilies, pebbles and bank clumps, and draw them with the bank clumps swaying. Verify in `scene/pond.test.ts`:
+- [x] 5.4 Add `scene/pond.ts` for pads, water lilies, pebbles and bank clumps, and draw them with the bank clumps swaying. Verify in `scene/pond.test.ts`:
   - "Open water": pads only on cells whose eight neighbours are water, some with flowers;
   - "A pond's edge": pebbles and clumps only on edge cells, with some edge left open;
   - "Stable pads": painting Water elsewhere keeps existing rows;

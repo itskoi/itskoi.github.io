@@ -393,6 +393,48 @@ test.describe('songbirds and butterflies', () => {
   })
 })
 
+test.describe('pond', () => {
+  // A pond of Water in the middle of bare soil, so nothing else can move.
+  async function pondGarden(page: Page, detail: number) {
+    await page.goto('/favicon.svg')
+    await page.evaluate((detail) => {
+      localStorage.clear()
+      const cells = Array.from({ length: 64 * 64 }, (_, i) =>
+        Math.abs((i % 64) - 31.5) < 6 && Math.abs(Math.floor(i / 64) - 31.5) < 6 ? '\x03' : '\0',
+      )
+      localStorage.setItem(
+        'koidorov2.garden',
+        JSON.stringify({ v: 1, best: 0, fresh: [], ground: btoa(cells.join('')), items: [] }),
+      )
+      localStorage.setItem('koidorov2.detail', String(detail))
+    }, detail)
+    await page.goto('/koidorov2/')
+    await page.waitForTimeout(500)
+  }
+  const canvas = (page: Page) => page.locator('.garden-view canvas')
+
+  test('moves its water from Detail 3', async ({ page }) => {
+    await pondGarden(page, 3)
+    expect(Number(await canvas(page).getAttribute('data-pond'))).toBe(144)
+    const first = await canvas(page).screenshot()
+    await page.waitForTimeout(1000)
+    expect((await canvas(page).screenshot()).equals(first)).toBe(false)
+  })
+
+  test('stands still under reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await pondGarden(page, 3)
+    const first = await canvas(page).screenshot()
+    await page.waitForTimeout(1000)
+    expect((await canvas(page).screenshot()).equals(first)).toBe(true)
+  })
+
+  test('has no moving surface at Detail 2', async ({ page }) => {
+    await pondGarden(page, 2)
+    expect(await canvas(page).getAttribute('data-pond')).toBe('0')
+  })
+})
+
 test('returns to the exact level-1 picture after visiting level 5', async ({ page }) => {
   test.setTimeout(90_000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
