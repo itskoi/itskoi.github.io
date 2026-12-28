@@ -26,13 +26,13 @@
 
 ## 4. Movement and drawing
 
-- [ ] 4.1 Add `behave(id, seed, t, reduced)` for the songbird and butterfly, keeping `wander` for the corgi. Verify in `scene/motion.test.ts`:
+- [x] 4.1 Add `behave(id, seed, t, reduced)` for the songbird and butterfly, keeping `wander` for the corgi. Verify in `scene/motion.test.ts`:
   - "A long watch": within 1.6 m over ten minutes for 50 seeds of each, and for the corgi;
   - no jump between samples 1/60 s apart, including across the start and end of a flight;
   - different seeds out of step;
   - reduced motion returns the resting pose at the placed spot;
   - "Painting nearby": `behave` takes only seed and time.
-- [ ] 4.2 Add the songbird's hops, pecks and flights, and the butterfly's height, beats and glides. Verify in `scene/motion.test.ts`:
+- [x] 4.2 Add the songbird's hops, pecks and flights, and the butterfly's height, beats and glides. Verify in `scene/motion.test.ts`:
   - "On the ground": height at most 10 cm, wings folded, when not flying;
   - "A flight": at least one flight a minute, wings flapping, landing again, never above 1.5 m;
   - "In the air": 0.3 to 1.2 m, wing angle changes over a quarter second.

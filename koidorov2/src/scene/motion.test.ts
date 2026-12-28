@@ -1,6 +1,7 @@
+import { REST, RIG_IDS } from '../models/animals'
 import { LAWN_FLUTTER, TREE_STYLES } from '../models/detailed'
 import { model, variants } from '../models/models'
-import { BREEZE, sway, WANDER_RADIUS, wander } from './motion'
+import { BREEZE, behave, sway, WANDER_RADIUS, wander } from './motion'
 import { SWAY } from './scene'
 
 describe('breeze', () => {
@@ -68,5 +69,90 @@ describe('wander', () => {
 
   it('stands still at home under reduced motion', () => {
     for (let t = 0; t < 10; t++) expect(wander(42, t, true)).toEqual({ dx: 0, dz: 0, heading: 0 })
+  })
+})
+
+describe('behave', () => {
+  const SEEDS = Array.from({ length: 50 }, (_, i) => i * 7919 + 13)
+  const seconds = (n: number, step = 1) => Array.from({ length: n / step }, (_, i) => i * step)
+
+  it.each(RIG_IDS)('keeps a %s within 1.6 m of its spot over ten minutes', (id) => {
+    for (const seed of SEEDS)
+      for (const t of seconds(600)) {
+        const p = behave(id, seed, t, false)
+        expect(Math.hypot(p.dx, p.dz)).toBeLessThanOrEqual(WANDER_RADIUS)
+      }
+  })
+
+  it('keeps the corgi within 1.6 m too', () => {
+    for (const seed of SEEDS)
+      for (const t of seconds(600)) {
+        const w = wander(seed, t, false)
+        expect(Math.hypot(w.dx, w.dz)).toBeLessThanOrEqual(WANDER_RADIUS)
+      }
+  })
+
+  it.each(RIG_IDS)('never jumps: a %s moves under 10 cm in a 60th of a second', (id) => {
+    for (const seed of SEEDS.slice(0, 5)) {
+      let last = behave(id, seed, 0, false)
+      for (const t of seconds(120, 1 / 60).slice(1)) {
+        const p = behave(id, seed, t, false)
+        expect(Math.hypot(p.dx - last.dx, p.dy - last.dy, p.dz - last.dz)).toBeLessThan(0.1)
+        last = p
+      }
+    }
+  })
+
+  it.each(RIG_IDS)('moves two %ss with different seeds out of step', (id) => {
+    const apart = seconds(60).filter((t) => {
+      const [a, b] = [behave(id, 1, t, false), behave(id, 2, t, false)]
+      return Math.hypot(a.dx - b.dx, a.dz - b.dz) > 0.05
+    })
+    expect(apart.length).toBeGreaterThan(30)
+  })
+
+  it.each(RIG_IDS)('rests a %s at its spot under reduced motion', (id) => {
+    for (const t of [0, 3.3, 47]) expect(behave(id, 5, t, true)).toEqual(REST[id])
+  })
+
+  it('depends on nothing but the animal, its seed and the time', () => {
+    expect(behave.length).toBe(4)
+    expect(behave('songbird', 9, 12.5, false)).toEqual(behave('songbird', 9, 12.5, false))
+  })
+
+  it('keeps a songbird on the ground, wings folded, when it is not flying', () => {
+    for (const seed of SEEDS.slice(0, 10))
+      for (const t of seconds(120, 0.1)) {
+        const p = behave('songbird', seed, t, false)
+        if (p.flying) continue
+        expect(p.dy).toBeLessThanOrEqual(0.1)
+        expect(p.dy).toBeGreaterThanOrEqual(0)
+      }
+  })
+
+  it('flies a songbird at least once a minute, flapping, never above 1.5 m, and lands', () => {
+    for (const seed of SEEDS.slice(0, 10)) {
+      const ps = seconds(60, 0.05).map((t) => behave('songbird', seed, t, false))
+      const flying = ps.filter((p) => p.flying)
+      expect(flying.length).toBeGreaterThan(0)
+      expect(new Set(flying.map((p) => p.flap.toFixed(2))).size).toBeGreaterThan(3)
+      for (const p of ps) expect(p.dy).toBeLessThanOrEqual(1.5)
+      const takeoff = ps.findIndex((p) => p.flying)
+      const landed = ps.slice(takeoff).find((p) => !p.flying)
+      expect(landed?.dy).toBeLessThan(0.06)
+    }
+  })
+
+  it('keeps a butterfly 0.3 to 1.2 m up, its wings always moving', () => {
+    for (const seed of SEEDS.slice(0, 10))
+      for (const t of seconds(60, 0.5)) {
+        const [a, b] = [
+          behave('butterfly', seed, t, false),
+          behave('butterfly', seed, t + 0.25, false),
+        ]
+        expect(a.dy).toBeGreaterThanOrEqual(0.3)
+        expect(a.dy).toBeLessThanOrEqual(1.2)
+        expect(a.flap).not.toBeCloseTo(b.flap, 3)
+      }
   })
 })
