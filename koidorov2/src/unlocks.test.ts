@@ -78,6 +78,8 @@ describe('milestones', () => {
       'Bird of paradise': 110,
       Banana: 112,
       'Tropical bed': 114,
+      Songbird: 116,
+      Butterfly: 118,
     })
   })
 
@@ -102,10 +104,10 @@ describe('milestones', () => {
     for (const b of BRUSHES.filter((b) => b.at > 30)) expect(open).not.toContain(b.name)
   })
 
-  it('keeps going past Tre, one brush every two sessions up to Tropical bed at 114', () => {
+  it('keeps going past Tre, one brush every two sessions up to Butterfly at 118', () => {
     expect(nextUnlock(30)).toEqual({ left: 2, brushes: [brush('gravel')] })
     const after = BRUSHES.filter((b) => b.at > 30).map((b) => b.at)
-    expect(after).toEqual(Array.from({ length: 42 }, (_, i) => 32 + 2 * i))
+    expect(after).toEqual(Array.from({ length: 44 }, (_, i) => 32 + 2 * i))
   })
 
   it('unlocks the garden trees after Đa', () => {
@@ -150,6 +152,17 @@ describe('milestones', () => {
     expect(nextUnlock(112)).toEqual({ left: 2, brushes: [brush('tropical')] })
   })
 
+  it('unlocks Songbird after the tropical bed', () => {
+    expect(nextUnlock(114)).toEqual({ left: 2, brushes: [brush('songbird')] })
+  })
+
+  it('unlocks Butterfly last', () => {
+    const open = unlockedAt(116)
+    expect(open).toContain('Songbird')
+    expect(open).not.toContain('Butterfly')
+    expect(nextUnlock(116)).toEqual({ left: 2, brushes: [brush('butterfly')] })
+  })
+
   it('unlocks every plant of a mix before the mix', () => {
     const mixes = BRUSHES.flatMap((b) => (b.kind === 'mix' ? [b] : []))
     expect(mixes.map((m) => m.name)).toEqual([
@@ -179,8 +192,8 @@ describe('progress', () => {
   })
 
   it('has none once everything is unlocked', () => {
-    expect(nextUnlock(114)).toBeNull()
-    expect(unlockedAt(114)).toHaveLength(BRUSHES.length)
+    expect(nextUnlock(118)).toBeNull()
+    expect(unlockedAt(118)).toHaveLength(BRUSHES.length)
   })
 
   it('lists what a session crossed', () => {

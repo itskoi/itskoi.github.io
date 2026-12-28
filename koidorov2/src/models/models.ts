@@ -17,6 +17,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Species } from '@/pomo/session'
 import { paint } from '../palette'
 import { mulberry32 } from '../random'
+import { isRig, RIG_IDS, restModel } from './animals'
 import {
   at,
   bamboo as bambooClump,
@@ -612,7 +613,7 @@ Object.assign(BUILDERS, {
   ],
 })
 
-export const MODEL_IDS = Object.keys(BUILDERS)
+export const MODEL_IDS = [...Object.keys(BUILDERS), ...RIG_IDS]
 
 // Extents in metres, used by the tests and by the scene to size selection rings.
 export const FOOTPRINT: Record<string, { radius: number; height: number }> = {
@@ -665,6 +666,8 @@ export const FOOTPRINT: Record<string, { radius: number; height: number }> = {
   lantern: { radius: 0.4, height: 1.4 },
   bench: { radius: 0.8, height: 0.95 },
   corgi: { radius: 0.6, height: 0.6 },
+  songbird: { radius: 0.15, height: 0.15 },
+  butterfly: { radius: 0.1, height: 0.06 },
 }
 
 const TREE_IDS = [
@@ -682,6 +685,7 @@ export const variantOf = (id: string, seed: number, detail: number) => seed % va
 // the leaf texture and are drawn with the cut-out material.
 // Trees and plants carry baked shade from level 2; shade = false builds them without it.
 export function model(id: string, detail = 1, variant = 0, shade = true): BufferGeometry {
+  if (isRig(id)) return restModel(id, detail)
   if (detail === 1) return build(BUILDERS[id](1))
   const g = built(id, detail, variant, shade)
   if (!shade || !(TREE_IDS.includes(id) || id in PLANTS)) return g

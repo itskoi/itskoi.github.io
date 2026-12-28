@@ -8,7 +8,7 @@
 
 ## 2. Brushes and milestones
 
-- [ ] 2.1 Add the Songbird (116) and Butterfly (118) brushes with colours, footprints and level-1 drafts. Verify:
+- [x] 2.1 Add the Songbird (116) and Butterfly (118) brushes with colours, footprints and level-1 drafts. Verify:
   - in `unlocks.test.ts`: "Songbird after the tropical bed", "Butterfly last", and the updated "Everything unlocked" at 118 (`nextUnlock(118)` is null);
   - in `App.test.tsx`: "says when everything is unlocked" at 118;
   - in `models/models.test.ts`: the existing every-painted-brush checks (coloured, upright, inside its footprint) pass for both at level 1.
