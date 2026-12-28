@@ -355,17 +355,20 @@ test.describe('grass field', () => {
 })
 
 // Bare soil at Detail 3, so nothing but the animals can move.
-async function wildGarden(page: Page, items: unknown[]) {
+async function wildGarden(page: Page, items: unknown[], detail = 3) {
   await page.goto('/favicon.svg')
-  await page.evaluate((items) => {
-    localStorage.clear()
-    const ground = btoa('\0'.repeat(64 * 64))
-    localStorage.setItem(
-      'koidorov2.garden',
-      JSON.stringify({ v: 1, best: 0, fresh: [], ground, items }),
-    )
-    localStorage.setItem('koidorov2.detail', '3')
-  }, items)
+  await page.evaluate(
+    ({ items, detail }) => {
+      localStorage.clear()
+      const ground = btoa('\0'.repeat(64 * 64))
+      localStorage.setItem(
+        'koidorov2.garden',
+        JSON.stringify({ v: 1, best: 0, fresh: [], ground, items }),
+      )
+      localStorage.setItem('koidorov2.detail', String(detail))
+    },
+    { items, detail },
+  )
   await page.goto('/pomo/')
   await page.waitForTimeout(500)
   return page.locator('.garden-view canvas').screenshot()
@@ -431,6 +434,27 @@ test.describe('pets', () => {
     const empty = await wildGarden(page, [])
     const first = await wildGarden(page, pets)
     expect(first.equals(empty)).toBe(false)
+    await page.waitForTimeout(1000)
+    expect((await page.locator('.garden-view canvas').screenshot()).equals(first)).toBe(false)
+  })
+
+  test('bend their models with no shader error', async ({ page }) => {
+    const errors: string[] = []
+    page.on('console', (m) => {
+      if (/error|warning/.test(m.type()) && m.text().includes('THREE.WebGLProgram'))
+        errors.push(m.text())
+    })
+    const loaded = ['corgi', 'retriever', 'shorthair'].map((id) =>
+      page.waitForResponse((r) => r.url().endsWith(`/${id}.glb`) && r.ok()),
+    )
+    await wildGarden(page, pets)
+    await Promise.all(loaded)
+    await page.waitForTimeout(1500)
+    expect(errors).toEqual([])
+  })
+
+  test('still walk as unbent drafts at Detail 1', async ({ page }) => {
+    const first = await wildGarden(page, pets, 1)
     await page.waitForTimeout(1000)
     expect((await page.locator('.garden-view canvas').screenshot()).equals(first)).toBe(false)
   })

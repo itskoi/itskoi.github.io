@@ -9,6 +9,7 @@ import {
   Fog,
   GridHelper,
   HemisphereLight,
+  InstancedBufferAttribute,
   InstancedMesh,
   Line,
   LinearFilter,
@@ -46,7 +47,7 @@ import { isRig, type Joint, poseMatrices, type RigId, rig } from '../models/anim
 import { fieldSpray, stone } from '../models/detailed'
 import { leafTexture } from '../models/leaves'
 import { FOOTPRINT, MODEL_IDS, model, tint, variantOf, variants } from '../models/models'
-import { isPet, loadPet, type PetId } from '../models/pets'
+import { BODY, type Body, isPet, loadPet, PET_LENGTH, type PetId, STEP } from '../models/pets'
 import { BUTTERFLY_KINDS, type ButterflyKind, butterflyKind, wingTexture } from '../models/wings'
 import {
   backdrop,
@@ -62,7 +63,16 @@ import {
 import { gardenRim } from './garden-grid'
 import { grassBlades } from './grass-field'
 import { groundPixels } from './ground'
-import { BREEZE, behave, SWAY_AMOUNT, wander } from './motion'
+import {
+  BREEZE,
+  behave,
+  dryHome,
+  follow,
+  type Roam,
+  roamAt,
+  roomToRoam,
+  SWAY_AMOUNT,
+} from './motion'
 import { CLUMP_KINDS, clump, lilyPad, pebble, pondLife, pondSurface, waterLily } from './pond'
 import { STONE_RADIUS, steppingStones } from './stones'
 
@@ -115,6 +125,42 @@ export function withSway<M extends Material>(
       )
     if (cutOut)
       shader.fragmentShader = shader.fragmentShader.replace('normal *= faceDirection;', '')
+  }
+  return material
+}
+
+// Bends a pet's model as it walks and idles, from its instance's gait (stride, walk, tail, head),
+// by the regions of its BODY: the same sums as bend() in models/pets.
+export function withGait<M extends Material>(material: M, b: Body, L: number) {
+  const f = (n: number) => n.toFixed(4)
+  const [top, headX, tailX] = [b.legTop * L, (b.headX - 0.5) * L, (b.tailX - 0.5) * L]
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      `attribute vec4 gait;\nvec2 yaw(vec2 d, float a) { return vec2(d.x * cos(a) - d.y * sin(a), d.x * sin(a) + d.y * cos(a)); }\n${shader.vertexShader}`.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+      {
+        float walk = gait.y;
+        float stride = gait.x;
+        if (position.y < ${f(top)}) {
+          bool front = position.x > ${f((b.mid - 0.5) * L)};
+          float phase = 6.2831853 * (stride + ((front == (position.z > 0.0)) ? 0.0 : 0.5));
+          transformed.x += walk * ${f(STEP.swing)} * sin(phase) * (${f(top)} - position.y);
+          transformed.y += walk * ${f(STEP.lift * L)} * max(0.0, cos(phase)) * (1.0 - position.y / ${f(top)});
+        }
+        transformed.y += walk * ${f(STEP.bob * L)} * 0.5 * (1.0 - cos(12.5663706 * stride)) * smoothstep(0.0, ${f(top)}, position.y);
+        float hw = smoothstep(${f(headX)}, ${f(headX + 0.08 * L)}, position.x) * smoothstep(${f((b.headY - 0.05) * L)}, ${f(b.headY * L)}, position.y);
+        if (hw > 0.0) {
+          vec2 d = yaw(vec2(transformed.x - ${f(headX)}, transformed.z), gait.w * hw);
+          transformed.y += walk * ${f(STEP.nod)} * sin(12.5663706 * stride) * d.x * hw;
+          transformed.xz = vec2(${f(headX)} + d.x, d.y);
+        }
+        if (position.x < ${f(tailX)} && position.y > ${f(b.tailY * L)}) {
+          vec2 d = yaw(vec2(transformed.x - ${f(tailX)}, transformed.z), gait.z * (${f(tailX)} - position.x) / ${f(b.tailX * L)});
+          transformed.xz = vec2(${f(tailX)} + d.x, d.y);
+        }
+      }`,
+      )
   }
   return material
 }
@@ -254,12 +300,15 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
         if (destroyed) return
         pets.set(id, {
           geometry: m.geometry,
-          material: new MeshLambertMaterial({ map: m.texture, side: DoubleSide }),
+          material: withGait(
+            new MeshLambertMaterial({ map: m.texture, side: DoubleSide }),
+            BODY[id],
+            PET_LENGTH[id],
+          ),
         })
         const old = meshes.get(key(id, 0))
         if (old) {
-          scene.remove(old)
-          old.dispose()
+          dropMesh(old)
           meshes.delete(key(id, 0))
         }
         if (state) setItems(state.garden.items)
@@ -276,10 +325,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
       m.look.dispose()
       m.depth?.dispose()
     }
-    for (const mesh of meshes.values()) {
-      scene.remove(mesh)
-      mesh.dispose()
-    }
+    for (const mesh of meshes.values()) dropMesh(mesh)
     meshes.clear()
     dropField()
     dropStones()
@@ -495,6 +541,10 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
 
   let state: SceneState | null = null
   let animals: Item[] = []
+  // Each pet's dry home and how much of its loop it may walk there, by item id, and what its
+  // drawing remembers so it can walk to a new home rather than jump.
+  let aims = new Map<number, { x: number; z: number; home: Point; room: number }>()
+  const roams = new Map<number, Roam>()
 
   // Songbirds and butterflies: one instanced mesh per moving part, posed every frame. Butterflies
   // come as one set per kind, each kind's wings painted with its own texture from level 2.
@@ -589,6 +639,20 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
       })
   }
 
+  // A pet model's mesh shares the loaded model's buffers and adds each instance's gait.
+  function gaitGeometry(model: BufferGeometry, capacity: number) {
+    const g = new BufferGeometry()
+    for (const [name, a] of Object.entries(model.attributes)) g.setAttribute(name, a)
+    g.setIndex(model.getIndex())
+    return g.setAttribute('gait', new InstancedBufferAttribute(new Float32Array(capacity * 4), 4))
+  }
+
+  function dropMesh(mesh: InstancedMesh) {
+    scene.remove(mesh)
+    mesh.dispose()
+    if (mesh.geometry.hasAttribute('gait')) mesh.geometry.dispose()
+  }
+
   function place(mesh: InstancedMesh, n: number, i: Item, dx = 0, dz = 0, heading = i.turn) {
     scratch.p.set(i.x + dx, 0, i.z + dz)
     scratch.q.setFromAxisAngle(UP, heading)
@@ -611,15 +675,12 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
       const pet = detail > 1 && isPet(id) ? pets.get(id) : undefined
       let mesh = meshes.get(k)
       if (!mesh || mesh.instanceMatrix.count < list.length) {
-        if (mesh) {
-          scene.remove(mesh)
-          mesh.dispose()
-        }
+        if (mesh) dropMesh(mesh)
         const capacity = Math.max(16, 2 ** Math.ceil(Math.log2(list.length + 1)))
         const material = materials.get(id)
         if (!material) continue
         mesh = new InstancedMesh(
-          pet?.geometry ?? geometry,
+          pet ? gaitGeometry(pet.geometry, capacity) : geometry,
           pet?.material ?? material.look,
           capacity,
         )
@@ -657,6 +718,22 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     const itemsChanged = prev?.garden.items !== next.garden.items
     if (relevel || prev?.garden.ground !== next.garden.ground || (itemsChanged && detail >= 3))
       paintGround(next)
+    if (itemsChanged || prev?.garden.ground !== next.garden.ground) {
+      const { ground, items } = next.garden
+      const was = aims
+      aims = new Map()
+      for (const i of items) {
+        if (!isPet(i.brush)) continue
+        const home = dryHome(ground, i.x, i.z, i.brush, i.seed)
+        const room = roomToRoam(ground, home.x, home.z, i.brush, i.seed)
+        aims.set(i.id, { x: i.x, z: i.z, home, room })
+        const old = was.get(i.id)
+        // Pets in the garden as it loads start settled; one placed or moved later starts where it was put.
+        if (!prev) roams.set(i.id, roamAt(home.x, home.z, room, true))
+        else if (!old || old.x !== i.x || old.z !== i.z) roams.set(i.id, roamAt(i.x, i.z, 0, false))
+      }
+      for (const id of roams.keys()) if (!aims.has(id)) roams.delete(id)
+    }
     if (relevel || itemsChanged) {
       setItems(next.garden.items)
       renderer.shadowMap.needsUpdate = true
@@ -764,7 +841,9 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   function tick() {
     frame = requestAnimationFrame(tick)
     const reduced = reducedQuery.matches
+    const before = time.value
     if (!reduced) time.value = (performance.now() - start) / 1000
+    const dt = Math.min(0.1, time.value - before) // a hidden tab comes back without a leap
     const t = controls.target
     const k = Math.min(1, HALF / (Math.hypot(t.x, t.z) || 1))
     t.set(t.x * k, 0, t.z * k)
@@ -772,12 +851,24 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     if (animals.length > 0) {
       const byBrush = new Map<string, number>()
       for (const i of animals) {
+        if (!isPet(i.brush)) continue
         const m = meshes.get(key(i.brush, 0)) as InstancedMesh
         const n = byBrush.get(i.brush) ?? 0
         byBrush.set(i.brush, n + 1)
-        const w = wander(i.seed, time.value, reduced)
-        place(m, n, i, w.dx, w.dz, reduced ? i.turn : w.heading)
+        const [aim, roam] = [aims.get(i.id), roams.get(i.id)]
+        if (!aim || !roam) continue
+        const {
+          x,
+          z,
+          pose: w,
+        } = follow(roam, i.brush, i.seed, time.value, dt, aim.home, aim.room, reduced)
+        place(m, n, i, x - i.x, z - i.z, reduced ? i.turn : w.heading)
         m.instanceMatrix.needsUpdate = true
+        const gait = m.geometry.getAttribute('gait')
+        if (gait) {
+          gait.setXYZW(n, w.stride, w.walk, w.tail, w.head)
+          gait.needsUpdate = true
+        }
       }
     }
     poseRigs(reduced)
@@ -805,7 +896,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
         m.look.dispose()
         m.depth?.dispose()
       }
-      for (const m of meshes.values()) m.dispose()
+      for (const m of meshes.values()) dropMesh(m)
       dropRigs()
       dropPond()
       dropField()

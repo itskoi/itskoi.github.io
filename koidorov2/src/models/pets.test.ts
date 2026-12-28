@@ -3,7 +3,18 @@ import { resolve } from 'node:path'
 import { BoxGeometry, BufferGeometry, Float32BufferAttribute } from 'three'
 import { BAND } from '../palette'
 import { FOOTPRINT, model } from './models'
-import { coatPixels, hsl, loadPet, normalise, PET_IDS, PET_LENGTH } from './pets'
+import {
+  BODY,
+  bend,
+  coatPixels,
+  hsl,
+  loadPet,
+  normalise,
+  PET_IDS,
+  PET_LENGTH,
+  type PetId,
+  STEP,
+} from './pets'
 
 const extent = (g: BufferGeometry) => {
   g.computeBoundingBox()
@@ -132,5 +143,87 @@ describe('loadPet', () => {
     await expect(loadPet('retriever', read)).rejects.toThrow('offline')
     await expect(loadPet('retriever', read)).rejects.toThrow('offline')
     expect(read).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('bend', () => {
+  // A point on a pet, from fractions of its length: fx from the tail end, fy up, fz to its side.
+  const at = (id: PetId, fx: number, fy: number, fz = 0) => {
+    const L = PET_LENGTH[id]
+    return { x: (fx - 0.5) * L, y: fy * L, z: fz * L }
+  }
+  const go = (id: PetId, p: ReturnType<typeof at>, stride: number, walk = 1, tail = 0, head = 0) =>
+    bend(p, { stride, walk, tail, head }, BODY[id], PET_LENGTH[id])
+  const feet = (id: PetId) => {
+    const b = BODY[id]
+    return {
+      frontLeft: at(id, b.mid + 0.25, 0, 0.05),
+      frontRight: at(id, b.mid + 0.25, 0, -0.05),
+      hindRight: at(id, b.mid - 0.25, 0, -0.05),
+    }
+  }
+
+  it.each(PET_IDS)('swings a %s legs in diagonal pairs', (id) => {
+    const f = feet(id)
+    for (const s of [0, 0.1, 0.3, 0.6]) {
+      const moved = (p: ReturnType<typeof at>) => go(id, p, s + 0.25).x - go(id, p, s).x
+      expect(Math.sign(moved(f.frontLeft))).toBe(Math.sign(moved(f.hindRight)))
+      expect(Math.sign(moved(f.frontLeft))).toBe(-Math.sign(moved(f.frontRight)))
+      expect(Math.abs(moved(f.frontLeft))).toBeGreaterThan(0.005)
+    }
+  })
+
+  it.each(PET_IDS)(
+    'keeps a %s foot on the ground as it pushes back, lifting it a little to step',
+    (id) => {
+      const foot = feet(id).frontLeft
+      for (let s = 0; s < 1; s += 0.05) {
+        const now = go(id, foot, s)
+        const next = go(id, foot, s + 0.01)
+        if (next.x < now.x) expect(now.y).toBeCloseTo(0, 9)
+        expect(now.y).toBeLessThanOrEqual(STEP.lift * PET_LENGTH[id] + 1e-9)
+      }
+    },
+  )
+
+  it.each(PET_IDS)('bobs a %s back by at most 3 %% of its length, and only up and down', (id) => {
+    const b = BODY[id]
+    const back = at(id, b.mid, b.legTop + 0.15, 0.02)
+    for (let s = 0; s < 1; s += 0.05) {
+      const p = go(id, back, s)
+      expect(p.x).toBeCloseTo(back.x, 9)
+      expect(p.z).toBeCloseTo(back.z, 9)
+      expect(p.y - back.y).toBeGreaterThanOrEqual(0)
+      expect(p.y - back.y).toBeLessThanOrEqual(0.03 * PET_LENGTH[id])
+    }
+  })
+
+  it.each(PET_IDS)('leaves a standing %s exactly as loaded', (id) => {
+    for (let fx = 0; fx <= 1; fx += 0.1)
+      for (let fy = 0; fy <= 0.8; fy += 0.1) {
+        const p = at(id, fx, fy, 0.04)
+        expect(go(id, p, 0.37, 0)).toEqual(p)
+      }
+  })
+
+  const turn = (p: { x: number; z: number }, q: { x: number; z: number }, pivot: number) => {
+    const d = Math.atan2(q.z, q.x - pivot) - Math.atan2(p.z, p.x - pivot)
+    return Math.atan2(Math.sin(d), Math.cos(d))
+  }
+
+  it.each(PET_IDS)('turns a %s tail tip by the tail angle, and not its middle', (id) => {
+    const b = BODY[id]
+    const tip = at(id, 0, b.tailY + 0.05, 0)
+    const pivot = (b.tailX - 0.5) * PET_LENGTH[id]
+    expect(turn(tip, go(id, tip, 0, 0, 0.4), pivot)).toBeCloseTo(0.4, 6)
+    const middle = at(id, b.mid, b.legTop + 0.15, 0.02)
+    expect(go(id, middle, 0, 0, 0.4)).toEqual(middle)
+  })
+
+  it.each(PET_IDS)('turns a %s nose by the head angle', (id) => {
+    const b = BODY[id]
+    const nose = at(id, 1, b.headY + 0.1, 0)
+    const pivot = (b.headX - 0.5) * PET_LENGTH[id]
+    expect(turn(nose, go(id, nose, 0, 0, 0, -0.5), pivot)).toBeCloseTo(-0.5, 6)
   })
 })

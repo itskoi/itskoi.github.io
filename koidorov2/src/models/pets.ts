@@ -21,6 +21,75 @@ export const isPet = (id: string): id is PetId => (PET_IDS as readonly string[])
 // Nose to tail tip along the ground, in metres.
 export const PET_LENGTH: Record<PetId, number> = { corgi: 0.75, retriever: 1.1, shorthair: 0.55 }
 
+// How far each part of a pet's gait bends: swing and nod in radians, bob and lift as fractions of length.
+export const STEP = { swing: 0.4, bob: 0.02, lift: 0.035, nod: 0.05 }
+
+// What a pet does while it stands: dogs wag, the cat flicks; tail scales the swing.
+export const GAIT: Record<PetId, { dog: boolean; tail: number }> = {
+  corgi: { dog: true, tail: 0.35 }, // a short stub, so a small wiggle
+  retriever: { dog: true, tail: 1 },
+  shorthair: { dog: false, tail: 1 },
+}
+
+// Where each model bends, as fractions of its length from the tail end: legs below legTop
+// (front of mid are front legs), the head beyond headX above headY, the tail behind tailX above tailY.
+export type Body = {
+  mid: number
+  legTop: number
+  tailX: number
+  headX: number
+  headY: number
+  tailY: number
+}
+export const BODY: Record<PetId, Body> = {
+  corgi: { mid: 0.45, legTop: 0.085, tailX: 0.12, headX: 0.8, headY: 0.36, tailY: 0.34 },
+  retriever: { mid: 0.45, legTop: 0.21, tailX: 0.13, headX: 0.75, headY: 0.45, tailY: 0.38 },
+  shorthair: { mid: 0.52, legTop: 0.17, tailX: 0.22, headX: 0.78, headY: 0.36, tailY: 0.24 },
+}
+
+// The ground one stride covers: each foot swings swing · legTop ahead and behind.
+export const reach = (id: PetId) => 4 * STEP.swing * BODY[id].legTop * PET_LENGTH[id]
+
+export type Gait = { stride: number; walk: number; tail: number; head: number }
+
+const smooth = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
+const yaw = (x: number, z: number, a: number) => [
+  x * Math.cos(a) - z * Math.sin(a),
+  x * Math.sin(a) + z * Math.cos(a),
+]
+
+// Where one point of a pet's model goes as it walks and idles. The scene's shader (withGait) does
+// the same sums on the GPU; this twin lets the tests read them.
+export function bend(p: { x: number; y: number; z: number }, g: Gait, b: Body, L: number) {
+  let { x, y, z } = p
+  const top = b.legTop * L
+  if (p.y < top) {
+    const front = p.x > (b.mid - 0.5) * L
+    const phase = 2 * Math.PI * (g.stride + (front === p.z > 0 ? 0 : 0.5))
+    x += g.walk * STEP.swing * Math.sin(phase) * (top - p.y)
+    y += g.walk * STEP.lift * L * Math.max(0, Math.cos(phase)) * (1 - p.y / top)
+  }
+  y += g.walk * STEP.bob * L * 0.5 * (1 - Math.cos(4 * Math.PI * g.stride)) * smooth(0, top, p.y)
+  const headX = (b.headX - 0.5) * L
+  const hw = smooth(headX, headX + 0.08 * L, p.x) * smooth((b.headY - 0.05) * L, b.headY * L, p.y)
+  if (hw > 0) {
+    const [dx, dz] = yaw(x - headX, z, g.head * hw)
+    y += g.walk * STEP.nod * Math.sin(4 * Math.PI * g.stride) * dx * hw
+    x = headX + dx
+    z = dz
+  }
+  const tailX = (b.tailX - 0.5) * L
+  if (p.x < tailX && p.y > b.tailY * L) {
+    const [dx, dz] = yaw(x - tailX, z, (g.tail * (tailX - p.x)) / (b.tailX * L))
+    x = tailX + dx
+    z = dz
+  }
+  return { x, y, z }
+}
+
 // The source files stand Y up with the nose toward +z; the garden's animals face +x.
 export function normalise(g: BufferGeometry, length: number): BufferGeometry {
   g.rotateY(Math.PI / 2)
