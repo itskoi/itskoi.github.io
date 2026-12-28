@@ -94,7 +94,7 @@ After Đa, the eleven garden trees SHALL unlock one every two sessions, in this 
 - **THEN** it says 2 more unlock Snowy mespilus
 
 #### Scenario: Everything unlocked
-- **WHEN** the count is 114 or more
+- **WHEN** the count is 118 or more
 - **THEN** every brush is unlocked and the sidebar says so
 
 ### Requirement: Border plant and mix milestones
@@ -126,3 +126,16 @@ After Cottage border, the seven tropical plants and then the Tropical bed mix SH
 - **GIVEN** a count of 112
 - **WHEN** the brush bar is shown
 - **THEN** every tropical plant is unlocked, Tropical bed is locked, and the sidebar says 2 more unlock Tropical bed
+
+### Requirement: Wildlife milestones
+After Tropical bed, the two new animals SHALL unlock one every two sessions, in this order: 116 Songbird; 118 Butterfly. They follow the same rules as every other milestone: they never re-lock, show in progress and announce themselves when crossed.
+
+#### Scenario: Songbird after the tropical bed
+- **GIVEN** a count of 114
+- **WHEN** the sidebar shows progress
+- **THEN** it says 2 more unlock Songbird
+
+#### Scenario: Butterfly last
+- **GIVEN** a count of 116
+- **WHEN** the brush bar is shown
+- **THEN** Songbird is unlocked, Butterfly is locked, and the sidebar says 2 more unlock Butterfly
