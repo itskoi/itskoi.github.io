@@ -32,8 +32,8 @@ Each brush SHALL unlock at a fixed count. The table SHALL be: 0 Soil, Grass, Fea
 
 #### Scenario: New trees in the timer
 - **GIVEN** a count of 36
-- **WHEN** the user chooses a tree before Work
-- **THEN** Thông is offered, and Bằng lăng, Dừa and Đa are not
+- **WHEN** the user starts Work
+- **THEN** Thông can be the tree that grows, and Bằng lăng, Dừa and Đa cannot
 
 ### Requirement: Unlocks never re-lock
 The system SHALL remember the highest count it has seen and SHALL use it whenever the live count is lower.

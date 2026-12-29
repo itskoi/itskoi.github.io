@@ -18,21 +18,8 @@ The v2 timer SHALL offer the same session kinds, start, abandon, finish, alerts,
 - **WHEN** a Work session finishes on `/pomo/`
 - **THEN** the end alert plays and the saved state records a fully grown tree, exactly as v1 would
 
-### Requirement: Picking a tree
-Before a Work session the system SHALL offer only the timer trees (Phượng, Mai, Đào, Tre, Thông, Bằng lăng, Dừa and Đa) the user has unlocked, never a garden-only tree, preselecting the last tree picked if it is unlocked and Phượng otherwise.
-
-#### Scenario: Locked trees not offered
-- **GIVEN** a count of 5
-- **WHEN** the user chooses a tree before Work
-- **THEN** Phượng and Mai are offered and Đào and Tre are not
-
-#### Scenario: Garden trees not offered
-- **GIVEN** a count of 80
-- **WHEN** the user chooses a tree before Work
-- **THEN** exactly the eight timer trees are offered, and none of the eleven garden trees
-
 ### Requirement: Growing tree
-During a Work session the system SHALL show the picked tree in 3D beside the timer, growing through four stages as the session runs. When the session ends nothing SHALL be added to the garden.
+During a Work session the system SHALL show the session's tree in 3D beside the timer, growing through four stages as the session runs. When the session ends nothing SHALL be added to the garden.
 
 #### Scenario: Mid-session
 - **WHEN** a Work session is half done
@@ -52,3 +39,25 @@ The system SHALL serve Koidoro v2 at `/pomo/`, and SHALL redirect `/pomo` to it.
 #### Scenario: Missing trailing slash
 - **WHEN** the user opens `/pomo`
 - **THEN** they are redirected to `/pomo/`
+
+### Requirement: A tree for each session
+Starting a Work session SHALL NOT ask for a tree. The system SHALL grow a random one of the timer trees (Phượng, Mai, Đào, Tre, Thông, Bằng lăng, Dừa and Đa) the user has unlocked, never a garden-only tree, and SHALL keep that tree until the session ends.
+
+#### Scenario: Straight to Start
+- **WHEN** the user opens the page and presses Start Work
+- **THEN** the session runs, with no tree choice shown before it
+
+#### Scenario: Locked trees never grow
+- **GIVEN** a count of 5
+- **WHEN** the user starts Work
+- **THEN** Phượng or Mai grows, and never Đào or Tre
+
+#### Scenario: Garden trees never grow
+- **GIVEN** a count of 80
+- **WHEN** the user starts Work
+- **THEN** one of the eight timer trees grows, and never one of the eleven garden trees
+
+#### Scenario: Reload mid-session
+- **GIVEN** a running Work session
+- **WHEN** the page is reloaded
+- **THEN** the same tree is still growing

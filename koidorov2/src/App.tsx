@@ -42,7 +42,6 @@ export function App() {
   const [fresh, setFresh] = useState(loaded.saved.fresh)
   const [gardenProblem, setGardenProblem] = useState<string | null>(null)
   const [pickedKind, setPickedKind] = useState<Kind | null>(null)
-  const [pickedTree, setPickedTree] = useState<Species | null>(null)
   const [mode, setMode] = useState<'view' | 'edit'>('view')
   const [brushId, setBrushId] = useState('grass')
   const [size, setSize] = useState(5)
@@ -72,18 +71,15 @@ export function App() {
   }, [count])
   useEffect(() => setGardenProblem(saveGarden({ garden, best, fresh })), [garden, best, fresh])
 
-  // What the brush bar and tree picker open; the real count still drives progress and saves.
+  // What the brush bar and timer trees open; the real count still drives progress and saves.
   const [usable] = useState(() =>
     unlocksAll(window.location.search) ? Number.POSITIVE_INFINITY : 0,
   )
   const open = Math.max(usable, count)
   // The timer grows only its own trees; garden-only trees have no species.
-  const trees = BRUSHES.flatMap((b) =>
-    b.kind === 'tree' && b.species && isUnlocked(b, open) ? [{ ...b, species: b.species }] : [],
+  const timerTrees = BRUSHES.flatMap((b) =>
+    b.kind === 'tree' && b.species && isUnlocked(b, open) ? [b.species] : [],
   )
-  const treeIds = trees.map((b) => b.species)
-  const species: Species =
-    pickedTree ?? (treeIds.includes(state.lastSpecies) ? state.lastSpecies : 'phuong')
   const kind = session ? kindAt(step) : (pickedKind ?? kindAt(step))
   const now = Date.now()
   const time = clock(session ? session.endsAt - now : settings.minutes[kind] * MINUTE)
@@ -98,7 +94,7 @@ export function App() {
     prepareAlerts()
     dispatch({
       type: 'start',
-      species,
+      species: timerTrees[Math.floor(Math.random() * timerTrees.length)],
       now: Date.now(),
       kind: k,
       duration: settings.minutes[k] * MINUTE,
@@ -182,26 +178,6 @@ export function App() {
         <div className="v2-clock" role={session ? 'timer' : undefined}>
           {time}
         </div>
-        {!session && kind === 'Work' && (
-          <div className="picker">
-            <span className="label" id="pick">
-              Choose your tree, then start
-            </span>
-            {/* biome-ignore lint/a11y/useSemanticElements: a <fieldset> would need its own reset styles for no benefit here */}
-            <div className="chips" role="group" aria-labelledby="pick">
-              {trees.map((b) => (
-                <button
-                  key={b.id}
-                  type="button"
-                  aria-pressed={b.species === species}
-                  onClick={() => setPickedTree(b.species)}
-                >
-                  {b.name}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
         {!session && (
           <button type="button" className="primary" onClick={() => startSession()}>
             Start {kind}

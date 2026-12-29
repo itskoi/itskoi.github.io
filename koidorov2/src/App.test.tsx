@@ -61,12 +61,11 @@ function tickAt(time: number) {
 
 const grown = (n: number): Tree[] =>
   Array.from({ length: n }, (_, i) => ({ plantedAt: i + 1, stage: 3, species: 'phuong' }))
-function withSessions(n: number, lastSpecies: State['lastSpecies'] = 'phuong') {
-  const state: State = { step: 0, session: null, trees: grown(n), lastSpecies }
+function withSessions(n: number) {
+  const state: State = { step: 0, session: null, trees: grown(n), lastSpecies: 'phuong' }
   localStorage.setItem(KEY, JSON.stringify(state))
 }
 const setup = () => ({ user: userEvent.setup(), ...render(<App />) })
-const picker = () => screen.getByRole('group', { name: /Choose your tree/ })
 const saved = () => loadGarden().saved
 type User = ReturnType<typeof userEvent.setup>
 // Brushes sit under tabs: open the tab, then pick from its panel.
@@ -95,50 +94,45 @@ afterEach(() => {
   localStorage.clear()
 })
 
-describe('picking a tree', () => {
-  it('offers only unlocked trees', () => {
-    withSessions(5)
-    setup()
-    const names = within(picker())
-      .getAllByRole('button')
-      .map((b) => b.textContent)
-    expect(names).toEqual(['Phượng', 'Mai'])
-  })
+describe('starting Work', () => {
+  afterEach(() => vi.restoreAllMocks())
 
-  it('offers only the eight timer trees, never a garden tree', () => {
+  it('needs no tree choice', () => {
     withSessions(80)
     setup()
-    const names = within(picker())
-      .getAllByRole('button')
-      .map((b) => b.textContent)
-    expect(names).toEqual(['Phượng', 'Mai', 'Đào', 'Tre', 'Thông', 'Bằng lăng', 'Dừa', 'Đa'])
+    expect(screen.getByRole('button', { name: 'Start Work' })).toBeEnabled()
+    expect(screen.queryByText(/Choose your tree/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Mai' })).not.toBeInTheDocument()
   })
 
-  it('preselects Phượng when the last tree is locked', () => {
-    withSessions(5, 'dao')
-    setup()
-    expect(within(picker()).getByRole('button', { pressed: true })).toHaveTextContent('Phượng')
+  it.each([
+    [0, 'phuong'],
+    [5, 'mai'],
+    [36, 'thong'],
+    [80, 'da'],
+  ])('at %i sessions grows a random tree from Phượng up to %s', async (count, last) => {
+    for (const [draw, species] of [
+      [0, 'phuong'],
+      [0.999, last],
+    ] as const) {
+      withSessions(count)
+      vi.spyOn(Math, 'random').mockReturnValue(draw)
+      const { user, unmount } = setup()
+      await user.click(screen.getByRole('button', { name: 'Start Work' }))
+      expect(screen.getByTestId('growing')).toHaveTextContent(`${species} 0`)
+      unmount()
+    }
   })
 
-  it('starts Work with the picked tree', async () => {
+  it('keeps the same tree after a reload', async () => {
     withSessions(5)
-    const { user } = setup()
-    await user.click(within(picker()).getByRole('button', { name: 'Mai' }))
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.999)
+    const { user, unmount } = setup()
     await user.click(screen.getByRole('button', { name: 'Start Work' }))
-    expect((JSON.parse(localStorage.getItem(KEY) as string) as State).session?.species).toBe('mai')
-  })
-
-  it('offers Thông at 36 sessions, but not the trees after it, and grows it', async () => {
-    withSessions(36)
-    const { user } = setup()
-    const names = within(picker())
-      .getAllByRole('button')
-      .map((b) => b.textContent)
-    expect(names).toContain('Thông')
-    for (const later of ['Bằng lăng', 'Dừa', 'Đa']) expect(names).not.toContain(later)
-    await user.click(within(picker()).getByRole('button', { name: 'Thông' }))
-    await user.click(screen.getByRole('button', { name: 'Start Work' }))
-    expect(screen.getByTestId('growing')).toHaveTextContent('thong 0')
+    unmount()
+    random.mockReturnValue(0)
+    setup()
+    expect(screen.getByTestId('growing')).toHaveTextContent('mai 0')
   })
 })
 
@@ -308,7 +302,6 @@ describe('dev unlock-all', () => {
     await openTab(user, 'Trees')
     const trees = screen.getByRole('tabpanel')
     expect(within(trees).getByRole('button', { name: 'Đa' })).toBeEnabled()
-    expect(within(picker()).getByRole('button', { name: 'Đa' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.queryByText('New')).not.toBeInTheDocument()
     expect(screen.getByText('0')).toBeInTheDocument()
