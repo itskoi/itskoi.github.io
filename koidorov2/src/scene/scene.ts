@@ -24,6 +24,7 @@ import {
   MeshLambertMaterial,
   MOUSE,
   NeutralToneMapping,
+  NoColorSpace,
   NoToneMapping,
   PCFSoftShadowMap,
   PerspectiveCamera,
@@ -44,6 +45,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { type Brush, brush } from '../brushes'
 import { type Garden, GRID, HALF, type Item, inGarden, type Point } from '../garden'
 import { isRig, type Joint, poseMatrices, type RigId, rig } from '../models/animals'
+import { isDecor } from '../models/decor'
 import { fieldSpray, stone } from '../models/detailed'
 import { leafTexture } from '../models/leaves'
 import { FOOTPRINT, MODEL_IDS, model, tint, variantOf, variants } from '../models/models'
@@ -61,8 +63,9 @@ import {
   SUN_LIGHT,
 } from '../palette'
 import { gardenRim } from './garden-grid'
+import { glowAt, lanternGlow } from './glow'
 import { grassBlades } from './grass-field'
-import { groundPixels } from './ground'
+import { groundPixels, SMOOTH_FROM } from './ground'
 import {
   BREEZE,
   behave,
@@ -74,7 +77,15 @@ import {
   SWAY_AMOUNT,
 } from './motion'
 import { CLUMP_KINDS, clump, lilyPad, pebble, pondLife, pondSurface, waterLily } from './pond'
-import { STONE_RADIUS, steppingStones } from './stones'
+import {
+  FLAG_SHAPES,
+  flagShape,
+  flagstone,
+  loosePebbles,
+  STONE_RADIUS,
+  steppingStones,
+} from './stones'
+import { decorMaterial, flagstoneMaterial, surfaceTiles, withGroundSurface } from './surfaces'
 
 export type SceneState = {
   garden: Garden
@@ -180,11 +191,19 @@ function groundTexture(pixels: { size: number; data: Uint8Array }) {
 
 export const SWAY: Record<string, number> = { plant: SWAY_AMOUNT * 1.4, tree: SWAY_AMOUNT * 0.12 }
 
-function makeMaterials(detail: number, time: { value: number }, leaves: Texture) {
+// Solid things that are no brush's model: lily pads, pebbles, the plain stepping stones.
+const PLAIN = 'plain'
+
+function makeMaterials(
+  detail: number,
+  time: { value: number },
+  leaves: Texture,
+  decorLook: () => Material,
+) {
   return new Map<string, { look: Material; depth: Material | null }>(
-    MODEL_IDS.map((id) => {
-      const kind = brush(id).kind
-      const sway = SWAY[kind] ?? 0
+    [...MODEL_IDS, PLAIN].map((id) => {
+      const kind = id === PLAIN ? null : brush(id).kind
+      const sway = (kind && SWAY[kind]) || 0
       if (detail === 1) {
         const m = new MeshLambertMaterial({
           vertexColors: true,
@@ -192,6 +211,7 @@ function makeMaterials(detail: number, time: { value: number }, leaves: Texture)
         })
         return [id, { look: sway ? withSway(m, sway, time) : m, depth: null }]
       }
+      if (detail >= SMOOTH_FROM && isDecor(id)) return [id, { look: decorLook(), depth: null }]
       const look = new MeshLambertMaterial({
         vertexColors: true,
         map: leaves,
@@ -254,6 +274,14 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
       alphaTest: 0.5, // bare cells are see-through, so the paper shows under them
     }),
   )
+  const surfaces = surfaceTiles()
+  const mask: { value: Texture | null } = { value: null }
+  const fine = { value: 0 } // 1 while the level shows surfaces
+  withGroundSurface(ground.material, surfaces.tiles, mask, fine)
+  const glow = { value: 0 }
+  const decorLook = () => decorMaterial(surfaces.tiles, glow)
+  const flagLook = flagstoneMaterial(surfaces.tiles)
+  const lamps = lanternGlow(scene)
   ground.rotation.x = -Math.PI / 2
   ground.receiveShadow = true
   scene.add(ground)
@@ -287,7 +315,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   const meshes = new Map<string, InstancedMesh>()
   let detail = 1
   let geometries = new Map<string, BufferGeometry>()
-  let materials = makeMaterials(1, time, leaves)
+  let materials = makeMaterials(1, time, leaves, decorLook)
   const key = (id: string, variant: number) => `${id}:${variant}`
   // Pets drawn from their own models from level 2, once loaded; until then, their draft.
   const pets = new Map<PetId, { geometry: BufferGeometry; material: MeshLambertMaterial }>()
@@ -320,6 +348,11 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
   // Everything a level decides: models, materials, light and shadows. The old ones are freed.
   function setDetail(level: number) {
     detail = level
+    fine.value = level >= SMOOTH_FROM ? 1 : 0
+    if (fine.value)
+      surfaces.load(() => {
+        canvas.dataset.surfaces = 'ready'
+      })
     for (const g of geometries.values()) g.dispose()
     for (const m of materials.values()) {
       m.look.dispose()
@@ -338,7 +371,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
         ),
       ),
     )
-    materials = makeMaterials(level, time, leaves)
+    materials = makeMaterials(level, time, leaves, decorLook)
     buildRigs(level)
     renderer.toneMapping = level >= TONE_FROM ? NeutralToneMapping : NoToneMapping
     const shadows = level >= SHADOWS_FROM
@@ -392,44 +425,67 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     field = null
   }
 
-  // Stepping stones: one instanced slab on every Stones cell, from level 2 up.
-  let stones: InstancedMesh | null = null
+  // Stepping stones: a slab on every Stones cell from level 2, a worn flagstone from level 3, and
+  // the pebbles lying loose on Gravel.
+  let stones: InstancedMesh[] = []
   function paintStones(next: SceneState) {
+    dropStones()
     const laid = steppingStones(next.garden.ground, detail)
-    const count = laid.length / 4
-    if (stones && stones.instanceMatrix.count < count) dropStones()
-    const material = materials.get('rocks')
-    if (!stones && count > 0 && material) {
-      stones = new InstancedMesh(
-        stone(detail, STONE_RADIUS),
-        material.look,
-        Math.max(16, count * 2),
-      )
-      stones.castShadow = true
-      stones.receiveShadow = true
-      stones.frustumCulled = false
-      scene.add(stones)
-    }
-    canvas.dataset.stones = String(count)
-    if (!stones) return
+    const cells = Array.from({ length: laid.length / 4 }, (_, i) => laid.subarray(i * 4, i * 4 + 4))
+    canvas.dataset.stones = String(cells.length)
+    const plain = materials.get(PLAIN)?.look
+    if (!plain) return
     const tone = new Color()
-    for (let i = 0; i < count; i++) {
-      scratch.p.set(laid[i * 4], 0, laid[i * 4 + 1])
-      scratch.q.setFromAxisAngle(UP, laid[i * 4 + 2])
-      scratch.s.set(laid[i * 4 + 3], 1, laid[i * 4 + 3])
-      stones.setMatrixAt(i, scratch.m.compose(scratch.p, scratch.q, scratch.s))
-      stones.setColorAt(i, tone.setScalar(0.88 + (laid[i * 4 + 3] - 0.7) * 0.4))
+    const lay = (geometry: BufferGeometry, material: Material, count: number, casts: boolean) => {
+      const mesh = new InstancedMesh(geometry, material, count)
+      mesh.castShadow = casts
+      mesh.receiveShadow = true
+      mesh.frustumCulled = false
+      stones.push(mesh)
+      scene.add(mesh)
+      return mesh
     }
-    stones.count = count
-    stones.instanceMatrix.needsUpdate = true
-    if (stones.instanceColor) stones.instanceColor.needsUpdate = true
+    const fineStones = detail >= SMOOTH_FROM
+    for (let shape = 0; shape < (fineStones ? FLAG_SHAPES : 1); shape++) {
+      const mine = fineStones ? cells.filter(([, , turn]) => flagShape(turn) === shape) : cells
+      if (!mine.length) continue
+      const mesh = fineStones
+        ? lay(flagstone(shape, STONE_RADIUS), flagLook, mine.length, true)
+        : lay(stone(detail, STONE_RADIUS), plain, mine.length, true)
+      mine.forEach(([x, z, turn, scale], i) => {
+        scratch.p.set(x, 0, z)
+        scratch.q.setFromAxisAngle(UP, turn)
+        scratch.s.set(scale, 1, scale)
+        mesh.setMatrixAt(i, scratch.m.compose(scratch.p, scratch.q, scratch.s))
+        const odd = (turn * 97) % 1
+        const t = 0.84 + odd * 0.3
+        if (fineStones)
+          tone.setRGB(t, t * (0.975 + odd * 0.025), t * (0.9 + ((odd * 13) % 1) * 0.14))
+        else tone.setScalar(0.88 + (scale - 0.7) * 0.4)
+        mesh.setColorAt(i, tone)
+      })
+    }
+    const loose = loosePebbles(next.garden.ground, detail)
+    if (!loose.length) return
+    const mesh = lay(pebble(detail), plain, loose.length, false)
+    loose.forEach((p, i) => {
+      scratch.p.set(p.x, p.size * 0.12, p.z)
+      scratch.q.setFromAxisAngle(UP, p.turn)
+      scratch.s.setScalar(p.size)
+      mesh.setMatrixAt(i, scratch.m.compose(scratch.p, scratch.q, scratch.s))
+      mesh.setColorAt(
+        i,
+        tone.setRGB(p.tone, p.tone * (1 + p.cool * 0.06), p.tone * (1 + p.cool * 0.2)),
+      )
+    })
   }
   function dropStones() {
-    if (!stones) return
-    scene.remove(stones)
-    stones.geometry.dispose()
-    stones.dispose()
-    stones = null
+    for (const m of stones) {
+      scene.remove(m)
+      m.geometry.dispose()
+      m.dispose()
+    }
+    stones = []
   }
 
   // The pond from level 3: its moving surface, and its pads, lilies, pebbles and bank clumps,
@@ -442,7 +498,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     canvas.dataset.pond = String(surface ? surface.geometry.getAttribute('position').count / 6 : 0)
     if (!surface) return
     pond.push(surface)
-    const solid = materials.get('rocks')?.look
+    const solid = materials.get(PLAIN)?.look
     const swaying = materials.get('feather')?.look
     if (!solid || !swaying) return
     const life = pondLife(ground, detail)
@@ -517,7 +573,11 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
 
   function paintGround(next: SceneState) {
     const old = ground.material.map
-    ground.material.map = groundTexture(groundPixels(next.garden.ground, next.garden.items, detail))
+    const pixels = groundPixels(next.garden.ground, next.garden.items, detail)
+    ground.material.map = groundTexture(pixels)
+    mask.value?.dispose()
+    mask.value = pixels.mask ? groundTexture({ size: pixels.size, data: pixels.mask }) : null
+    if (mask.value) mask.value.colorSpace = NoColorSpace
     ground.material.needsUpdate = true
     old?.dispose()
   }
@@ -704,6 +764,7 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
     }
     animals = items.filter((i) => brush(i.brush).kind === 'animal' && !isRig(i.brush))
     setRigItems(items)
+    lamps.place(detail >= SMOOTH_FROM ? items.filter((i) => i.brush === 'lantern') : [])
   }
 
   function update(next: SceneState) {
@@ -872,6 +933,8 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
       }
     }
     poseRigs(reduced)
+    glow.value = glowAt(state?.light ?? 100, time.value)
+    lamps.update(camera.position, glow.value)
     renderer.render(scene, camera)
   }
   tick()
@@ -903,6 +966,10 @@ export function createGardenScene(canvas: HTMLCanvasElement, onStroke: (points: 
       dropStones()
       leaves.dispose()
       ground.material.map?.dispose()
+      mask.value?.dispose()
+      flagLook.dispose()
+      lamps.dispose()
+      surfaces.dispose()
       renderer.dispose()
     },
   }

@@ -347,12 +347,18 @@ test.describe('grass field', () => {
     await soilGarden(page, 3, 8)
     expect(Number(await blades(page))).toBeGreaterThan(0)
     const canvas = page.locator('.garden-view canvas')
-    await page.waitForTimeout(500)
+    await surfacesReady(page)
     const first = await canvas.screenshot()
     await page.waitForTimeout(1000)
     expect((await canvas.screenshot()).equals(first)).toBe(true)
   })
 })
+
+// The ground's fine surfaces arrive a moment after the garden, which changes the picture once.
+async function surfacesReady(page: Page) {
+  await page.locator('.garden-view canvas[data-surfaces="ready"]').waitFor({ timeout: 20_000 })
+  await page.waitForTimeout(500)
+}
 
 // Bare soil at Detail 3, so nothing but the animals can move.
 async function wildGarden(page: Page, items: unknown[], detail = 3) {
@@ -371,6 +377,7 @@ async function wildGarden(page: Page, items: unknown[], detail = 3) {
   )
   await page.goto('/pomo/')
   await page.waitForTimeout(500)
+  if (detail >= 3) await surfacesReady(page)
   return page.locator('.garden-view canvas').screenshot()
 }
 
@@ -471,6 +478,46 @@ test.describe('pets', () => {
   })
 })
 
+test('draws every ground and decoration surface at each level without a shader error', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('console', (m) => {
+    if (m.type() === 'error' && m.text().includes('THREE')) errors.push(m.text())
+  })
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto('/favicon.svg')
+  await page.evaluate(() => {
+    localStorage.clear()
+    // Columns of soil, path, gravel and stepping stones in the middle of a bare garden.
+    const cells = Array.from({ length: 64 * 64 }, (_, i) => {
+      const [x, z] = [(i % 64) - 26, Math.floor(i / 64) - 26]
+      return x >= 0 && z >= 0 && x < 12 && z < 12 ? '\x00\x02\x04\x05'[Math.floor(x / 3)] : '\x06'
+    })
+    const items = ['rocks', 'boulder', 'cairn', 'lantern', 'bench'].map((brush, i) => [
+      brush,
+      i - 2,
+      0,
+      0,
+      1,
+      i,
+    ])
+    localStorage.setItem(
+      'koidorov2.garden',
+      JSON.stringify({ v: 1, best: 200, fresh: [], ground: btoa(cells.join('')), items }),
+    )
+    localStorage.setItem('koidorov2.detail', '3')
+  })
+  await page.goto('/pomo/')
+  await expect(page.getByLabel(/^Your garden: 5 things/)).toBeVisible()
+  await surfacesReady(page)
+  for (const level of [5, 4, 2, 1, 3]) {
+    await page.getByRole('slider', { name: 'Detail' }).fill(String(level))
+    await page.waitForTimeout(300)
+  }
+  expect(errors).toEqual([])
+})
+
 test.describe('pond', () => {
   // A pond of Water in the middle of bare soil, so nothing else can move.
   async function pondGarden(page: Page, detail: number) {
@@ -488,6 +535,7 @@ test.describe('pond', () => {
     }, detail)
     await page.goto('/pomo/')
     await page.waitForTimeout(500)
+    if (detail >= 3) await surfacesReady(page)
   }
   const canvas = (page: Page) => page.locator('.garden-view canvas')
 

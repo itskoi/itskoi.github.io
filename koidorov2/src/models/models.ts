@@ -18,6 +18,7 @@ import type { Species } from '@/pomo/session'
 import { paint } from '../palette'
 import { mulberry32 } from '../random'
 import { isRig, RIG_IDS, restModel } from './animals'
+import { decor, isDecor } from './decor'
 import {
   at,
   bamboo as bambooClump,
@@ -724,6 +725,7 @@ function built(id: string, detail: number, variant: number, shade: boolean): Buf
   if (id === 'cabbage') return rosette(CABBAGE_TREE, detail, variant)
   if (id === 'screwpine') return rosette(SCREW_PINE, detail, variant)
   if (id in PLANTS) return PLANTS[id](detail)
+  if (detail >= 3 && isDecor(id)) return decor(id, detail)
   const sink = new Sink()
   for (const part of BUILDERS[id](detail)) sink.solid(part.geometry, part.color)
   return sink.geometry()

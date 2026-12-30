@@ -76,15 +76,6 @@ describe('ground texture', () => {
   })
 
   // Spread of brightness over the middle of a patch of one ground.
-  function spread(code: number, d: number) {
-    const { size, data } = groundPixels(new Uint8Array(GRID * GRID).fill(code), [], d)
-    const values: number[] = []
-    for (let y = size / 4; y < (size * 3) / 4; y++)
-      for (let x = size / 4; x < (size * 3) / 4; x++) values.push(brightness(data, y * size + x))
-    const mean = values.reduce((a, b) => a + b, 0) / values.length
-    return Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / values.length)
-  }
-
   it.each([3, 5])('draws open soil light and brown at level %i', (d) => {
     const { size, data } = groundPixels(new Uint8Array(GRID * GRID), [], d)
     const i = ((size / 2) * size + size / 2) * 4
@@ -96,10 +87,23 @@ describe('ground texture', () => {
     expect(c.h * 360).toBeLessThanOrEqual(45)
   })
 
-  it('speckles gravel from level 3, more than a path', () => {
-    const GRAVEL = 4
-    expect(spread(GRAVEL, 3)).toBeGreaterThan(spread(PATH, 3) * 1.5)
-    expect(groundPixels(new Uint8Array(GRID * GRID).fill(GRAVEL), [], 2).size).toBe(GRID)
+  it('marks Soil, Path, Gravel and the grit between stepping stones for their own surface', () => {
+    // soil, grass, path, water, gravel, stones, bare
+    const want = [
+      [255, 0, 0],
+      [0, 0, 0],
+      [0, 255, 0],
+      [0, 0, 0],
+      [0, 0, 255],
+      [0, 255, 0],
+      [0, 0, 0],
+    ]
+    want.forEach((rgb, g) => {
+      const { size, mask } = groundPixels(new Uint8Array(GRID * GRID).fill(g), [], 3)
+      const i = ((size / 2) * size + size / 2) * 4
+      expect(Array.from(mask?.slice(i, i + 3) ?? [])).toEqual(rgb)
+    })
+    expect(groundPixels(new Uint8Array(GRID * GRID), [], 2).mask).toBeUndefined()
   })
 
   it('gives grass ground a fine grain and soft light and dark patches from level 3', () => {

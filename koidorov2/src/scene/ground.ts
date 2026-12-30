@@ -23,7 +23,7 @@ const RICH = ['#c4a682', '#6f8f4a', '#cdbb94', '#3f7a8a', '#b3ad9e', '#8f8a76', 
 )
 const GRASS = 1
 const WATER = 3
-const GRAVEL = 4
+const MASK: Record<number, number> = { 0: 0, 2: 1, 4: 2, 5: 1 } // ground to mask channel
 // A pond from level 3: dark wet earth at the bank, muddy olive shallows, deep teal in the middle.
 const WET = bytes('#4e3f2e')
 const SHALLOW = bytes('#6a6a46')
@@ -53,7 +53,9 @@ const REACH = 1.5 // cells over which neighbouring grounds blend into a curve
 const SHADE: Record<string, number> = { tree: 0.45, plant: 0.3, decoration: 0.25, animal: 0.2 }
 const DARKEST = 0.7
 
-export type GroundPixels = { size: number; data: Uint8Array }
+// `mask` marks, from SMOOTH_FROM, which fine surface each pixel shows: red soil, green path (and the
+// grit between stepping stones), blue gravel.
+export type GroundPixels = { size: number; data: Uint8Array; mask?: Uint8Array }
 
 // For each cell of ground g: its distance in cells to the nearest painted cell of another ground,
 // measured from the cell's edge (0.5 less than centre to centre), capped at 4. Bare cells and the
@@ -142,6 +144,7 @@ export function groundPixels(
   if (detail < SMOOTH_FROM) return cellColours(ground, detail >= LAWN_FROM ? FLAT_LAWN : COLORS)
   const size = GRID * SCALE
   const data = new Uint8Array(size * size * 4)
+  const mask = new Uint8Array(size * size * 4)
   const light = new Float32Array(size * size).fill(1)
   for (const i of items) {
     const kind = brush(i.brush).kind
@@ -193,21 +196,22 @@ export function groundPixels(
       const look = (g: number) => (g === WATER ? waterTone(sample(wet, x, z)) : RICH_LAWN[g])
       const [a, b] = [look(second === BARE ? first : second), look(first)]
       const patch = 0.92 + mottle(px / 24, py / 24) * 0.1 + mottle(px / 6, py / 6) * 0.04
-      // Gravel and grass get a fine per-pixel grain; grass adds soft 10-pixel patches too.
+      // Grass gets a fine per-pixel grain and soft 10-pixel patches.
       const grain =
-        first === GRAVEL
-          ? 0.8 + hash(px * 3 + 11, py * 7 + 5) * 0.35
-          : first === GRASS
-            ? 0.8 + hash(px * 5 + 3, py * 11 + 7) * 0.4 + (mottle(px / 10, py / 10) - 0.5) * 0.25
-            : 1
+        first === GRASS
+          ? 0.8 + hash(px * 5 + 3, py * 11 + 7) * 0.4 + (mottle(px / 10, py / 10) - 0.5) * 0.25
+          : 1
       const k =
         Math.max(DARKEST, light[py * size + px]) * patch * grain * (0.95 + hash(px, py) * 0.08)
       const o = (py * size + px) * 4
+      const own = second === BARE ? 1 : t
+      if (first in MASK) mask[o + MASK[first]] += 255 * own
+      if (second in MASK) mask[o + MASK[second]] += 255 * (1 - own)
       data[o] = Math.min(255, (a[0] + (b[0] - a[0]) * t) * k)
       data[o + 1] = Math.min(255, (a[1] + (b[1] - a[1]) * t) * k)
       data[o + 2] = Math.min(255, (a[2] + (b[2] - a[2]) * t) * k)
       data[o + 3] = first === BARE ? 0 : 255
     }
   }
-  return { size, data }
+  return { size, data, mask }
 }

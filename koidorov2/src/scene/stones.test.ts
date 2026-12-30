@@ -1,5 +1,5 @@
 import { CELL, cellAt, GRID, HALF } from '../garden'
-import { STONE_RADIUS, steppingStones } from './stones'
+import { FLAG_SHAPES, flagstone, loosePebbles, STONE_RADIUS, steppingStones } from './stones'
 
 const [GRASS, STONES] = [1, 5]
 
@@ -43,5 +43,48 @@ describe('stepping stones', () => {
     more[104] = STONES
     const after = stones(more, 4)
     for (const s of before) expect(after).toContainEqual(s)
+  })
+})
+
+describe('flagstones', () => {
+  it('gives each shape its own outline, never past the stone radius', () => {
+    const outlines = Array.from({ length: FLAG_SHAPES }, (_, v) => {
+      const pos = flagstone(v, STONE_RADIUS).getAttribute('position')
+      const reach = Array.from({ length: pos.count }, (_, i) =>
+        Math.hypot(pos.getX(i), pos.getZ(i)),
+      )
+      expect(Math.max(...reach)).toBeLessThanOrEqual(STONE_RADIUS + 1e-6)
+      expect(Math.max(...reach)).toBeGreaterThan(STONE_RADIUS * 0.75)
+      return reach.map((r) => r.toFixed(3)).join()
+    })
+    expect(new Set(outlines).size).toBe(FLAG_SHAPES)
+  })
+})
+
+describe('loose pebbles', () => {
+  const GRAVEL = 4
+  const patch = (from: number, to: number) => {
+    const ground = new Uint8Array(GRID * GRID).fill(GRASS)
+    for (let z = from; z < to; z++) for (let x = from; x < to; x++) ground[z * GRID + x] = GRAVEL
+    return ground
+  }
+
+  it('lie only on Gravel cells with Gravel on all four sides, from level 3', () => {
+    const ground = patch(20, 30)
+    const inner = patch(21, 29)
+    const all = loosePebbles(ground, 3)
+    expect(all.length).toBeGreaterThan(20)
+    for (const p of all) expect(inner[cellAt(p.x, p.z)]).toBe(GRAVEL)
+    expect(loosePebbles(ground, 2)).toHaveLength(0)
+    expect(() => loosePebbles(new Uint8Array(GRID * GRID).fill(GRAVEL), 3)).not.toThrow()
+  })
+
+  it('stay put when Gravel is painted elsewhere', () => {
+    const after = patch(20, 30)
+    patch(40, 45).forEach((g, i) => {
+      if (g === GRAVEL) after[i] = GRAVEL
+    })
+    const laid = loosePebbles(after, 3)
+    for (const p of loosePebbles(patch(20, 30), 3)) expect(laid).toContainEqual(p)
   })
 })
